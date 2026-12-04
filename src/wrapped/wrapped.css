@@ -1248,6 +1248,12 @@ html.w-deck-lock body {
   vertical-align: -0.08em;
 }
 
+/* Echo copies trail outside the number's box, where a gradient text fill
+   can't reach; they keep their own colour (the main copy keeps the fill). */
+.w-fancy-num [data-echo-index]:not([data-echo-index="0"]) {
+  -webkit-text-fill-color: currentColor;
+}
+
 /* ---------- models ---------- */
 
 .w-models {
@@ -1653,6 +1659,26 @@ html.w-deck-lock body {
   .w-display .w-fancy-num .split-flap-text {
     --split-flap-font-size: 0.62em !important;
   }
+}
+
+
+/* ---------- beyond the terminal ---------- */
+
+.w-cloud {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.w-cloud-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.w-cloud-row .w-stat-value {
+  margin-top: 0;
 }
 
 } /* @layer components */

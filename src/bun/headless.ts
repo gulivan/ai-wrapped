@@ -10,7 +10,7 @@ import {
   resolveDateRange,
   type WrappedRange,
 } from "../shared/buildPayload";
-import { encodeShareData, NOTE_STORY_IDS, sanitizeNotes, type SharePayload, type ShareNotes } from "../shared/shareData";
+import { encodeShareData, NOTE_STORY_IDS, sanitizeCloud, sanitizeNotes, type CloudUsage, type SharePayload, type ShareNotes } from "../shared/shareData";
 import { resolveAggregationTimeZone } from "./aggregator";
 import { getDailyTimelineFromStore, getDashboardSummaryFromStore } from "./queries";
 import { runScan } from "./scan";
@@ -57,6 +57,7 @@ const pct = (part: number, whole: number) => (whole > 0 ? round((part / whole) *
 export const storiesFor = (payload: SharePayload): string[] =>
   NOTE_STORY_IDS.filter((id) => {
     if (id === "repos") return payload.topRepos.length > 0;
+    if (id === "cloud") return (payload.cloud?.length ?? 0) > 0;
     if (id === "hours") return payload.hourlyBreakdown.some((row) => row.sessions > 0 || row.tokens > 0);
     return true;
   });
@@ -119,6 +120,7 @@ export const digest = (payload: SharePayload, options: { repos?: boolean } = {})
         }
       : null,
     reposHidden: payload.reposMasked === true,
+    cloud: payload.cloud ?? [],
     topRepos:
       options.repos === false
         ? "hidden"
@@ -130,6 +132,20 @@ export const digest = (payload: SharePayload, options: { repos?: boolean } = {})
           })),
     stories: storiesFor(payload),
   };
+};
+
+/** Totals from chat apps / API dashboards: { "sources": [{ label, kind, tokens, conversations?, costUsd?, estimated? }] }. */
+export const readCloud = async (source: string | undefined): Promise<CloudUsage[] | undefined> => {
+  if (!source) return undefined;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(await Bun.file(source).text());
+  } catch {
+    throw new Error('Cloud usage must be JSON: { "sources": [{ "label": "claude.ai", "kind": "chat", "tokens": 1200000 }] }');
+  }
+  const cloud = sanitizeCloud(raw);
+  if (!cloud) throw new Error("Cloud usage needs at least one source with a label and a token count.");
+  return cloud;
 };
 
 export const readNotes = async (source: string | undefined, author: string | undefined): Promise<ShareNotes | undefined> => {

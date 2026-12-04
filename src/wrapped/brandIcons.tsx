@@ -81,6 +81,7 @@ const AGENT_BRANDS: Record<string, BrandId> = {
   kimi: "kimi",
   qwen: "qwen",
   kilo: "cline",
+  agy: "gemini",
 };
 
 export const brandForAgent = (source: string): BrandId | null => AGENT_BRANDS[source] ?? null;

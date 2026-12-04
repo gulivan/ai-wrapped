@@ -25,6 +25,7 @@ export const SOURCE_NAMES: Record<SessionSource, string> = {
   openclaw: "OpenClaw",
   pi: "pi",
   qwen: "Qwen Code",
+  agy: "agy",
 };
 
 export type WrappedRange = keyof typeof LOOKBACK_DAYS | `year:${number}`;

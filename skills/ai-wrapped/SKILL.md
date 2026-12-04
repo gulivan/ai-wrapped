@@ -22,6 +22,40 @@ bunx ai-wrapped@latest stats --range 2026
 
 Read it. Don't paste the raw JSON back to the user; tell them the highlights.
 
+## Optional: usage outside the terminal
+
+A lot of AI use happens in chat apps and through APIs, where nothing is logged on this machine. Ask the user whether they want to add it. If yes, help them collect **totals only**:
+
+| Source | How the user gets it | Tokens |
+| --- | --- | --- |
+| claude.ai | Settings → Privacy → Export data. A download link arrives by email; the zip has `conversations.json`. | Estimate: characters of all messages ÷ 4 |
+| ChatGPT | Settings → Data controls → Export data. The zip arrives by email and has `conversations.json`. | Estimate: characters ÷ 4 |
+| Gemini app | Google Takeout → "My Activity" → Gemini Apps. | Estimate: characters ÷ 4 |
+| Anthropic API | An Admin API key from the Anthropic Console; the Usage and Cost API (`/v1/organizations/usage_report/messages`, `/v1/organizations/cost_report`). | Reported |
+| OpenAI API | An admin key; the Usage API (`/v1/organization/usage/completions`) and Costs API (`/v1/organization/costs`). | Reported |
+| OpenRouter, others | The provider's usage or activity API, if it has one. | Reported |
+
+Check each provider's current docs for exact parameters. Count only the date range of the wrapped.
+
+Rules for this step:
+
+- **The user does the exports and logins.** Never ask for passwords. Keys stay in environment variables or the user's secret store; never print them or write them to files.
+- **Work on the files locally**, with a short script. Read what you need to count (dates, message lengths, numbers from the usage API) and nothing else; don't quote, summarise or keep conversation content.
+- **Never upload an export or any of its content** anywhere, ai-wrapped.com included.
+- Write the result to `cloud.json`, totals only:
+
+```json
+{
+  "sources": [
+    { "label": "claude.ai", "kind": "chat", "tokens": 1840000, "conversations": 312, "estimated": true },
+    { "label": "ChatGPT", "kind": "chat", "tokens": 960000, "conversations": 188, "estimated": true },
+    { "label": "Anthropic API", "kind": "api", "tokens": 52000000, "costUsd": 214.5 }
+  ]
+}
+```
+
+`label` (max 32 chars), `kind` (`chat` or `api`), `tokens`; optional `conversations`, `costUsd`, and `estimated: true` for character-based estimates. Up to 6 sources. Pass it with `--cloud cloud.json` to `stats`, `view` and `share`; it adds a "Beyond the terminal" story (id `cloud`). These totals reach ai-wrapped.com only if the user shares a link.
+
 ## 2. Write your notes
 
 For each slide id in `stories` you can write a note, and optionally give the slide your own title, a line under it, and pick its look. Everything is optional; skip slides you have nothing good to say about.
@@ -32,6 +66,7 @@ For each slide id in `stories` you can write a note, and optionally give the sli
 | `time` | Hours spent, average and longest session, streak, active days |
 | `models` | Top 5 models by tokens, #1 in the centre |
 | `agents` | Agents on a podium, by token share |
+| `cloud` | Chat apps and APIs (only with `--cloud`) |
 | `activity` | Daily heatmap, busiest day, busiest weekday, weekend share |
 | `cost` | Total and daily spend, most expensive day |
 | `repos` | Top repositories (only if present) |
@@ -81,7 +116,7 @@ Save the notes as JSON:
 ## 3. Open it privately
 
 ```bash
-bunx ai-wrapped@latest view --range 2026 --no-scan --notes notes.json
+bunx ai-wrapped@latest view --range 2026 --no-scan --notes notes.json   # add --cloud cloud.json if you made one
 ```
 
 Prints and opens a link whose data sits after the `#`; browsers never send that part to a server, so nothing is uploaded. This is the default way to show the user their wrapped.
@@ -91,7 +126,7 @@ Prints and opens a link whose data sits after the `#`; browsers never send that 
 Sharing publishes the stats to a public link. Show the user your notes and get a clear yes before this step.
 
 ```bash
-bunx ai-wrapped@latest share --range 2026 --no-scan --notes notes.json
+bunx ai-wrapped@latest share --range 2026 --no-scan --notes notes.json   # same --cloud as above
 ```
 
 - `--notes -` reads the JSON from stdin.

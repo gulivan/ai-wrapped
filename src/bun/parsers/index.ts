@@ -10,6 +10,7 @@ import {
   parseOpenclaw,
   parsePi,
   parseQwen,
+  parseAgy,
 } from "./additional";
 import { claudeParser } from "./claude";
 import { codexParser } from "./codex";
@@ -38,6 +39,7 @@ const PARSERS: Record<SessionSource, FileParser> = {
   openclaw: parseOpenclaw,
   pi: parsePi,
   qwen: parseQwen,
+  agy: parseAgy,
 };
 
 export const parseFile = async (candidate: FileCandidate): Promise<RawParsedSession[]> => {

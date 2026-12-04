@@ -412,6 +412,7 @@ const STORY_STYLE: Record<string, string> = {
   time: "hiphop",
   models: "synthwave",
   agents: "rock",
+  cloud: "synthwave",
   activity: "dnb",
   cost: "trap",
   repos: "house",

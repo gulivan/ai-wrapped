@@ -367,3 +367,28 @@ export const parseQwen = async (candidate: FileCandidate): Promise<RawParsedSess
   });
   return oneOrNone(rawSession(candidate, sessionId, events));
 };
+
+/**
+ * agy (Google Antigravity CLI): one conversation per folder,
+ * brain/<id>/.system_generated/logs/transcript_full.jsonl. Each PLANNER_RESPONSE
+ * step carries input (excluding cache), cache-read and output tokens. The
+ * transcript names no model, so usage is filed under "agy".
+ */
+export const parseAgy = async (candidate: FileCandidate): Promise<RawParsedSession[]> => {
+  const parts = candidate.path.split(/[\\/]/);
+  const brain = parts.lastIndexOf("brain");
+  const sessionId = `agy-${brain >= 0 ? parts[brain + 1] : fileSessionId(candidate)}`;
+  const events = parseJsonLines(await readFile(candidate.path, "utf8")).flatMap((line, index) => {
+    if (string(line.type) !== "PLANNER_RESPONSE") return [];
+    const tokens = toTokens({
+      inputTokens: number(line.input_tokens),
+      outputTokens: number(line.output_tokens),
+      cacheReadTokens: number(line.cache_read_tokens),
+      cacheWriteTokens: 0,
+    });
+    return hasTokens(tokens)
+      ? [event(sessionId, index, { timestamp: line.created_at, fallbackTimestamp: candidate.mtime, model: "agy", tokens })]
+      : [];
+  });
+  return oneOrNone(rawSession(candidate, sessionId, events, "agy"));
+};

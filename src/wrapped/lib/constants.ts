@@ -16,6 +16,7 @@ export const SOURCE_LABELS: Record<SessionSource, string> = {
   openclaw: "OpenClaw",
   pi: "pi",
   qwen: "Qwen Code",
+  agy: "agy",
 };
 
 export const SOURCE_COLORS: Record<SessionSource, string> = {
@@ -34,6 +35,7 @@ export const SOURCE_COLORS: Record<SessionSource, string> = {
   openclaw: "#38bdf8",
   pi: "#94a3b8",
   qwen: "#2dd4bf",
+  agy: "#8e75ff",
 };
 
 export const CHART_COLORS = [

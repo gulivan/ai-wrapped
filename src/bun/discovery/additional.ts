@@ -86,3 +86,15 @@ export const qwenDiscoverer: AgentDiscoverer = {
   source: "qwen",
   discover: () => scanMany([{ root: "~/.qwen/projects", pattern: "*/chats/*.jsonl" }], "qwen"),
 };
+
+export const agyDiscoverer: AgentDiscoverer = {
+  source: "agy",
+  discover: () =>
+    scanMany(
+      ["~/.gemini/antigravity-cli/brain", "~/.gemini/antigravity/brain"].map((root) => ({
+        root,
+        pattern: "*/.system_generated/logs/transcript_full.jsonl",
+      })),
+      "agy",
+    ),
+};

@@ -13,7 +13,8 @@ export type SessionSource =
   | "kimi"
   | "openclaw"
   | "pi"
-  | "qwen";
+  | "qwen"
+  | "agy";
 
 export const SESSION_SOURCES: SessionSource[] = [
   "claude",
@@ -31,6 +32,7 @@ export const SESSION_SOURCES: SessionSource[] = [
   "openclaw",
   "pi",
   "qwen",
+  "agy",
 ];
 
 export interface TokenUsage {

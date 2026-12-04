@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { EMPTY_TOKEN_USAGE, SESSION_SOURCES, type DailyAggregate, type DashboardSummary } from "./schema";
 import { buildSharePayload, codingStatus, isWrappedRange, modelKeys, resolveDateRange } from "./buildPayload";
-import { decodeShareData, encodeShareData, hideRepoNames, maskRepoName, sanitizeNotes } from "./shareData";
+import { decodeShareData, encodeShareData, hideRepoNames, maskRepoName, sanitizeCloud, sanitizeNotes } from "./shareData";
 
 const tokens = (input: number) => ({ ...EMPTY_TOKEN_USAGE, inputTokens: input });
 
@@ -135,4 +135,32 @@ test("repository names are hidden as stable codes", () => {
   expect(hidden.topRepos[0].sessions).toBe(3);
   expect(hideRepoNames(hidden)).toBe(hidden);
   expect(decodeShareData(encodeShareData(hidden))?.reposMasked).toBe(true);
+});
+
+test("cloud usage is reduced to clean totals", () => {
+  const cloud = sanitizeCloud({
+    sources: [
+      { label: "claude.ai", kind: "chat", tokens: 1_234_567.8, conversations: 340, estimated: true, text: "secret prompt" },
+      { label: "OpenAI API", kind: "api", tokens: 900, costUsd: 12.345 },
+      { label: "", tokens: 5 },
+      { label: "bad", tokens: -1 },
+      { label: "nan", tokens: Number.NaN },
+    ],
+  });
+  expect(cloud).toEqual([
+    { label: "claude.ai", kind: "chat", tokens: 1_234_568, conversations: 340, estimated: true },
+    { label: "OpenAI API", kind: "api", tokens: 900, costUsd: 12.35 },
+  ]);
+  expect(sanitizeCloud({ sources: [] })).toBeUndefined();
+  const payload = buildSharePayload({
+    range: "last7",
+    dateFrom: "2026-01-01",
+    dateTo: "2026-01-04",
+    summary: summary(),
+    timeline: [],
+    timelineBySource: [],
+    timelineByModel: [],
+  });
+  const decoded = decodeShareData(encodeShareData({ ...payload, cloud: [{ label: "ChatGPT", kind: "chat", tokens: 10 }] }));
+  expect(decoded?.cloud).toEqual([{ label: "ChatGPT", kind: "chat", tokens: 10 }]);
 });

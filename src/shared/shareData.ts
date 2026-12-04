@@ -31,7 +31,7 @@ export interface ShareSummaryPayload {
   topAgents: ShareSummaryAgentRow[];
 }
 
-export const NOTE_STORY_IDS = ["intro", "time", "models", "agents", "activity", "cost", "repos", "hours", "outro"] as const;
+export const NOTE_STORY_IDS = ["intro", "time", "models", "agents", "cloud", "activity", "cost", "repos", "hours", "outro"] as const;
 export type NoteStoryId = (typeof NOTE_STORY_IDS)[number];
 export const NOTE_MAX_CHARS = 320;
 export const NOTE_AUTHOR_MAX_CHARS = 40;
@@ -120,6 +120,49 @@ const sanitizeStorySpec = (value: unknown): StoryNoteSpec | null => {
   return Object.keys(spec).length > 0 ? spec : null;
 };
 
+/* ---------------- usage outside the terminal ---------------- */
+
+/**
+ * Totals from chat apps and API dashboards (claude.ai, ChatGPT, provider usage
+ * APIs) that an agent computed on the user's machine. Totals only: no text.
+ */
+export interface CloudUsage {
+  /** e.g. "claude.ai", "ChatGPT", "Anthropic API". */
+  label: string;
+  kind: "chat" | "api";
+  tokens: number;
+  conversations?: number;
+  costUsd?: number;
+  /** Tokens were estimated (e.g. from characters in an export), not reported. */
+  estimated?: boolean;
+}
+
+export const CLOUD_MAX_ROWS = 6;
+
+const finiteAtLeastZero = (value: unknown, max: number): number | undefined =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.min(value, max) : undefined;
+
+export const sanitizeCloud = (value: unknown): CloudUsage[] | undefined => {
+  const list = Array.isArray(value) ? value : isObjectRecord(value) && Array.isArray(value.sources) ? value.sources : null;
+  if (!list) return undefined;
+  const rows: CloudUsage[] = [];
+  for (const item of list) {
+    if (!isObjectRecord(item)) continue;
+    const label = cleanText(item.label, 32);
+    const tokens = finiteAtLeastZero(item.tokens, 1e13);
+    if (!label || tokens === undefined || tokens === 0) continue;
+    const row: CloudUsage = { label, kind: item.kind === "api" ? "api" : "chat", tokens: Math.round(tokens) };
+    const conversations = finiteAtLeastZero(item.conversations, 1e8);
+    const costUsd = finiteAtLeastZero(item.costUsd, 1e8);
+    if (conversations !== undefined) row.conversations = Math.round(conversations);
+    if (costUsd !== undefined) row.costUsd = Math.round(costUsd * 100) / 100;
+    if (item.estimated === true) row.estimated = true;
+    rows.push(row);
+    if (rows.length >= CLOUD_MAX_ROWS) break;
+  }
+  return rows.length > 0 ? rows : undefined;
+};
+
 /* ---------------- repository names ---------------- */
 
 /** Stable, opaque stand-in for a repository name ("7f3a-c21e"). */
@@ -147,6 +190,8 @@ export const hideRepoNames = <T extends SharePayload>(payload: T): T =>
 export interface SharePayload {
   v: 1;
   notes?: ShareNotes;
+  /** Usage outside the coding agents (chat apps, APIs), as totals. */
+  cloud?: CloudUsage[];
   /** Repository names were replaced with opaque codes. */
   reposMasked?: boolean;
   range: string;
@@ -402,6 +447,7 @@ const DEFAULT_SOURCE_LABELS: Record<SessionSource, string> = {
   openclaw: "OpenClaw",
   pi: "pi",
   qwen: "Qwen Code",
+  agy: "agy",
 };
 
 const emptySessionSourceMap = (): Record<SessionSource, number> =>
@@ -536,11 +582,13 @@ const normalizeSharePayload = (value: SharePayload): SharePayload => {
     })),
   }));
 
-  const { notes: rawNotes, reposMasked, ...rest } = value;
+  const { notes: rawNotes, reposMasked, cloud: rawCloud, ...rest } = value;
   const notes = sanitizeNotes(rawNotes);
+  const cloud = sanitizeCloud(rawCloud);
   return {
     ...rest,
     ...(notes ? { notes } : {}),
+    ...(cloud ? { cloud } : {}),
     ...(reposMasked === true ? { reposMasked: true } : {}),
     agentBreakdown: normalizedAgentBreakdown,
     timeline: value.timeline.map((entry) => normalizeTimelineRow(entry)),

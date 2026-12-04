@@ -1,5 +1,6 @@
 import type { SessionSource } from "../../shared/schema";
 import {
+  agyDiscoverer,
   ampDiscoverer,
   codebuffDiscoverer,
   gooseDiscoverer,
@@ -34,6 +35,7 @@ const DISCOVERERS: AgentDiscoverer[] = [
   openclawDiscoverer,
   piDiscoverer,
   qwenDiscoverer,
+  agyDiscoverer,
 ];
 
 export const discoverAll = async (sources?: SessionSource[]): Promise<FileCandidate[]> => {

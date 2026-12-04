@@ -104,6 +104,7 @@ const BASE_DEFS: Record<string, BaseDef> = {
   time: { id: "time", theme: "lagoon", label: "Time", background: "heatwave", numbers: "split-flap" },
   models: { id: "models", theme: "violet", label: "Models", background: "light-tunnel", numbers: "count" },
   agents: { id: "agents", theme: "coral", label: "Agents", background: "side-rays", numbers: "count" },
+  cloud: { id: "cloud", theme: "ice", label: "Beyond", background: "strands", numbers: "count" },
   activity: { id: "activity", theme: "teal", label: "Activity", background: "sliced-waves", numbers: "echo" },
   cost: { id: "cost", theme: "lime", label: "Spend", background: "lanes", numbers: "echo" },
   repos: { id: "repos", theme: "ember", label: "Repos", background: "blueprint", numbers: "count" },
@@ -112,7 +113,9 @@ const BASE_DEFS: Record<string, BaseDef> = {
 };
 
 export const storyDefs = (data: SharePayload, only?: string[]): StoryDef[] => {
-  const ids = ["intro", "time", "models", "agents", "activity", "cost"];
+  const ids = ["intro", "time", "models", "agents"];
+  if ((data.cloud?.length ?? 0) > 0) ids.push("cloud");
+  ids.push("activity", "cost");
   if (data.topRepos.length > 0) ids.push("repos");
   if (hasHourlyActivity(data.hourlyBreakdown)) ids.push("hours");
   ids.push("outro");
@@ -566,6 +569,50 @@ const AgentsStory = ({ data, def }: BodyProps) => {
         </>
       )}
     </div>
+  );
+};
+
+/* ---------------- usage outside the terminal ---------------- */
+
+const CloudStory = ({ data, def }: BodyProps) => {
+  const rows = [...(data.cloud ?? [])].sort((a, b) => b.tokens - a.tokens);
+  const total = rows.reduce((sum, row) => sum + row.tokens, 0);
+  const estimated = rows.some((row) => row.estimated);
+  return (
+    <>
+      <StoryHead def={def} title="Beyond the terminal" />
+      <Subtitle def={def} i={1}>
+        {estimated ? "About " : ""}
+        {formatTokens(total)} more tokens in chats and APIs, on top of your coding agents.
+      </Subtitle>
+      <div className="w-cloud">
+        {rows.map((row, i) => {
+          const brand = brandForModel(row.label);
+          return (
+            <article key={row.label} className="w-panel w-panel-tight w-reveal w-cloud-row" style={stagger(3 + i)}>
+              <span className="w-models-mini" style={{ color: brand ? BRAND_COLORS[brand] : undefined }}>
+                <BrandLogo brand={brand} name={row.label} size="100%" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{row.label}</span>
+                <span className="w-stat-note">
+                  {row.kind === "api" ? "API" : "Chat"}
+                  {row.conversations !== undefined ? ` · ${int(row.conversations)} conversations` : ""}
+                  {row.costUsd ? ` · ${usd(row.costUsd)}` : ""}
+                </span>
+              </span>
+              <FancyNumber
+                value={row.tokens}
+                format={(v) => `${row.estimated ? "≈" : ""}${formatTokens(v)}`}
+                look={def.numbers}
+                colors={numberColors(def)}
+                className="w-stat-value w-stat-value-sm"
+              />
+            </article>
+          );
+        })}
+      </div>
+    </>
   );
 };
 
@@ -1158,6 +1205,7 @@ const STORY_BODIES: Record<string, (props: BodyProps) => ReactNode> = {
   time: TimeStory,
   models: ModelsStory,
   agents: AgentsStory,
+  cloud: CloudStory,
   activity: ActivityStory,
   cost: CostStory,
   repos: ReposStory,

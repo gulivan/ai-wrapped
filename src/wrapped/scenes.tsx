@@ -51,7 +51,16 @@ const render = (id: SceneBackground, p: ScenePalette, center?: SceneCenter): Rea
       return <Heatwave colors={[c0, c2, c1, c3, p.accent]} backgroundColor={BASE} />;
     case "light-tunnel":
       return (
-        <LightTunnel cableColor={c2} pulseColor={c3} tunnelColor={c0} centerX={center?.[0] ?? 0} centerY={center?.[1] ?? 0} />
+        <LightTunnel
+          cableColor={c2}
+          pulseColor={c3}
+          tunnelColor={c0}
+          centerX={center?.[0] ?? 0}
+          centerY={center?.[1] ?? 0}
+          // A gentle sway only: a strong bend moves the vanishing point off the focal logo.
+          bend={0.08}
+          mouseStrength={0.05}
+        />
       );
     case "side-rays":
       return <SideRays rayColor1={c1} rayColor2={c0} />;

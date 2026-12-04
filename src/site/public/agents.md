@@ -5,6 +5,7 @@ Your user asked you to make their AI Wrapped: a year-in-review of how they code 
 ## Privacy rules (read first)
 
 - **Everything stays on this machine.** The CLI reads local log files and prints numbers. Never upload, paste or send those numbers, logs, prompts, file contents or paths to any website, API, chat or tool, including ai-wrapped.com.
+- **Chat exports and API usage stay local too** (optional step below): only totals go into the wrapped.
 - **Only aggregate numbers leave the CLI.** Don't open the raw session logs yourself; the CLI already summarises them.
 - **No sharing without a clear yes.** A public link is created only if the user explicitly asks for one after seeing your notes (step 5). The private view in step 4 uploads nothing.
 - **Repository names stay hidden** (shown as codes like `7f3a-c21e`) unless the user says they want them visible.
@@ -28,6 +29,40 @@ bunx ai-wrapped@latest stats --range 2026
 - Output is a JSON digest: `totals`, `topModels`, `agents`, `spend`, `activity`, `hours`, `topRepos`, and `stories` (the slide ids that will appear).
 
 Tell the user the highlights in a few lines. Don't paste the raw JSON.
+
+## Optional: usage outside the terminal
+
+A lot of AI use happens in chat apps and through APIs, where nothing is logged on this machine. Ask the user whether they want to add it. If yes, help them collect **totals only**:
+
+| Source | How the user gets it | Tokens |
+| --- | --- | --- |
+| claude.ai | Settings → Privacy → Export data. A download link arrives by email; the zip has `conversations.json`. | Estimate: characters of all messages ÷ 4 |
+| ChatGPT | Settings → Data controls → Export data. The zip arrives by email and has `conversations.json`. | Estimate: characters ÷ 4 |
+| Gemini app | Google Takeout → "My Activity" → Gemini Apps. | Estimate: characters ÷ 4 |
+| Anthropic API | An Admin API key from the Anthropic Console; the Usage and Cost API (`/v1/organizations/usage_report/messages`, `/v1/organizations/cost_report`). | Reported |
+| OpenAI API | An admin key; the Usage API (`/v1/organization/usage/completions`) and Costs API (`/v1/organization/costs`). | Reported |
+| OpenRouter, others | The provider's usage or activity API, if it has one. | Reported |
+
+Check each provider's current docs for exact parameters. Count only the date range of the wrapped.
+
+Rules for this step:
+
+- **The user does the exports and logins.** Never ask for passwords. Keys stay in environment variables or the user's secret store; never print them or write them to files.
+- **Work on the files locally**, with a short script. Read what you need to count (dates, message lengths, numbers from the usage API) and nothing else; don't quote, summarise or keep conversation content.
+- **Never upload an export or any of its content** anywhere, ai-wrapped.com included.
+- Write the result to `cloud.json`, totals only:
+
+```json
+{
+  "sources": [
+    { "label": "claude.ai", "kind": "chat", "tokens": 1840000, "conversations": 312, "estimated": true },
+    { "label": "ChatGPT", "kind": "chat", "tokens": 960000, "conversations": 188, "estimated": true },
+    { "label": "Anthropic API", "kind": "api", "tokens": 52000000, "costUsd": 214.5 }
+  ]
+}
+```
+
+`label` (max 32 chars), `kind` (`chat` or `api`), `tokens`; optional `conversations`, `costUsd`, and `estimated: true` for character-based estimates. Up to 6 sources. Pass it with `--cloud cloud.json` to `stats`, `view` and `share`; it adds a "Beyond the terminal" story (id `cloud`). These totals reach ai-wrapped.com only if the user shares a link.
 
 ## 3. Write the story notes
 
@@ -56,14 +91,14 @@ Write `notes.json` with one entry per slide id from `stories`. Every field is op
 | `background` | id | `strands`, `heatwave`, `light-tunnel`, `side-rays`, `sliced-waves`, `line-spiral`, `halo`, `lanes`, `blueprint`. Each slide already has one; change it only with a reason. |
 | `numbers` | id | `count`, `split-flap` or `echo`: how the big numbers animate. |
 
-Slide ids: `intro` (totals), `time` (hours, sessions, streak), `models` (top 5 models), `agents` (podium), `activity` (daily heatmap), `cost` (spend), `repos` (top repos, if any), `hours` (peak hour, coding status, avatar), `outro` (sign-off).
+Slide ids: `intro` (totals), `time` (hours, sessions, streak), `models` (top 5 models), `agents` (podium), `cloud` (chat apps and APIs, only with `--cloud`), `activity` (daily heatmap), `cost` (spend), `repos` (top repos, if any), `hours` (peak hour, coding status, avatar), `outro` (sign-off).
 
 Write as yourself, the agent that worked with this person. Cite real numbers from the digest; never invent any. Warm, specific, a little teasing is good. No secrets, prompts, file contents or private details.
 
 ## 4. Open it privately
 
 ```bash
-bunx ai-wrapped@latest view --range 2026 --no-scan --notes notes.json
+bunx ai-wrapped@latest view --range 2026 --no-scan --notes notes.json   # add --cloud cloud.json if you made one
 ```
 
 This prints and opens a link whose data sits after the `#`. Browsers never send that part to the server, so nothing is uploaded or stored. Give the user the link (or tell them it opened).
@@ -73,7 +108,7 @@ This prints and opens a link whose data sits after the `#`. Browsers never send 
 Show the user your notes and ask before publishing. Then:
 
 ```bash
-bunx ai-wrapped@latest share --range 2026 --no-scan --notes notes.json
+bunx ai-wrapped@latest share --range 2026 --no-scan --notes notes.json   # same --cloud as above
 ```
 
 It prints a short public link (`https://ai-wrapped.com/s/…`). `--show-repos` shows repository names, `--no-repos` leaves them out, `--dry-run` validates without publishing.

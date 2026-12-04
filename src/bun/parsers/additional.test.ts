@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionSource } from "../../shared/schema";
@@ -24,6 +24,23 @@ const firstSession = async (path: string, source: SessionSource) => {
 };
 
 describe("additional harness parsers", () => {
+  test("parses agy (Antigravity CLI) planner usage", async () => {
+    const dir = fixture("agy");
+    try {
+      const logs = join(dir, "brain", "conv-123", ".system_generated", "logs");
+      mkdirSync(logs, { recursive: true });
+      const path = join(logs, "transcript_full.jsonl");
+      writeFileSync(path, [
+        JSON.stringify({ step_index: 0, type: "USER_INPUT", created_at: "2026-07-01T12:00:00Z", content: "hi" }),
+        JSON.stringify({ step_index: 1, type: "PLANNER_RESPONSE", created_at: "2026-07-01T12:00:05Z", input_tokens: 100, cache_read_tokens: 400, output_tokens: 50 }),
+        JSON.stringify({ step_index: 2, type: "PLANNER_RESPONSE", created_at: "2026-07-01T12:01:00Z", input_tokens: 20, cache_read_tokens: 0, output_tokens: 10 }),
+      ].join("\n"));
+      const session = await firstSession(path, "agy");
+      expect(session.id).toContain("conv-123");
+      expect(session.totalTokens).toMatchObject({ inputTokens: 120, outputTokens: 60, cacheReadTokens: 400 });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
   test("parses Amp thread usage", async () => {
     const dir = fixture("amp");
     try {

@@ -59,8 +59,8 @@ export const FancyNumber = ({ value, format, look = "count", className, colors }
             color="currentColor"
             tint={colors?.[0] ?? "#7dd3fc"}
             echoColors={colors}
-            echoes={9}
-            offset={22}
+            echoes={7}
+            offset={14}
             mode="both"
             trail="auto"
           />
