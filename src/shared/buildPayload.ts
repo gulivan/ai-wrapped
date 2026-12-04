@@ -29,6 +29,7 @@ export const SOURCE_NAMES: Record<SessionSource, string> = {
   deepseek: "DeepSeek Harness",
   grok: "Grok",
   cursor: "Cursor",
+  zcode: "ZCode",
 };
 
 export type WrappedRange = keyof typeof LOOKBACK_DAYS | `year:${number}`;

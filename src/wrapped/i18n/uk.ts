@@ -162,6 +162,10 @@ const uk: Messages = {
   "start.withoutSound": "Без звуку",
   "start.calmMotion": "Спокійна анімація",
   "start.fullMotion": "Повна анімація",
+  "gap.note.one": "{agent} зберігає сесії {n} день, тому його дані починаються з {date}.",
+  "gap.note.few": "{agent} зберігає сесії {n} дні, тому його дані починаються з {date}.",
+  "gap.note.many": "{agent} зберігає сесії {n} днів, тому його дані починаються з {date}.",
+  "gap.note.other": "{agent} зберігає сесії {n} дня, тому його дані починаються з {date}.",
 
   // ---- share page ----
   "share.loading": "Розпаковуємо…",
@@ -230,7 +234,7 @@ const uk: Messages = {
   "landing.card.activity.label": "Щоденна активність",
   "landing.card.activity.text": "Ти був активний {days}",
   "landing.card.status.label": "Твій стиль розробки",
-  "landing.feature.agents.title": "19 агентів в одному огляді",
+  "landing.feature.agents.title": "20 агентів в одному огляді",
   "landing.feature.agents.text": "Claude Code, Codex, agy, OpenCode та інші — зведені в одну хронологію.",
   "landing.feature.spend.title": "Кожен долар на рахунку",
   "landing.feature.spend.text": "Витрати за днями, агентами й моделями, з позначкою про найдорожчий день.",

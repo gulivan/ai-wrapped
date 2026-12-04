@@ -156,6 +156,9 @@ const fr: Messages = {
   "start.withoutSound": "Sans le son",
   "start.calmMotion": "Mouvement doux",
   "start.fullMotion": "Mouvement complet",
+  "gap.note.one": "{agent} conserve {n} jour de sessions : ses chiffres commencent le {date}.",
+  "gap.note.many": "{agent} conserve {n} jours de sessions : ses chiffres commencent le {date}.",
+  "gap.note.other": "{agent} conserve {n} jours de sessions : ses chiffres commencent le {date}.",
 
   // ---- page de partage ----
   "share.loading": "Déballage…",
@@ -224,7 +227,7 @@ const fr: Messages = {
   "landing.card.activity.label": "Activité quotidienne",
   "landing.card.activity.text": "Tu étais au rendez-vous {days}",
   "landing.card.status.label": "Ton profil de codeur",
-  "landing.feature.agents.title": "19 agents, une seule vue",
+  "landing.feature.agents.title": "20 agents, une seule vue",
   "landing.feature.agents.text": "Claude Code, Codex, agy, OpenCode et d’autres, réunis dans une seule chronologie.",
   "landing.feature.spend.title": "Chaque euro compte",
   "landing.feature.spend.text": "Dépenses par jour, par agent et par modèle, avec ta journée la plus chère en évidence.",

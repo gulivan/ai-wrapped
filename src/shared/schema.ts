@@ -17,7 +17,8 @@ export type SessionSource =
   | "agy"
   | "deepseek"
   | "grok"
-  | "cursor";
+  | "cursor"
+  | "zcode";
 
 export const SESSION_SOURCES: SessionSource[] = [
   "claude",
@@ -39,6 +40,7 @@ export const SESSION_SOURCES: SessionSource[] = [
   "deepseek",
   "grok",
   "cursor",
+  "zcode",
 ];
 
 export interface TokenUsage {

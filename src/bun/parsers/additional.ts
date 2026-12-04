@@ -631,3 +631,71 @@ export const parseCursor = async (candidate: FileCandidate): Promise<RawParsedSe
   });
   return oneOrNone(rawSession(candidate, sessionId, events, meta.model));
 };
+
+/**
+ * ZCode (Z.ai): ~/.zcode/cli/db/db.sqlite. One row per model request in
+ * model_usage; input_tokens includes cache reads (and, in some layouts, cache
+ * writes: computed_total_tokens tells which). Only completed requests count.
+ * Prompt and response content are never read.
+ */
+export const parseZcode = async (candidate: FileCandidate): Promise<RawParsedSession[]> => {
+  let db: Database | null = null;
+  try {
+    db = new Database(candidate.path, { readonly: true });
+    const columns = (table: string) =>
+      new Set((db?.query(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).map((c) => c.name));
+    const usageCols = columns("model_usage");
+    if (!usageCols.has("session_id") || !usageCols.has("input_tokens")) return [];
+    const col = (name: string) => (usageCols.has(name) ? name : "NULL");
+    const at = usageCols.has("started_at") ? "started_at" : col("completed_at");
+    const rows = db.query(`
+      SELECT id, session_id, ${at} AS at, ${col("model_id")} AS model, ${col("status")} AS status,
+             input_tokens, ${col("output_tokens")} AS output, ${col("reasoning_tokens")} AS reasoning,
+             ${col("cache_read_input_tokens")} AS cache_read, ${col("cache_creation_input_tokens")} AS cache_write,
+             ${col("computed_total_tokens")} AS computed
+      FROM model_usage`).all() as JsonRecord[];
+    const sessionCols = columns("session");
+    const dirs = new Map<string, string>();
+    if (sessionCols.has("id") && sessionCols.has("directory")) {
+      for (const row of db.query("SELECT id, directory FROM session").all() as JsonRecord[]) {
+        const dir = string(row.directory);
+        if (dir) dirs.set(String(row.id), dir);
+      }
+    }
+    const bySession = new Map<string, SessionEvent[]>();
+    const models = new Map<string, string>();
+    for (const row of rows) {
+      const status = string(row.status);
+      if (status && status !== "completed") continue;
+      const sessionId = string(row.session_id);
+      if (!sessionId) continue;
+      const input = number(row.input_tokens);
+      const output = number(row.output);
+      const reasoning = number(row.reasoning);
+      const cacheRead = Math.min(input, number(row.cache_read));
+      const cacheWrite = number(row.cache_write);
+      const computed = number(row.computed);
+      // If ZCode's own total doesn't add the cache writes on top, they are inside input_tokens.
+      const writesInsideInput = computed > 0 && cacheWrite > 0 && computed === input + output + reasoning;
+      const fresh = Math.max(0, input - cacheRead - (writesInsideInput ? cacheWrite : 0));
+      const tokens = toTokens({ inputTokens: fresh, outputTokens: output, cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite, reasoningTokens: reasoning });
+      if (!hasTokens(tokens)) continue;
+      const model = string(row.model) ?? "glm";
+      const id = `zcode-${sessionId}`;
+      const list = bySession.get(id) ?? [];
+      list.push(event(id, list.length, { timestamp: msIso(number(row.at), candidate.mtime), fallbackTimestamp: candidate.mtime, model, tokens, id: `${id}:${String(row.id)}` }));
+      bySession.set(id, list);
+      models.set(id, model);
+    }
+    return [...bySession.entries()].flatMap(([id, events]) => {
+      const session = rawSession(candidate, id, events, models.get(id) ?? null);
+      if (!session) return [];
+      session.metadata.cwd = dirs.get(id.slice("zcode-".length)) ?? null;
+      return [session];
+    });
+  } catch {
+    return [];
+  } finally {
+    db?.close();
+  }
+};

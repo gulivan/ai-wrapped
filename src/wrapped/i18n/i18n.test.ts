@@ -38,7 +38,7 @@ for (const [locale, messages] of Object.entries(ALL)) {
       for (const category of categories) {
         const value = messages[`${base}.${category}`] ?? (category === "other" ? undefined : messages[`${base}.other`]);
         expect(value, `${locale} ${base}.${category}`).toBeString();
-        expect(placeholders(value as string)).toEqual(["n"]);
+        expect(placeholders(value as string), `${locale} ${base}.${category}`).toEqual(placeholders((en as Record<string, string>)[`${base}.other`]));
       }
     }
   });

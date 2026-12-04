@@ -152,6 +152,8 @@ const en = {
   "start.withoutSound": "Without sound",
   "start.calmMotion": "Calm motion",
   "start.fullMotion": "Full motion",
+  "gap.note.one": "{agent} keeps {n} day of sessions, so its numbers start {date}.",
+  "gap.note.other": "{agent} keeps {n} days of sessions, so its numbers start {date}.",
 
   // ---- share page ----
   "share.loading": "Unwrapping…",
@@ -220,7 +222,7 @@ const en = {
   "landing.card.activity.label": "Daily activity",
   "landing.card.activity.text": "You showed up {days}",
   "landing.card.status.label": "Your coding status",
-  "landing.feature.agents.title": "19 agents, one view",
+  "landing.feature.agents.title": "20 agents, one view",
   "landing.feature.agents.text": "Claude Code, Codex, agy, OpenCode and more, merged into one timeline.",
   "landing.feature.spend.title": "Every dollar counted",
   "landing.feature.spend.text": "Spend per day, per agent and per model, with your most expensive day called out.",

@@ -14,6 +14,7 @@ import {
   parseCursor,
   parseDeepseek,
   parseGrok,
+  parseZcode,
 } from "./additional";
 import { claudeParser } from "./claude";
 import { codexParser } from "./codex";
@@ -46,10 +47,11 @@ const PARSERS: Record<SessionSource, FileParser> = {
   deepseek: parseDeepseek,
   grok: parseGrok,
   cursor: parseCursor,
+  zcode: parseZcode,
 };
 
 /** Sources read as numbers only: never fall back to the generic parser, which keeps message text. */
-const NO_TEXT_FALLBACK = new Set<SessionSource>(["deepseek", "grok", "cursor", "agy"]);
+const NO_TEXT_FALLBACK = new Set<SessionSource>(["deepseek", "grok", "cursor", "agy", "zcode"]);
 
 export const parseFile = async (candidate: FileCandidate): Promise<RawParsedSession[]> => {
   try {

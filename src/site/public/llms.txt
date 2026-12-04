@@ -8,6 +8,7 @@ If a user asked you to "go to ai-wrapped.com" or to make their AI Wrapped, follo
 
 - [Instructions for AI agents](https://ai-wrapped.com/agents.md): step by step, including the privacy rules and the notes format.
 - Optional: usage from chat apps (claude.ai, ChatGPT) and provider APIs can be added as totals the agent computes locally (`--cloud`); exports and their content never leave the machine.
+- Trimmed logs: some agents delete old sessions (Claude Code keeps 30 days by default). The stats digest lists them in `logGaps`; tell the user what period is covered, and estimate only in your own note, clearly labeled, if they agree.
 - Harness not supported yet? If you know where it keeps session logs, you may read them for numbers only (tokens, models, times, counts; never prompts or replies), add the totals with `--cloud`, and, with the user's okay, open a pull request adding a parser: https://github.com/gulivan/ai-wrapped (details in agents.md).
 
 ## Optional

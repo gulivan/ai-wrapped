@@ -1747,4 +1747,13 @@ html.w-calm .w-podium-slot[data-place="1"] .w-podium-logo {
   }
 }
 
+
+/* Trimmed logs (e.g. Claude Code keeps 30 days): a quiet footnote on the intro. */
+.w-gap-note {
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  color: var(--w-text-3);
+  max-width: 48rem;
+}
+
 } /* @layer components */

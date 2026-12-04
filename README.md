@@ -34,11 +34,14 @@ Built on top of [agent-sessions](https://github.com/jazzyalex/agent-sessions) se
 - **agy (Antigravity CLI)** — `~/.gemini/antigravity-cli/brain` transcripts
 - **DeepSeek Harness** — `~/.dsh/sessions` logs (plain or zstd)
 - **Grok CLI** — `~/.grok/sessions/*/*/updates.jsonl`
+- **ZCode (Z.ai)** — `~/.zcode/cli/db/db.sqlite` (`model_usage` rows)
 - **Cursor CLI** — `~/.cursor/projects/*/agent-transcripts` (sessions, messages and tool calls; Cursor keeps token counts on its servers)
 
-The newer readers (agy, DeepSeek Harness, Grok, Cursor) take numbers only: tokens, models, times and counts, never message text.
+The newer readers (agy, DeepSeek Harness, Grok, ZCode, Cursor) take numbers only: tokens, models, times and counts, never message text.
 
 Usage from chat apps and provider APIs (claude.ai, ChatGPT, Anthropic/OpenAI usage APIs, Cursor's dashboard) can be added as totals with `--cloud`; see [agents.md](https://ai-wrapped.com/agents.md). Missing a harness? Open an issue or a PR with a discoverer and parser in `src/bun/discovery/additional.ts` and `src/bun/parsers/additional.ts`.
+
+> **Older sessions may be gone.** Some agents delete old logs; Claude Code keeps 30 days unless you raise `cleanupPeriodDays` in `~/.claude/settings.json` (e.g. `3650`). The wrapped notes which agents are affected and from which day their numbers start.
 
 ## What It Shows
 
@@ -64,7 +67,7 @@ Flags: `--no-open` (only print the link), `--no-scan`, `--version`, `--uninstall
 
 ## For agents: the AI Wrapped skill
 
-Any coding agent with a shell (Claude Code, Codex, agy, DeepSeek Harness, Grok, Cursor, OpenCode, …) can build your wrapped, add its own commentary to every story, and publish a link. The skill is plain Markdown in [`skills/ai-wrapped/SKILL.md`](skills/ai-wrapped/SKILL.md).
+Any coding agent with a shell (Claude Code, Codex, agy, DeepSeek Harness, Grok, ZCode, Cursor, OpenCode, …) can build your wrapped, add its own commentary to every story, and publish a link. The skill is plain Markdown in [`skills/ai-wrapped/SKILL.md`](skills/ai-wrapped/SKILL.md).
 
 ```bash
 bunx ai-wrapped@latest skill install      # copies SKILL.md into ~/.claude/skills, ~/.codex/skills, ~/.agents/skills

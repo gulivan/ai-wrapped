@@ -20,6 +20,7 @@ export const SOURCE_LABELS: Record<SessionSource, string> = {
   deepseek: "DeepSeek Harness",
   grok: "Grok",
   cursor: "Cursor",
+  zcode: "ZCode",
 };
 
 export const SOURCE_COLORS: Record<SessionSource, string> = {
@@ -42,6 +43,7 @@ export const SOURCE_COLORS: Record<SessionSource, string> = {
   deepseek: "#4d6bfe",
   grok: "#e4e4e7",
   cursor: "#c7c7d1",
+  zcode: "#3b82f6",
 };
 
 export const CHART_COLORS = [

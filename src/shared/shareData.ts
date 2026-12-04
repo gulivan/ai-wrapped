@@ -167,6 +167,27 @@ export const sanitizeCloud = (value: unknown): CloudUsage[] | undefined => {
   return rows.length > 0 ? rows : undefined;
 };
 
+/* ---------------- trimmed logs ---------------- */
+
+/** An agent whose logs only reach back to `since` (it deletes older sessions). */
+export interface LogGap {
+  source: SessionSource;
+  retentionDays: number;
+  /** YYYY-MM-DD: first day still on disk. */
+  since: string;
+}
+
+export const sanitizeGaps = (value: unknown): LogGap[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  const gaps = value.flatMap((item): LogGap[] => {
+    if (!isObjectRecord(item) || !isSessionSource(item.source)) return [];
+    const days = typeof item.retentionDays === "number" && Number.isFinite(item.retentionDays) ? Math.max(1, Math.round(item.retentionDays)) : null;
+    const since = typeof item.since === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.since) ? item.since : null;
+    return days && since ? [{ source: item.source, retentionDays: Math.min(days, 100_000), since }] : [];
+  });
+  return gaps.length > 0 ? gaps.slice(0, SESSION_SOURCES.length) : undefined;
+};
+
 /* ---------------- repository names ---------------- */
 
 /** Stable, opaque stand-in for a repository name ("7f3a-c21e"). */
@@ -196,6 +217,8 @@ export interface SharePayload {
   notes?: ShareNotes;
   /** Usage outside the coding agents (chat apps, APIs), as totals. */
   cloud?: CloudUsage[];
+  /** Agents whose older logs were deleted, so their numbers start later. */
+  gaps?: LogGap[];
   /** Repository names were replaced with opaque codes. */
   reposMasked?: boolean;
   range: string;
@@ -455,6 +478,7 @@ const DEFAULT_SOURCE_LABELS: Record<SessionSource, string> = {
   deepseek: "DeepSeek Harness",
   grok: "Grok",
   cursor: "Cursor",
+  zcode: "ZCode",
 };
 
 const emptySessionSourceMap = (): Record<SessionSource, number> =>
@@ -589,13 +613,15 @@ const normalizeSharePayload = (value: SharePayload): SharePayload => {
     })),
   }));
 
-  const { notes: rawNotes, reposMasked, cloud: rawCloud, ...rest } = value;
+  const { notes: rawNotes, reposMasked, cloud: rawCloud, gaps: rawGaps, ...rest } = value;
   const notes = sanitizeNotes(rawNotes);
   const cloud = sanitizeCloud(rawCloud);
+  const gaps = sanitizeGaps(rawGaps);
   return {
     ...rest,
     ...(notes ? { notes } : {}),
     ...(cloud ? { cloud } : {}),
+    ...(gaps ? { gaps } : {}),
     ...(reposMasked === true ? { reposMasked: true } : {}),
     agentBreakdown: normalizedAgentBreakdown,
     timeline: value.timeline.map((entry) => normalizeTimelineRow(entry)),

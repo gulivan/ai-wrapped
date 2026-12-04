@@ -258,6 +258,11 @@ const IntroStory = ({ data, def }: BodyProps) => {
         <StatPanel i={6} def={def} label={t("common.spend")} value={data.totalCostUsd} format={usd} />
         <StatPanel i={7} def={def} label={t("common.toolCalls")} value={data.totalToolCalls} format={int} />
       </div>
+      {data.gaps?.map((gap) => (
+        <p key={gap.source} className="w-gap-note w-reveal" style={stagger(8)}>
+          {tp("gap.note", gap.retentionDays, { agent: SOURCE_LABELS[gap.source], date: formatDate(gap.since) })}
+        </p>
+      ))}
     </>
   );
 };

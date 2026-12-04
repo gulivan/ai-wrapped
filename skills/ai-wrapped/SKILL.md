@@ -5,7 +5,7 @@ description: Build the user's AI coding "Wrapped" (tokens, spend, models, agents
 
 # AI Wrapped
 
-AI Wrapped reads the session logs that coding agents leave on disk (Claude Code, Codex, Gemini CLI, agy, DeepSeek Harness, Grok, Cursor, Copilot, OpenCode, Droid, Amp, Goose, Kimi, Qwen and more) and turns them into story slides. You add a short note to each slide, in your own voice, and publish one link.
+AI Wrapped reads the session logs that coding agents leave on disk (Claude Code, Codex, Gemini CLI, agy, DeepSeek Harness, Grok, ZCode, Cursor, Copilot, OpenCode, Droid, Amp, Goose, Kimi, Qwen and more) and turns them into story slides. You add a short note to each slide, in your own voice, and publish one link.
 
 Works from any agent harness with a shell. Needs [Bun](https://bun.sh) (the CLI runs on it).
 
@@ -18,9 +18,18 @@ bunx ai-wrapped@latest stats --range 2026
 - `--range`: a year (`2026`), `last7`, `last30`, `last90` or `last365`. Default: the current year.
 - The first run scans all logs and can take a minute. Add `--no-scan` to reuse cached numbers.
 - Repository names are hidden by default: they show as codes like `7f3a-c21e`, in the digest and on the shared page. Add `--show-repos` only if the user wants the real names public, or `--no-repos` to leave repositories out.
-- Output is a JSON digest: `totals`, `topModels`, `agents`, `spend`, `activity`, `hours`, `topRepos`, and `stories` (the slide ids that will appear).
+- Output is a JSON digest: `totals`, `topModels`, `agents`, `spend`, `activity`, `hours`, `topRepos`, `logGaps` (agents whose older logs were deleted) and `stories` (the slide ids that will appear).
 
 Read it. Don't paste the raw JSON back to the user; tell them the highlights.
+
+### Trimmed logs
+
+Some agents delete old sessions. Claude Code removes sessions older than `cleanupPeriodDays` (30 days unless the user changed it in `~/.claude/settings.json`), so a year-long wrapped may hold only the last month of Claude Code. The digest's `logGaps` lists every such agent and the day its data starts; the wrapped itself shows a short note on the first story.
+
+- **Tell the user plainly** what period is covered, before they share. Don't present partial numbers as the whole year.
+- **Next time:** suggest raising `cleanupPeriodDays` (e.g. `3650`) in `~/.claude/settings.json`. It keeps future sessions only; deleted ones can't come back (except from a backup of their home folder).
+- **Fill the gap with real numbers** where possible: API usage from the provider's usage API, added with `--cloud` (see below).
+- **Extrapolating:** the wrapped's numbers always stay measured. If the user wants an estimate, you may give one in your own `note` or `subtitle`, clearly marked as an estimate with its basis (e.g. "≈ 4.1B tokens if the rest of the year looked like these 30 days"), and only after the user agrees. Coding usage comes in bursts, so say how rough it is.
 
 ## Optional: usage outside the terminal
 
@@ -59,7 +68,7 @@ Rules for this step:
 
 ## A harness that isn't supported yet
 
-Supported now: Claude Code, Codex, Gemini CLI, agy, DeepSeek Harness, Grok, Cursor (sessions only; Cursor keeps token counts on its servers), GitHub Copilot, OpenCode, Droid, Amp, Codebuff, Goose, Hermes, Kilo, Kimi Code, OpenClaw, pi and Qwen Code.
+Supported now: Claude Code, Codex, Gemini CLI, agy, DeepSeek Harness, Grok, ZCode (Z.ai), Cursor (sessions only; Cursor keeps token counts on its servers), GitHub Copilot, OpenCode, Droid, Amp, Codebuff, Goose, Hermes, Kilo, Kimi Code, OpenClaw, pi and Qwen Code.
 
 If the user also works with a harness that isn't on that list and you know (or can find) where it keeps session logs:
 

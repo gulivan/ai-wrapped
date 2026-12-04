@@ -15,6 +15,7 @@ import { resolveAggregationTimeZone } from "./aggregator";
 import { getDailyTimelineFromStore, getDashboardSummaryFromStore } from "./queries";
 import { runScan } from "./scan";
 import { createShareLink, SHARE_ORIGIN } from "./share";
+import { findLogGaps } from "./coverage";
 import { dailyStoreMissingHourDimension, dailyStoreMissingRepoDimension } from "./store";
 
 export const parseRange = (value: string | undefined): WrappedRange => {
@@ -27,6 +28,12 @@ export const parseRange = (value: string | undefined): WrappedRange => {
 };
 
 export const loadPayload = async (range: WrappedRange, options: { scan?: boolean } = {}): Promise<SharePayload> => {
+  const payload = await buildPayloadFromStore(range, options);
+  const gaps = await findLogGaps(payload);
+  return gaps.length > 0 ? { ...payload, gaps } : payload;
+};
+
+const buildPayloadFromStore = async (range: WrappedRange, options: { scan?: boolean }): Promise<SharePayload> => {
   if (options.scan !== false) {
     const fullScan = (await dailyStoreMissingRepoDimension()) || (await dailyStoreMissingHourDimension());
     await runScan({ fullScan, timeZone: resolveAggregationTimeZone() });
@@ -120,6 +127,16 @@ export const digest = (payload: SharePayload, options: { repos?: boolean } = {})
         }
       : null,
     reposHidden: payload.reposMasked === true,
+    // Agents that delete old sessions: their numbers only start at `since`.
+    logGaps: (payload.gaps ?? []).map((gap) => ({
+      agent: gap.source === "claude" ? "Claude Code" : gap.source,
+      keepsDays: gap.retentionDays,
+      dataStarts: gap.since,
+      note:
+        gap.source === "claude"
+          ? `Claude Code deletes sessions older than ${gap.retentionDays} days (cleanupPeriodDays in ~/.claude/settings.json), so its numbers before ${gap.since} are missing. Raising cleanupPeriodDays (e.g. 3650) keeps future sessions; it can't bring back deleted ones.`
+          : `Logs before ${gap.since} are missing.`,
+    })),
     cloud: payload.cloud ?? [],
     topRepos:
       options.repos === false

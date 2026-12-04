@@ -13,6 +13,7 @@ import {
   openclawDiscoverer,
   piDiscoverer,
   qwenDiscoverer,
+  zcodeDiscoverer,
 } from "./additional";
 import { claudeDiscoverer } from "./claude";
 import { codexDiscoverer } from "./codex";
@@ -42,6 +43,7 @@ const DISCOVERERS: AgentDiscoverer[] = [
   deepseekDiscoverer,
   grokDiscoverer,
   cursorDiscoverer,
+  zcodeDiscoverer,
 ];
 
 export const discoverAll = async (sources?: SessionSource[]): Promise<FileCandidate[]> => {

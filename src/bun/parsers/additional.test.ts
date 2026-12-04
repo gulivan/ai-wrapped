@@ -87,6 +87,29 @@ describe("additional harness parsers", () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
+  test("parses ZCode (Z.ai) model_usage rows per session, skipping failed requests", async () => {
+    const dir = fixture("zcode");
+    try {
+      const path = join(dir, "db.sqlite");
+      const db = new Database(path);
+      db.run("CREATE TABLE session (id TEXT, directory TEXT)");
+      db.run("CREATE TABLE model_usage (id TEXT, session_id TEXT, started_at INTEGER, model_id TEXT, status TEXT, input_tokens INTEGER, output_tokens INTEGER, reasoning_tokens INTEGER, cache_creation_input_tokens INTEGER, cache_read_input_tokens INTEGER, computed_total_tokens INTEGER)");
+      db.run("INSERT INTO session VALUES ('sess_a', '/home/me/app'), ('sess_b', '/home/me/other')");
+      // Cache reads inside input; writes on top (ZCode total = input + output + reasoning + writes).
+      db.run("INSERT INTO model_usage VALUES ('r1', 'sess_a', 1750000000000, 'glm-5.3', 'completed', 1000, 100, 10, 50, 600, 1160)");
+      // Writes inside input too (total excludes them).
+      db.run("INSERT INTO model_usage VALUES ('r2', 'sess_a', 1750000001000, 'glm-5.3', 'completed', 1000, 100, 0, 200, 300, 1100)");
+      db.run("INSERT INTO model_usage VALUES ('r3', 'sess_a', 1750000002000, 'glm-5.3', 'error', 0, 0, 0, 0, 0, 0)");
+      db.run("INSERT INTO model_usage VALUES ('r4', 'sess_b', 1750000003000, 'glm-5.3-flash', 'completed', 10, 5, 0, 0, 0, 15)");
+      db.close();
+      const sessions = await parse(path, "zcode");
+      expect(sessions).toHaveLength(2);
+      const a = normalizeSession(sessions.find((x) => x.sessionId === "zcode-sess_a")!).session;
+      // r1: fresh 1000-600=400, read 600, write 50, out 100, reasoning 10; r2: fresh 1000-300-200=500, read 300, write 200, out 100.
+      expect(a.totalTokens).toMatchObject({ inputTokens: 900, outputTokens: 200, cacheReadTokens: 900, cacheWriteTokens: 250, reasoningTokens: 10 });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
   test("parses agy (Antigravity CLI) planner usage", async () => {
     const dir = fixture("agy");
     try {

@@ -137,3 +137,12 @@ export const cursorDiscoverer: AgentDiscoverer = {
       "cursor",
     ),
 };
+
+/** ZCode (Z.ai): one SQLite database per root; ZCODE_HOME may list several roots. */
+export const zcodeDiscoverer: AgentDiscoverer = {
+  source: "zcode",
+  discover: () => {
+    const roots = (Bun.env.ZCODE_HOME ?? "").split(",").map((r) => r.trim()).filter(Boolean);
+    return scanMany((roots.length > 0 ? roots : ["~/.zcode"]).map((root) => ({ root, pattern: "cli/db/db.sqlite" })), "zcode");
+  },
+};
