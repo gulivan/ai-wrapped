@@ -35,6 +35,8 @@ export interface DailyAggregateEntry {
   totals: DayStats;
   /** Minutes with any session running (base64 1440-bit map; see activeMinutes.ts). */
   active?: string;
+  /** Prompts the user typed that day: count, words, longest (numbers only). */
+  prompts?: { count: number; words: number; longest: number };
 }
 
 export type DailyStore = Record<string, DailyAggregateEntry>;
@@ -183,6 +185,15 @@ const normalizeDailyStore = (value: unknown): DailyStore => {
       byHourSource,
       totals: normalizeDayStats(rawEntry.totals),
       ...(typeof rawEntry.active === "string" ? { active: rawEntry.active } : {}),
+      ...(isRecord(rawEntry.prompts)
+        ? {
+            prompts: {
+              count: toNumber(rawEntry.prompts.count),
+              words: toNumber(rawEntry.prompts.words),
+              longest: toNumber(rawEntry.prompts.longest),
+            },
+          }
+        : {}),
     };
   }
 
@@ -394,14 +405,17 @@ export const rawAggregationMetaNeedsTimeZoneBackfill = (
   return meta.timeZone !== normalizedCurrent;
 };
 
-/** True when days with session time were stored before busy minutes were tracked. */
+/** True when days were stored before busy minutes or prompt counts were tracked. */
 export const dailyStoreMissingActiveDimension = async (): Promise<boolean> => {
   const raw = await readJson<unknown>(DAILY_PATH, {});
   if (!isRecord(raw)) return false;
   return Object.values(raw).some((entry) => {
     if (!isRecord(entry) || !isRecord(entry.totals)) return false;
     const duration = entry.totals.durationMs;
-    return typeof duration === "number" && duration > 0 && typeof entry.active !== "string";
+    const sessions = entry.totals.sessions;
+    const missingActive = typeof duration === "number" && duration > 0 && typeof entry.active !== "string";
+    const missingPrompts = typeof sessions === "number" && sessions > 0 && !isRecord(entry.prompts);
+    return missingActive || missingPrompts;
   });
 };
 

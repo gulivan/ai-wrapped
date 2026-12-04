@@ -19,6 +19,7 @@ bunx ai-wrapped@latest stats --range 2026
 - The first run scans all logs and can take a minute. Add `--no-scan` to reuse cached numbers.
 - Repository names are hidden by default: they show as codes like `7f3a-c21e`, in the digest and on the shared page. Add `--show-repos` only if the user wants the real names public, or `--no-repos` to leave repositories out.
 - Time: `totals.hours` adds up session durations, so parallel sessions count several times; `totals.activeHours` is real time with any session running and `totals.parallelSessions` how many usually ran at once. Quote `activeHours` as time spent.
+- Prompts: `totals.prompts` has how many prompts the person typed (`count`), all their words (`words`), `averageWords` and the `longest` prompt in words. Only counts; the text is never read into the digest. Missing when the logs don't record prompts.
 - Output is a JSON digest: `totals`, `topModels`, `agents`, `spend`, `activity`, `hours`, `topRepos`, `logGaps` (agents whose older logs were deleted) and `stories` (the slide ids that will appear).
 
 Read it. Don't paste the raw JSON back to the user; tell them the highlights.
@@ -85,6 +86,7 @@ For each slide id in `stories` you can write a note, and optionally give the sli
 | --- | --- |
 | `intro` | Headline totals: sessions, tokens, spend, tool calls |
 | `time` | Hours spent, average and longest session, streak, active days |
+| `prompts` | Prompts typed, words, average and longest prompt (only when the logs record prompts) |
 | `models` | Top 5 models by tokens, #1 in the centre |
 | `agents` | Agents on a podium, by token share |
 | `cloud` | Chat apps and APIs (only with `--cloud`) |

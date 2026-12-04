@@ -31,7 +31,7 @@ export interface ShareSummaryPayload {
   topAgents: ShareSummaryAgentRow[];
 }
 
-export const NOTE_STORY_IDS = ["intro", "time", "models", "agents", "cloud", "activity", "cost", "repos", "hours", "outro"] as const;
+export const NOTE_STORY_IDS = ["intro", "time", "prompts", "models", "agents", "cloud", "activity", "cost", "repos", "hours", "outro"] as const;
 export type NoteStoryId = (typeof NOTE_STORY_IDS)[number];
 export const NOTE_MAX_CHARS = 320;
 export const NOTE_AUTHOR_MAX_CHARS = 40;
@@ -231,6 +231,8 @@ export interface SharePayload {
   totalDurationMs: number;
   /** Wall-clock time with any session running; sessions in parallel count once. */
   activeTimeMs?: number;
+  /** Prompts the user typed: count, words, longest single prompt in words. Numbers only. */
+  prompts?: { count: number; words: number; longest: number };
   averageSessionDurationMs: number;
   longestSessionEstimateMs: number;
   currentStreakDays: number;
@@ -615,7 +617,15 @@ const normalizeSharePayload = (value: SharePayload): SharePayload => {
     })),
   }));
 
-  const { notes: rawNotes, reposMasked, cloud: rawCloud, gaps: rawGaps, activeTimeMs, ...rest } = value;
+  const { notes: rawNotes, reposMasked, cloud: rawCloud, gaps: rawGaps, activeTimeMs, prompts: rawPrompts, ...rest } = value;
+  const prompts =
+    isObjectRecord(rawPrompts) && isFiniteNumber(rawPrompts.count) && rawPrompts.count > 0
+      ? {
+          count: Math.round(rawPrompts.count),
+          words: isFiniteNumber(rawPrompts.words) ? Math.max(0, Math.round(rawPrompts.words)) : 0,
+          longest: isFiniteNumber(rawPrompts.longest) ? Math.max(0, Math.round(rawPrompts.longest)) : 0,
+        }
+      : null;
   const notes = sanitizeNotes(rawNotes);
   const cloud = sanitizeCloud(rawCloud);
   const gaps = sanitizeGaps(rawGaps);
@@ -625,6 +635,7 @@ const normalizeSharePayload = (value: SharePayload): SharePayload => {
     ...(cloud ? { cloud } : {}),
     ...(gaps ? { gaps } : {}),
     ...(isFiniteNumber(activeTimeMs) && activeTimeMs > 0 ? { activeTimeMs } : {}),
+    ...(prompts ? { prompts } : {}),
     ...(reposMasked === true ? { reposMasked: true } : {}),
     agentBreakdown: normalizedAgentBreakdown,
     timeline: value.timeline.map((entry) => normalizeTimelineRow(entry)),

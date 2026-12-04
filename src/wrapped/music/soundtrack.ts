@@ -410,6 +410,7 @@ const STYLES: Record<string, Style> = {
 const STORY_STYLE: Record<string, string> = {
   intro: "ambient",
   time: "hiphop",
+  prompts: "house",
   models: "synthwave",
   agents: "rock",
   cloud: "synthwave",

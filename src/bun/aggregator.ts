@@ -1,5 +1,6 @@
 import type { Session, SessionModelUsage } from "./session-schema";
 import { activeTimeFormatter, encodeActive, markActive } from "./activeMinutes";
+import { addPromptStats, emptyPromptStats } from "./promptWords";
 import {
   createEmptyDayStats,
   type DailyAggregateEntry,
@@ -178,6 +179,7 @@ const sortDailyStore = (daily: DailyStore): DailyStore => {
       byHourSource: sortedByHourSource,
       totals: { ...entry.totals },
       ...(entry.active ? { active: entry.active } : {}),
+      ...(entry.prompts ? { prompts: { ...entry.prompts } } : {}),
     };
   }
 
@@ -214,6 +216,11 @@ export const aggregateSessionsByDate = (
 
   for (const session of sessions) {
     markActive(activeDays, session.startTime, session.durationMs, activeFormatter);
+    {
+      const day = ensureDateEntry(daily, toDayKey(session, dateFormatter));
+      const prompts = (day.prompts ??= emptyPromptStats());
+      if (session.prompts) addPromptStats(prompts, session.prompts);
+    }
     const date = toDayKey(session, dateFormatter);
     const entry = ensureDateEntry(daily, date);
     const repoKey = toRepoKey(session.repoName);

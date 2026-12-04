@@ -227,6 +227,10 @@ html.w-snap-soft {
   .w-grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* The lead card of a three-card row takes the full width. */
+  .w-grid-3 > .w-span-wide {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ---------- panels ---------- */

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import type { FileCandidate } from "../discovery";
 import { extractText, normalizeTimestamp, normalizeTokenUsage, resolveEventKind } from "../normalizer";
 import type { SessionEvent } from "../session-schema";
+import { promptWordCount } from "../promptWords";
 import type { RawParsedSession, SessionParser } from "./types";
 
 const asRecord = (value: unknown): Record<string, unknown> | null => {
@@ -136,6 +137,25 @@ const buildBaseEvent = (
   };
 };
 
+/**
+ * Words the person typed in a user record. Tool results, subagent briefs
+ * (sidechains), injected meta messages and compaction summaries are also
+ * "user" records in Claude Code logs; they count as zero.
+ */
+const typedWords = (record: Record<string, unknown>): number => {
+  if (record.isSidechain === true || record.isMeta === true || record.isCompactSummary === true) return 0;
+  if (record.toolUseResult !== undefined) return 0;
+  const content = asRecord(record.message)?.content;
+  if (typeof content === "string") return promptWordCount(content);
+  if (!Array.isArray(content)) return 0;
+  let words = 0;
+  for (const part of content) {
+    const block = asRecord(part);
+    if (block && getString(block.type) === "text") words += promptWordCount(getString(block.text));
+  }
+  return words;
+};
+
 const buildClaudeEvents = (record: Record<string, unknown>, sessionId: string, index: number): SessionEvent[] => {
   const events: SessionEvent[] = [];
   const message = asRecord(record.message);
@@ -152,6 +172,7 @@ const buildClaudeEvents = (record: Record<string, unknown>, sessionId: string, i
   }
 
   const baseEvent = buildBaseEvent(record, sessionId, index, baseText);
+  if (baseEvent.kind === "user") baseEvent.words = rawType === "user" ? typedWords(record) : 0;
   events.push(baseEvent);
 
   if (!Array.isArray(content)) {

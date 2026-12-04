@@ -353,6 +353,12 @@ export const codexParser: SessionParser = {
       let previousCodexTotalCostUsd: number | null = null;
 
       const events: SessionEvent[] = [];
+      // Prompt words: `codex exec` runs are non-interactive (scripts and other
+      // agents write their prompts), and some versions log each prompt twice
+      // (a response item and a user_message event).
+      let nonInteractive = false;
+      const userMessageEvents: SessionEvent[] = [];
+      const userItemEvents: SessionEvent[] = [];
 
       for (let lineIndex = 0; lineIndex < records.length; lineIndex += 1) {
         const record = records[lineIndex] ?? {};
@@ -367,6 +373,7 @@ export const codexParser: SessionParser = {
           gitBranch = gitBranch ?? getString(git?.branch);
           cliVersion = cliVersion ?? getString(payload?.cli_version);
           model = model ?? getCodexModelProvider(payload?.model_provider);
+          if (getString(payload?.originator) === "codex_exec" || getString(payload?.source) === "exec") nonInteractive = true;
 
           events.push(
             createEvent(sessionId, lineIndex, record, "meta", {
@@ -401,15 +408,15 @@ export const codexParser: SessionParser = {
               title = text.slice(0, 200);
             }
 
-            events.push(
-              createEvent(sessionId, lineIndex, record, resolveEventKind(payloadType, role), {
-                role,
-                text,
-                model,
-                isDelta: detectDelta(payloadType, payload),
-                kindType: payloadType,
-              }),
-            );
+            const messageEvent = createEvent(sessionId, lineIndex, record, resolveEventKind(payloadType, role), {
+              role,
+              text,
+              model,
+              isDelta: detectDelta(payloadType, payload),
+              kindType: payloadType,
+            });
+            if (messageEvent.kind === "user") userItemEvents.push(messageEvent);
+            events.push(messageEvent);
             continue;
           }
 
@@ -492,14 +499,14 @@ export const codexParser: SessionParser = {
               title = text.slice(0, 200);
             }
 
-            events.push(
-              createEvent(sessionId, lineIndex, record, "user", {
-                role: "user",
-                text,
-                model,
-                kindType: messageType,
-              }),
-            );
+            const userEvent = createEvent(sessionId, lineIndex, record, "user", {
+              role: "user",
+              text,
+              model,
+              kindType: messageType,
+            });
+            userMessageEvents.push(userEvent);
+            events.push(userEvent);
             continue;
           }
 
@@ -536,6 +543,10 @@ export const codexParser: SessionParser = {
       }
 
       if (events.length === 0) return null;
+
+      for (const event of nonInteractive ? [...userItemEvents, ...userMessageEvents] : userMessageEvents.length > 0 ? userItemEvents : []) {
+        event.words = 0;
+      }
 
       return {
         sessionId,

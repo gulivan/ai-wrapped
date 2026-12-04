@@ -82,6 +82,7 @@ type BaseDef = Omit<StoryDef, "spec">;
 const BASE_DEFS: Record<string, BaseDef> = {
   intro: { id: "intro", theme: "prism", label: "Intro", background: "strands", numbers: "count" },
   time: { id: "time", theme: "lagoon", label: "Time", background: "heatwave", numbers: "split-flap" },
+  prompts: { id: "prompts", theme: "ember", label: "Prompts", background: "sliced-waves", numbers: "echo" },
   models: { id: "models", theme: "violet", label: "Models", background: "light-tunnel", numbers: "count" },
   agents: { id: "agents", theme: "coral", label: "Agents", background: "side-rays", numbers: "count" },
   cloud: { id: "cloud", theme: "ice", label: "Beyond", background: "strands", numbers: "count" },
@@ -93,7 +94,9 @@ const BASE_DEFS: Record<string, BaseDef> = {
 };
 
 export const storyDefs = (data: SharePayload, only?: string[]): StoryDef[] => {
-  const ids = ["intro", "time", "models", "agents"];
+  const ids = ["intro", "time"];
+  if ((data.prompts?.count ?? 0) > 0) ids.push("prompts");
+  ids.push("models", "agents");
   if ((data.cloud?.length ?? 0) > 0) ids.push("cloud");
   ids.push("activity", "cost");
   if (data.topRepos.length > 0) ids.push("repos");
@@ -371,6 +374,65 @@ const TimeStory = ({ data, def }: BodyProps) => {
             {t("time.daysOf", { a: int(data.activeDays), b: int(data.dateSpanDays) })}
           </p>
         </article>
+      </div>
+    </>
+  );
+};
+
+/* ---------------- prompts ---------------- */
+
+const WORDS_PER_NOVEL = 90_000;
+const WORDS_PER_PAGE = 500;
+
+const PromptsStory = ({ data, def }: BodyProps) => {
+  const prompts = data.prompts ?? { count: 0, words: 0, longest: 0 };
+  const average = prompts.count > 0 ? prompts.words / prompts.count : 0;
+  const novels = prompts.words / WORDS_PER_NOVEL;
+  const pages = Math.max(1, Math.round(prompts.words / WORDS_PER_PAGE));
+  const hero = (
+    <FancyNumber
+      value={prompts.count}
+      format={(v) => tp("n.prompts", Math.round(v))}
+      look={def.numbers}
+      colors={numberColors(def)}
+    />
+  );
+  return (
+    <>
+      <Headline def={def} hero={hero}>
+        <h2 className="w-display w-display-lg mt-3 max-w-[18ch]">
+          <SplitText fill="pearl" text={t("prompts.before")} /> <span className="w-fill">{hero}</span>{" "}
+          {t("prompts.after") ? <SplitText fill="pearl" text={t("prompts.after")} delay={3} /> : null}
+        </h2>
+      </Headline>
+      <Subtitle def={def} i={4}>
+        {novels >= 1 ? tp("prompts.novels", Math.round(novels)) : tp("prompts.pages", pages)}
+      </Subtitle>
+      <div className="w-grid w-grid-3 mt-8">
+        <StatPanel
+          i={5}
+          def={def}
+          className="w-span-wide"
+          label={t("prompts.words")}
+          value={prompts.words}
+          format={(v) => int(Math.round(v))}
+        />
+        <StatPanel
+          i={6}
+          def={def}
+          label={t("prompts.average")}
+          value={average}
+          format={(v) => tp("n.words", Math.round(v))}
+          small
+        />
+        <StatPanel
+          i={7}
+          def={def}
+          label={t("prompts.longest")}
+          value={prompts.longest}
+          format={(v) => tp("n.words", Math.round(v))}
+          small
+        />
       </div>
     </>
   );
@@ -1174,6 +1236,12 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
           <p className="mt-2 text-base font-semibold w-num">
             {tp("n.days", data.currentStreakDays)}
           </p>
+          {data.prompts && data.prompts.count > 0 ? (
+            <>
+              <p className="w-label mt-5">{t("story.prompts")}</p>
+              <p className="mt-2 text-base font-semibold w-num">{int(data.prompts.count)}</p>
+            </>
+          ) : null}
         </div>
       </div>
       <p className="w-label mt-8 text-right">ai-wrapped.com</p>
@@ -1201,6 +1269,7 @@ const OutroStory = ({ data, def, outro }: BodyProps) => (
 const STORY_BODIES: Record<string, (props: BodyProps) => ReactNode> = {
   intro: IntroStory,
   time: TimeStory,
+  prompts: PromptsStory,
   models: ModelsStory,
   agents: AgentsStory,
   cloud: CloudStory,

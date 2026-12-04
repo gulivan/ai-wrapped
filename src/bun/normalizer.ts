@@ -5,6 +5,7 @@ import {
 } from "../shared/schema";
 import type { Session, SessionEvent, SessionEventKind, SessionModelUsage } from "./session-schema";
 import { computeCost } from "./pricing";
+import { promptWordCount } from "./promptWords";
 import type { RawParsedSession } from "./parsers/types";
 
 const TOOL_CALL_TYPES = new Set([
@@ -317,6 +318,7 @@ const normalizeEventShape = (event: SessionEvent, index: number, sessionId: stri
     isDelta: Boolean(event.isDelta),
     tokens,
     costUsd: typeof event.costUsd === "number" && Number.isFinite(event.costUsd) ? event.costUsd : null,
+    ...(typeof event.words === "number" && Number.isFinite(event.words) ? { words: Math.max(0, Math.round(event.words)) } : {}),
   };
 };
 
@@ -455,8 +457,17 @@ export const normalizeSession = (parsed: RawParsedSession): { session: Session; 
   let hasCost = false;
   let messageCount = 0;
   let toolCallCount = 0;
+  const prompts = { count: 0, words: 0, longest: 0 };
 
   for (const event of events) {
+    if (event.kind === "user") {
+      const words = typeof event.words === "number" ? event.words : promptWordCount(event.text);
+      if (words > 0) {
+        prompts.count += 1;
+        prompts.words += words;
+        prompts.longest = Math.max(prompts.longest, words);
+      }
+    }
     totalTokens = addTokenUsage(totalTokens, event.tokens);
 
     if (typeof event.costUsd === "number" && Number.isFinite(event.costUsd)) {
@@ -495,6 +506,7 @@ export const normalizeSession = (parsed: RawParsedSession): { session: Session; 
     totalCostUsd: hasCost ? totalCost : null,
     modelUsage: buildModelUsage(events, parsed.metadata.model),
     toolCallCount,
+    prompts,
     isHousekeeping: housekeeping,
     parsedAt: new Date().toISOString(),
   };

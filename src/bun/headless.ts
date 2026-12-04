@@ -67,6 +67,7 @@ const pct = (part: number, whole: number) => (whole > 0 ? round((part / whole) *
 export const storiesFor = (payload: SharePayload): string[] =>
   NOTE_STORY_IDS.filter((id) => {
     if (id === "repos") return payload.topRepos.length > 0;
+    if (id === "prompts") return (payload.prompts?.count ?? 0) > 0;
     if (id === "cloud") return (payload.cloud?.length ?? 0) > 0;
     if (id === "hours") return payload.hourlyBreakdown.some((row) => row.sessions > 0 || row.tokens > 0);
     return true;
@@ -94,6 +95,7 @@ export const digest = (payload: SharePayload, options: { repos?: boolean } = {})
       // … and wall-clock time with any session running; sum / wall-clock = usual parallelism.
       activeHours: payload.activeTimeMs ? round(payload.activeTimeMs / 3_600_000, 1) : null,
       parallelSessions: payload.activeTimeMs ? round(payload.totalDurationMs / payload.activeTimeMs, 1) : null,
+      prompts: payload.prompts ? { ...payload.prompts, averageWords: round(payload.prompts.words / payload.prompts.count, 1) } : null,
       activeDays: payload.activeDays,
       daysInRange: payload.dateSpanDays,
       currentStreakDays: payload.currentStreakDays,

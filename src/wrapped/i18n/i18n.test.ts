@@ -28,8 +28,8 @@ for (const [locale, messages] of Object.entries(ALL)) {
     for (const key of plainKeys) {
       const value = messages[key];
       expect(value, `${locale} ${key}`).toBeString();
-      // time.after may be empty when the language puts the whole sentence before the number.
-      if (key !== "time.after") expect(value.length, `${locale} ${key}`).toBeGreaterThan(0);
+      // time.after / prompts.after may be empty when the language puts the whole sentence before the number.
+      if (key !== "time.after" && key !== "prompts.after") expect(value.length, `${locale} ${key}`).toBeGreaterThan(0);
       if (pair.includes(key)) continue;
       expect(placeholders(value), `${locale} ${key}`).toEqual(placeholders((en as Record<string, string>)[key]));
     }

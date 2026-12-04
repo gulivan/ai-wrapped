@@ -18,6 +18,8 @@ export interface SessionEvent {
   isDelta: boolean;
   tokens: TokenUsage | null;
   costUsd: number | null;
+  /** Words the user typed, for parsers that count without keeping text. */
+  words?: number | null;
 }
 
 export interface SessionModelUsage {
@@ -48,6 +50,8 @@ export interface Session {
   totalCostUsd: number | null;
   modelUsage: SessionModelUsage[];
   toolCallCount: number;
+  /** Prompts the user typed and their words (numbers only; text isn't kept). */
+  prompts?: { count: number; words: number; longest: number };
   isHousekeeping: boolean;
   parsedAt: string;
 }

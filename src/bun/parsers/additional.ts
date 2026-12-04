@@ -6,6 +6,15 @@ import type { FileCandidate } from "../discovery";
 import { extractText, normalizeTimestamp } from "../normalizer";
 import type { SessionEvent } from "../session-schema";
 import type { RawParsedSession } from "./types";
+import { promptWordCount } from "../promptWords";
+
+/** Joined text parts of a message content array (or a plain string). */
+const contentText = (content: unknown): string =>
+  typeof content === "string"
+    ? content
+    : asArray(content)
+        .map((part) => string(asRecord(part)?.text) ?? "")
+        .join("\n");
 
 type JsonRecord = Record<string, unknown>;
 
@@ -374,11 +383,20 @@ export const parseQwen = async (candidate: FileCandidate): Promise<RawParsedSess
  * step carries input (excluding cache), cache-read and output tokens. The
  * transcript names no model, so usage is filed under "agy".
  */
+/** agy wraps the typed request in <USER_REQUEST>, next to metadata blocks; count what's inside. */
+const agyWords = (raw: string) => {
+  const request = /<USER_REQUEST>([\s\S]*?)<\/USER_REQUEST>/.exec(raw)?.[1];
+  return promptWordCount(request ?? raw);
+};
+
 export const parseAgy = async (candidate: FileCandidate): Promise<RawParsedSession[]> => {
   const parts = candidate.path.split(/[\\/]/);
   const brain = parts.lastIndexOf("brain");
   const sessionId = `agy-${brain >= 0 ? parts[brain + 1] : fileSessionId(candidate)}`;
   const events = parseJsonLines(await readFile(candidate.path, "utf8")).flatMap((line, index) => {
+    if (string(line.type) === "USER_INPUT") {
+      return [plainEvent(sessionId, `user:${index}`, "user", timestamp(line.created_at, candidate.mtime), { words: agyWords(contentText(line.content)) })];
+    }
     if (string(line.type) !== "PLANNER_RESPONSE") return [];
     const tokens = toTokens({
       inputTokens: number(line.input_tokens),
@@ -456,7 +474,7 @@ export const parseDeepseek = async (candidate: FileCandidate): Promise<RawParsed
       return;
     }
     if (type === "user/message" && string(nested(data, "source", "kind")) === "user") {
-      events.push(plainEvent(sessionId, `user:${index}`, "user", at));
+      events.push(plainEvent(sessionId, `user:${index}`, "user", at, { words: promptWordCount(contentText(data.content)) }));
       return;
     }
     if (type === "tool/call") {
@@ -620,7 +638,13 @@ export const parseCursor = async (candidate: FileCandidate): Promise<RawParsedSe
     if (role !== "user" && role !== "assistant") return;
     // No per-line times: spread the lines between the session's start and its last write.
     const at = new Date(start + ((end - start) * index) / Math.max(1, lines.length - 1)).toISOString();
-    events.push(plainEvent(sessionId, `msg:${index}`, role, at, role === "assistant" ? { model: meta.model ?? "cursor" } : {}));
+    let words: number | undefined;
+    if (role === "user") {
+      // Cursor wraps the typed prompt in <user_query>; count what's inside.
+      const raw = contentText(nested(line, "message", "content"));
+      words = promptWordCount(/<user_query>([\s\S]*?)<\/user_query>/.exec(raw)?.[1] ?? raw);
+    }
+    events.push(plainEvent(sessionId, `msg:${index}`, role, at, role === "assistant" ? { model: meta.model ?? "cursor" } : { words }));
     if (role === "assistant") {
       for (const [k, part] of asArray(nested(line, "message", "content")).entries()) {
         if (string(asRecord(part)?.type) === "tool_use") {

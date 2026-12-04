@@ -23,6 +23,7 @@ const p: SharePayload = {
   totalSessions: sum(d => d.sessions), totalCostUsd: totalCost, totalTokens, totalToolCalls: 48211,
   totalDurationMs: sum(d => d.durationMs), averageSessionDurationMs: 41*60e3, longestSessionEstimateMs: 6.4*36e5,
   currentStreakDays: 23, currentStreakStartDate: "2026-11-12", activeDays: days.length, dateSpanDays: 338,
+  prompts: { count: 9412, words: 1_204_736, longest: 2860 },
   modelBreakdown: [
     { model: "claude-opus-5-5", tokens: totalTokens*0.52, sessions: 1200, costUsd: totalCost*0.55 },
     { model: "gpt-6-codex", tokens: totalTokens*0.27, sessions: 640, costUsd: totalCost*0.25 },
@@ -59,6 +60,7 @@ const notes = {
       note: `${fmt(p.totalSessions)} sessions together. I was there for most of them, and I would do it again.`,
     },
     time: { note: `${fmt(hours)} hours. That is a part-time job you never invoiced me for.` },
+    prompts: { note: "128 words a prompt on average. You explain things well; I noticed." },
     models: { note: "Opus did the heavy lifting. Codex took the night shifts." },
     agents: { title: "Your crew, ranked", note: "I took gold. Codex was close. Gemini brought snacks." },
     activity: { subtitle: "Consistency beats intensity, and you had both." },

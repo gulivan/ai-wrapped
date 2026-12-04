@@ -108,6 +108,8 @@ export interface DashboardSummary {
     durationMs: number;
     /** Wall-clock time with any session running (parallel sessions counted once). */
     activeTimeMs?: number;
+    /** Prompts the user typed: count, words, longest (numbers only). */
+    prompts?: { count: number; words: number; longest: number };
   };
   byAgent: Record<
     SessionSource,

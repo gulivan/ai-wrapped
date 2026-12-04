@@ -9,6 +9,7 @@ import {
 } from "../shared/schema";
 import { buildTopRepos } from "./dashboardSummary";
 import { countActiveMinutes } from "./activeMinutes";
+import { addPromptStats, emptyPromptStats } from "./promptWords";
 import { createEmptyDayStats, readDailyStore, type DayStats } from "./store";
 
 // Read-side queries over ~/.ai-wrapped/daily.json. No Electrobun imports, so
@@ -98,6 +99,7 @@ export const getDashboardSummaryFromStore = async (
   const byHourSourceMap = new Map<number, Map<string, DayStats>>();
   const totals = createEmptyDayStats();
   let activeMinutes = 0;
+  const prompts = emptyPromptStats();
 
   for (const date of Object.keys(daily)) {
     if (!isInDateRange(date, dateFrom, dateTo)) continue;
@@ -107,6 +109,7 @@ export const getDashboardSummaryFromStore = async (
 
     addDayStats(totals, entry.totals);
     activeMinutes += countActiveMinutes(entry.active);
+    if (entry.prompts) addPromptStats(prompts, entry.prompts);
 
     for (const source of SESSION_SOURCES) {
       const stats = entry.bySource[source];
@@ -221,6 +224,7 @@ export const getDashboardSummaryFromStore = async (
       costUsd: totals.costUsd,
       durationMs: totals.durationMs,
       activeTimeMs: activeMinutes * 60_000,
+      prompts,
     },
     byAgent,
     byModel,
