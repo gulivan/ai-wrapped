@@ -80,6 +80,6 @@ It prints a short public link (`https://ai-wrapped.com/s/…`). `--show-repos` s
 
 ## More
 
-- Desktop app with the same stories: `bunx ai-wrapped@latest`
+- The full interactive wrapped in the browser (runs locally): `bunx ai-wrapped@latest`
 - Install these instructions as a skill for next time: `bunx ai-wrapped@latest skill install`
 - Source: https://github.com/gulivan/ai-wrapped

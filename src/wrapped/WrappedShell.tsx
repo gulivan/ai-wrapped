@@ -21,8 +21,11 @@ interface WrappedShellProps {
   repos?: RepoControls;
 }
 
-const DECK_MIN_WIDTH = 760;
 const TOPBAR_SPACE = 96;
+/** How long each story stays before moving on by itself. */
+const STORY_MS: Record<string, number> = { intro: 7000 };
+const DEFAULT_STORY_MS = 10_000;
+const HOLD_MS = 280;
 
 const smooth = (edge0: number, edge1: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -32,46 +35,47 @@ const smooth = (edge0: number, edge1: number, x: number) => {
 const wantsDeck = (instant?: boolean) =>
   !instant &&
   typeof window !== "undefined" &&
-  window.innerWidth >= DECK_MIN_WIDTH &&
   !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
   !window.matchMedia("print").matches;
 
 const hasFinePointer = () =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches;
 
+/** Taps on these never turn the page. */
+const INTERACTIVE = "a, button, select, input, textarea, label, summary, [role='button'], [data-no-tap], .w-heat, .w-bars, svg";
+
 /**
  * Per-story backgrounds + top bar with story progress + the stories.
  *
- * Deck mode (wide screens): every story is a full-screen layer. Scrolling moves
- * a camera forward: the current slide grows past you and fades while the next
- * one rises out of the depth, and the backgrounds fly past with them. Only the
- * current story's neighbours keep a live background, so at most three run.
- * Flow mode (phones, print, reduced motion): normal scrolling, with a CSS
- * scroll-linked zoom where supported.
+ * Deck mode (default, phones included): every story is a full-screen layer and
+ * a camera moves between them: the current slide grows past you and fades
+ * while the next one rises out of the depth, and the backgrounds fly past with
+ * them. Stories move on by themselves (the progress bar fills); wheel, keys,
+ * swipes and taps on the screen edges move too, and holding a finger pauses.
+ * Only the current story's neighbours keep a live background.
+ * Flow mode (print, reduced motion): a plain scrolling page.
  */
 const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: WrappedShellProps) => {
   const defs = useMemo(() => storyDefs(data, only), [data, only]);
-  const [deck, setDeck] = useState(() => wantsDeck(instant));
+  const [deck] = useState(() => wantsDeck(instant));
   const [active, setActive] = useState(0);
   const [seen, setSeen] = useState<ReadonlySet<number>>(() => new Set([0]));
+  const [autoplay, setAutoplay] = useState(true);
   const layers = useRef<Array<HTMLElement | null>>([]);
   const scenes = useRef<Array<HTMLElement | null>>([]);
+  const bars = useRef<Array<HTMLElement | null>>([]);
   const fits = useRef<number[]>([]);
   const activeRef = useRef(0);
+  const progressRef = useRef(0);
+  const holding = useRef(false);
 
+  // The deck owns the screen: no page scrolling underneath it.
   useEffect(() => {
-    const onResize = () => setDeck(wantsDeck(instant));
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [instant]);
-
-  // Flow mode snaps softly; deck mode drives the camera itself (below).
-  useEffect(() => {
-    if (deck || instant) return;
+    if (!deck) return;
     const root = document.documentElement;
-    root.classList.add("w-snap-soft");
-    return () => root.classList.remove("w-snap-soft");
-  }, [deck, instant]);
+    root.classList.add("w-deck-lock");
+    return () => root.classList.remove("w-deck-lock");
+  }, [deck]);
 
   const onActive = useCallback((index: number) => {
     activeRef.current = index;
@@ -85,10 +89,9 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
     [],
   );
 
-  /* ---- deck: scroll -> camera ---- */
+  /* ---- deck: camera position -> layers ---- */
   const render = useCallback(() => {
-    const vh = window.innerHeight;
-    const progress = Math.max(0, Math.min(defs.length - 1, window.scrollY / vh));
+    const progress = progressRef.current;
     const nextSeen: number[] = [];
 
     layers.current.forEach((node, i) => {
@@ -151,15 +154,18 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
     }
   }, [defs.length, onActive]);
 
-  // Content taller than the viewport is scaled down to fit its layer.
+  // Content taller than the screen is scaled down to fit its layer.
   useLayoutEffect(() => {
     if (!deck) return;
     const measure = () => {
-      const available = window.innerHeight - TOPBAR_SPACE - 24;
+      const available = window.innerHeight - TOPBAR_SPACE - 16;
+      const width = window.innerWidth;
       layers.current.forEach((node, i) => {
         const inner = node?.firstElementChild as HTMLElement | null;
         if (!inner) return;
-        fits.current[i] = Math.min(1, available / Math.max(1, inner.scrollHeight));
+        const fitHeight = available / Math.max(1, inner.scrollHeight);
+        const fitWidth = width / Math.max(1, inner.scrollWidth);
+        fits.current[i] = Math.min(1, fitHeight, fitWidth);
       });
       render();
     };
@@ -173,65 +179,50 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
     };
   }, [deck, defs, render]);
 
-  useEffect(() => {
-    if (!deck) return;
-    let frame = 0;
-    const onScroll = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        render();
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    render();
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [deck, render]);
-
-  /* ---- deck: one gesture = one slide, eased camera move ---- */
+  /* ---- deck: eased camera move between stories ---- */
   const tween = useRef<{ frame: number; target: number } | null>(null);
   // Input is ignored until this time (just after a move ends), so trackpad inertia can't chain slides.
   const cooldownUntil = useRef(0);
+  const elapsed = useRef(0);
 
   const go = useCallback(
     (index: number) => {
       const target = Math.max(0, Math.min(defs.length - 1, index));
-      const vh = window.innerHeight;
-      const from = window.scrollY;
-      const to = target * vh;
+      const from = progressRef.current;
       if (tween.current) cancelAnimationFrame(tween.current.frame);
-      if (Math.abs(to - from) < 1) {
+      elapsed.current = 0;
+      if (Math.abs(target - from) < 0.001) {
         tween.current = null;
         return;
       }
-      const duration = Math.min(1300, 750 + Math.abs(to - from) / vh * 180);
+      const duration = Math.min(1300, 750 + Math.abs(target - from) * 180);
       const start = performance.now();
       const step = (now: number) => {
         const k = Math.min(1, (now - start) / duration);
         const eased = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
-        // "instant": the page CSS sets smooth scrolling, which would fight the tween.
-        window.scrollTo({ top: from + (to - from) * eased, behavior: "instant" });
+        progressRef.current = from + (target - from) * eased;
+        render();
         if (k < 1) {
           tween.current = { frame: requestAnimationFrame(step), target };
         } else {
           tween.current = null;
+          elapsed.current = 0;
           cooldownUntil.current = performance.now() + 400;
         }
       };
       tween.current = { frame: requestAnimationFrame(step), target };
     },
-    [defs.length],
+    [defs.length, render],
   );
+
+  const currentIndex = useCallback(() => tween.current?.target ?? Math.round(progressRef.current), []);
 
   useEffect(() => {
     if (!deck) return;
+    render();
     let wheelAcc = 0;
     let lastWheel = 0;
     let gestureUsed = false;
-    let settleTimer = 0;
 
     const canScrollInside = (target: EventTarget | null, dy: number) => {
       if (!(target instanceof Element)) return false;
@@ -242,8 +233,6 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
       }
       return false;
     };
-
-    const current = () => tween.current?.target ?? Math.round(window.scrollY / window.innerHeight);
 
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
@@ -266,7 +255,7 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
       wheelAcc += event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
       if (Math.abs(wheelAcc) < 30) return;
       gestureUsed = true;
-      go(current() + (wheelAcc > 0 ? 1 : -1));
+      go(currentIndex() + (wheelAcc > 0 ? 1 : -1));
     };
 
     const onKey = (event: KeyboardEvent) => {
@@ -276,35 +265,114 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
       const prev = ["ArrowUp", "PageUp", "ArrowLeft"].includes(event.key) || (event.key === " " && event.shiftKey);
       if (event.key === "Home") go(0);
       else if (event.key === "End") go(defs.length - 1);
-      else if (prev) go(current() - 1);
-      else if (next) go(current() + 1);
+      else if (prev) go(currentIndex() - 1);
+      else if (next) go(currentIndex() + 1);
       else return;
       event.preventDefault();
     };
 
-    // Scrollbar drags and touch scrolls settle on the nearest slide.
-    const onScroll = () => {
-      window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(() => {
-        if (!tween.current) go(Math.round(window.scrollY / window.innerHeight));
-      }, 160);
+    // Touch: swipe up/left = next, down/right = back; tap the left third = back,
+    // elsewhere = next; press and hold = pause.
+    let touch: { x: number; y: number; t: number; interactive: boolean; timer: number } | null = null;
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) return;
+      const t = event.touches[0];
+      const target = event.target instanceof Element ? event.target : null;
+      const interactive = Boolean(target?.closest(INTERACTIVE) || target?.closest(".w-topbar"));
+      const timer = window.setTimeout(() => {
+        holding.current = true;
+      }, HOLD_MS);
+      touch = { x: t.clientX, y: t.clientY, t: performance.now(), interactive, timer };
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      const start = touch;
+      touch = null;
+      if (!start) return;
+      window.clearTimeout(start.timer);
+      const wasHolding = holding.current;
+      holding.current = false;
+      const t = event.changedTouches[0];
+      if (!t) return;
+      const dx = t.clientX - start.x;
+      const dy = t.clientY - start.y;
+      if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx)) {
+        if (!canScrollInside(event.target, -dy)) go(currentIndex() + (dy < 0 ? 1 : -1));
+        return;
+      }
+      if (Math.abs(dx) > 50) {
+        go(currentIndex() + (dx < 0 ? 1 : -1));
+        return;
+      }
+      if (wasHolding || start.interactive || Math.hypot(dx, dy) > 12) return;
+      go(currentIndex() + (t.clientX < window.innerWidth * 0.3 ? -1 : 1));
+    };
+    const onTouchCancel = () => {
+      if (touch) window.clearTimeout(touch.timer);
+      touch = null;
+      holding.current = false;
     };
 
-    const onResize = () => go(activeRef.current);
+    const onResize = () => {
+      progressRef.current = activeRef.current;
+      render();
+    };
 
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchCancel, { passive: true });
     window.addEventListener("resize", onResize);
     return () => {
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchCancel);
       window.removeEventListener("resize", onResize);
-      window.clearTimeout(settleTimer);
       if (tween.current) cancelAnimationFrame(tween.current.frame);
     };
-  }, [deck, defs.length, go]);
+  }, [deck, defs.length, go, currentIndex, render]);
+
+  /* ---- deck: stories move on by themselves; the active bar fills ---- */
+  useEffect(() => {
+    if (!deck) return;
+    let frame = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      const dt = Math.min(100, now - last);
+      last = now;
+      const index = activeRef.current;
+      const def = defs[index];
+      const isLast = index >= defs.length - 1;
+      const duration = STORY_MS[def?.id ?? ""] ?? DEFAULT_STORY_MS;
+      const running = autoplay && !isLast && !tween.current && !holding.current && document.visibilityState === "visible";
+      if (running) elapsed.current += dt;
+      bars.current.forEach((bar, i) => {
+        if (!bar) return;
+        const fill = i < index ? 1 : i > index ? 0 : isLast ? 1 : Math.min(1, elapsed.current / duration);
+        bar.style.transform = `scaleX(${fill.toFixed(4)})`;
+      });
+      if (running && elapsed.current >= duration) {
+        elapsed.current = 0;
+        go(index + 1);
+      }
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [deck, defs, autoplay, go]);
+
+  // Using a control inside a story (a filter, a toggle) pauses the autoplay.
+  useEffect(() => {
+    if (!deck) return;
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest(".w-deck-stage") && target.closest("button, select, input, a, .w-heat, .w-bars")) setAutoplay(false);
+    };
+    window.addEventListener("pointerdown", onPointer, { capture: true });
+    return () => window.removeEventListener("pointerdown", onPointer, { capture: true });
+  }, [deck]);
 
   const jump = (index: number) => {
     if (deck) {
@@ -370,6 +438,30 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
             <span>AI Wrapped</span>
           </a>
           <div className="flex min-w-0 items-center gap-2">
+            {deck ? (
+              <button
+                type="button"
+                className="w-pill w-autoplay"
+                aria-pressed={autoplay}
+                aria-label={autoplay ? "Pause stories" : "Play stories"}
+                title={autoplay ? "Pause stories" : "Play stories"}
+                onClick={() => {
+                  elapsed.current = autoplay ? elapsed.current : 0;
+                  setAutoplay((value) => !value);
+                }}
+              >
+                {autoplay ? (
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <rect x="3.5" y="3" width="3" height="10" rx="1" fill="currentColor" />
+                    <rect x="9.5" y="3" width="3" height="10" rx="1" fill="currentColor" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d="M5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.9 2.7a.6.6 0 0 0-.9.5Z" fill="currentColor" />
+                  </svg>
+                )}
+              </button>
+            ) : null}
             {instant ? null : <SoundButton data={data} storyId={current?.id ?? "intro"} />}
             {actions}
           </div>
@@ -383,20 +475,20 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
               aria-label={def.label}
               aria-current={i === active ? "step" : undefined}
               data-state={i < active ? "done" : i === active ? "active" : "todo"}
+              data-deck={deck ? "true" : undefined}
               onClick={() => jump(i)}
             >
-              <span />
+              <span
+                ref={(node) => {
+                  bars.current[i] = node;
+                }}
+              />
             </button>
           ))}
         </nav>
       </header>
       {deck ? (
         <>
-          <div className="w-deck-track" aria-hidden="true">
-            {defs.map((def) => (
-              <div key={def.id} />
-            ))}
-          </div>
           <div className="w-deck-stage">
             <WrappedStories data={data} only={only} outro={outro} seen={seen} layerRef={layerRef} repos={repos} />
           </div>

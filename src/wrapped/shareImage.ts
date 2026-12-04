@@ -196,8 +196,6 @@ export const renderSummaryCanvas = async (data: SharePayload): Promise<HTMLCanva
   return canvas;
 };
 
-export const canvasToPngBase64 = (canvas: HTMLCanvasElement): string =>
-  canvas.toDataURL("image/png").replace(/^data:image\/png;base64,/, "");
 
 /** Small JPEG (1200x630) for link previews; grain makes PNGs several MB. */
 export const canvasToPreviewJpegBase64 = (canvas: HTMLCanvasElement): string => {

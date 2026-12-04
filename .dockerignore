@@ -3,7 +3,6 @@ dist
 dist-site
 build
 artifacts
-.hutch
 .data
 .git
 *.log

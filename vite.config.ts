@@ -1,15 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { existsSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
-import { electrobunViteAliases } from "./.hutch/devkit/api/config/electrobun-vite";
 
-const devkitRoot = fileURLToPath(new URL("./.hutch/devkit", import.meta.url));
-if (!existsSync(devkitRoot)) {
-  throw new Error("Electrobun devkit missing. Run `bunx electrobun sync` first.");
-}
-
+// The local web app that `ai-wrapped` serves from 127.0.0.1 (built into dist/).
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   root: "src/mainview",
@@ -23,9 +17,6 @@ export default defineConfig({
     strictPort: true,
   },
   resolve: {
-    alias: [
-      ...electrobunViteAliases(devkitRoot),
-      { find: "@shared", replacement: fileURLToPath(new URL("./src/shared", import.meta.url)) },
-    ],
+    alias: [{ find: "@shared", replacement: fileURLToPath(new URL("./src/shared", import.meta.url)) }],
   },
 });

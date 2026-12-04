@@ -5,14 +5,14 @@
 <h1 align="center">AI Wrapped</h1>
 
 <p align="center">
-  Spotify Wrapped-style desktop dashboard for your AI coding agent activity.
+  Your year in AI coding, wrapped: Spotify Wrapped-style stories from your coding agents, in your browser.
   <br />
   <a href="https://ai-wrapped.com">ai-wrapped.com</a> · <a href="https://www.npmjs.com/package/ai-wrapped"><img src="https://img.shields.io/npm/v/ai-wrapped" alt="npm" /></a>
 </p>
 
 A visual summary across multiple agents.
 
-Built on [Electrobun](https://electrobun.dev) — a TypeScript-first desktop framework using Bun + native webviews.
+`npx ai-wrapped@latest` reads the session logs on your machine, serves the stories from `127.0.0.1` and opens them in your browser. Nothing is uploaded unless you press Share.
 
 Built on top of [agent-sessions](https://github.com/jazzyalex/agent-sessions) session format discovery — reads JSONL/JSON session logs that AI coding agents write to disk.
 
@@ -44,7 +44,6 @@ Built on top of [agent-sessions](https://github.com/jazzyalex/agent-sessions) se
 - Top repositories with sessions, tokens, cost, and duration (names hidden as codes unless you choose to show them)
 - Coding hours — 24-hour activity breakdown by agent
 - Short share links (`ai-wrapped.com/s/…`) with a rich link preview, plus image and PDF export
-- System tray with today's stats at a glance
 
 ## Quick start
 
@@ -54,7 +53,7 @@ npx ai-wrapped@latest
 bunx ai-wrapped@latest
 ```
 
-Flags: `--version`, `--rebuild`, `--uninstall`
+Flags: `--no-open` (only print the link), `--no-scan`, `--version`, `--uninstall`
 
 ## For agents: the AI Wrapped skill
 
@@ -76,17 +75,17 @@ Notes are `{ "author": "Codex (gpt-6)", "stories": { "intro": { "title": "…", 
 ## Stack
 
 - **Runtime**: [Bun](https://bun.sh)
-- **Desktop**: [Electrobun 2](https://electrobun.dev) (native webview, no Chromium bundling on macOS). The SDK is projected into `.hutch/devkit` by `bunx electrobun sync`.
+- **Local app**: a small Bun server on `127.0.0.1` (loopback only, per-run key in the opened link, Host header check) that serves the web app and the stats.
 - **Frontend**: React + Tailwind CSS, hand-rolled SVG charts, and per-story WebGL backgrounds and text effects from [React Bits](https://reactbits.dev) (`src/wrapped/rb/`, used under the React Bits license), shared by the app, share page and landing page. Avatars from [Open Bot Avatar](https://github.com/dominikscholz/open-bot-avatar).
-- **Build**: Vite (frontend) + Electrobun CLI (app bundle)
+- **Build**: Vite (`dist/` for the local app, `dist-site/` for the website)
 - **Storage**: JSON files in `~/.ai-wrapped/`
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `src/bun/` | Electrobun main process: session discovery, parsing, aggregation, tray, share upload |
-| `src/mainview/` | Desktop app view |
+| `src/bun/` | Session discovery, parsing, aggregation, the local server (`local.ts`), share upload |
+| `src/mainview/` | The local web app (stories + share controls) |
 | `src/wrapped/` | Design system: shader, palettes, stories, charts, share image |
 | `src/site/` | Landing page (`/`) and share page (`/share`, `/s/:id`) |
 | `server/` | Bun server for the site and short share links (SQLite) |
@@ -100,19 +99,8 @@ bun install
 ### Development
 
 ```bash
-bun run dev
-```
-
-Or with HMR for the frontend:
-
-```bash
-bun run dev:hmr
-```
-
-### Production Build
-
-```bash
-bun run build:prod
+bun run dev        # builds the web app, then runs the CLI (opens your browser)
+bun run build      # builds dist/ only
 ```
 
 ### Website and share server
@@ -125,11 +113,11 @@ bun run server              # serves dist-site and the share API on :3000
 Environment: `PORT`, `HOST`, `STATIC_DIR`, `DATA_DIR` (SQLite location), `PUBLIC_ORIGIN` (e.g. `https://ai-wrapped.com`), `RATE_LIMIT_PER_HOUR`.
 A `Dockerfile` builds the site and runs the server; mount a volume at `/data`.
 
-The desktop app posts shares to `https://ai-wrapped.com/api/share` (override with `AI_WRAPPED_SHARE_ORIGIN`). If the server can't be reached it falls back to a self-contained `/share#…` link.
+The local app posts shares to `https://ai-wrapped.com/api/share` (override with `AI_WRAPPED_SHARE_ORIGIN`). If the server can't be reached it falls back to a self-contained `/share#…` link.
 
 ## How It Works
 
-1. On launch (and every 5 minutes by default), the app scans known session directories for each agent
+1. On launch, the CLI scans known session directories for each agent
 2. New or changed session files are parsed into a normalized format with token counts, tool calls, and cost estimates
 3. Aggregated daily stats are written to `~/.ai-wrapped/daily.json`
-4. The frontend fetches summaries over RPC and renders the Wrapped-style dashboard
+4. The local server builds the wrapped for the chosen range and the browser renders the stories

@@ -2,11 +2,12 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "paths": {
-      "@shared/*": ["src/shared/*"],
-      "electrobun": [".hutch/devkit/api/sdks/main/index.ts"],
-      "electrobun/bun": [".hutch/devkit/api/sdks/main/index.ts"],
-      "electrobun/view": [".hutch/devkit/api/browser/index.ts"]
+      "@shared/*": [
+        "src/shared/*"
+      ]
     }
   },
-  "exclude": ["src/types"]
+  "exclude": [
+    "src/types"
+  ]
 }

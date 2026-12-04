@@ -1,7 +1,7 @@
 {
   "name": "ai-wrapped",
   "version": "0.0.1",
-  "description": "Your year in AI — a Spotify Wrapped-style dashboard for AI coding agents",
+  "description": "Your year in AI coding, wrapped: tokens, spend, models and streaks from your coding agents, in your browser",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -28,29 +28,22 @@
     "src/shared/",
     "dist/",
     "public/",
-    "icon.iconset/",
     "icon.png",
-    "icon.ico",
-    "icon.icns",
-    "electrobun.config.ts",
     "tsconfig.json",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "dev": "bunx electrobun sync && bun run build && electrobun dev --console",
-    "dev:hmr": "bun run build && concurrently \"vite --port 5173\" \"electrobun dev --console\"",
-    "build": "bunx electrobun sync && vite build && electrobun build",
-    "build:prod": "bunx electrobun sync && vite build && electrobun build --env=stable",
-    "prepack": "bunx electrobun sync && vite build",
+    "dev": "vite build && bun bin/cli.ts",
+    "build": "vite build",
+    "prepack": "vite build",
     "typecheck": "tsc -p tsconfig.typecheck.json --noEmit",
-    "clean": "rm -rf dist build .electrobun",
+    "clean": "rm -rf dist dist-site",
     "build:site": "vite build --config vite.site.config.ts",
     "dev:site": "vite --config vite.site.config.ts --port 5174",
     "server": "bun server/index.ts"
   },
   "dependencies": {
-    "electrobun": "^2.0.8",
     "lz-string": "^1.5.0",
     "ogl": "^1.0.11",
     "open-bot-avatar": "^0.5.2"
@@ -62,7 +55,6 @@
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "@vitejs/plugin-react": "latest",
-    "concurrently": "latest",
     "react": "latest",
     "react-dom": "latest",
     "tailwindcss": "latest",

@@ -101,7 +101,7 @@ bunx ai-wrapped@latest share --range 2026 --no-scan --notes notes.json
 
 The command prints the link (`https://ai-wrapped.com/s/…`). If the share server is unreachable it prints a longer self-contained `https://ai-wrapped.com/share#…` link; both work.
 
-Give the user the link. The desktop app (`bunx ai-wrapped@latest` with no command) shows the same stories with animations.
+Give the user the link. `bunx ai-wrapped@latest` with no command opens the same stories in the browser, served from the user's own machine.
 
 ## Install this skill
 

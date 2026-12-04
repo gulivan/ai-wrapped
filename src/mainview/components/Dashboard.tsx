@@ -3,13 +3,13 @@ import { encodeShareData, hideRepoNames } from "@shared/shareData";
 import WrappedShell from "../../wrapped/WrappedShell";
 import { LogoMark } from "../../wrapped/primitives";
 import { IdleBackdrop } from "../../wrapped/scenes";
-import { canvasToPngBase64, canvasToPreviewJpegBase64, renderSummaryCanvas } from "../../wrapped/shareImage";
-import { useRPC } from "../hooks/useRPC";
+import { canvasToPreviewJpegBase64, renderSummaryCanvas } from "../../wrapped/shareImage";
+import { createShareLink } from "../api";
 import { useDashboardData, type DashboardDateRange } from "../hooks/useDashboardData";
 
 const MAX_SHARE_HASH_LENGTH = 60_000;
 
-type ShareAction = "link" | "image" | "pdf";
+type ShareAction = "link" | "image";
 
 const SHOW_REPOS_KEY = "aiw-show-repo-names";
 
@@ -20,12 +20,32 @@ interface Toast {
 
 const SHARE_ITEMS: Array<{ action: ShareAction; title: string; desc: string }> = [
   { action: "link", title: "Copy share link", desc: "Anyone with the link can view it" },
-  { action: "image", title: "Save image", desc: "PNG in your Downloads folder" },
-  { action: "pdf", title: "Save PDF", desc: "Every story, in your Downloads folder" },
+  { action: "image", title: "Save image", desc: "A PNG for socials" },
 ];
 
+const copyText = async (text: string) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const download = (blob: Blob, name: string) => {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+};
+
+const open = (url: string) => window.open(url, "_blank", "noopener");
+
 const Dashboard = () => {
-  const rpc = useRPC();
   const data = useDashboardData();
   const [busy, setBusy] = useState<ShareAction | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -85,20 +105,15 @@ const Dashboard = () => {
       try {
         if (action === "image") {
           const canvas = await renderSummaryCanvas(payload);
-          const saved = await rpc.request.saveShareImage({ pngBase64: canvasToPngBase64(canvas) });
-          showToast({ text: `Image saved to ${saved.path}` });
+          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+          if (!blob) throw new Error("Couldn't make the image.");
+          download(blob, `ai-wrapped-${new Date().toISOString().slice(0, 10)}.png`);
+          showToast({ text: "Image saved to your downloads" });
           return;
         }
 
         const shared = payload;
         const encoded = encodeShareData(shared);
-
-        if (action === "pdf") {
-          if (encoded.length > MAX_SHARE_HASH_LENGTH) throw new Error("This range has too much data for a PDF.");
-          const exported = await rpc.request.exportFullSharePdf({ url: `https://ai-wrapped.com/share#${encoded}` });
-          showToast({ text: `PDF saved to ${exported.path}` });
-          return;
-        }
 
         let image: string | undefined;
         try {
@@ -106,7 +121,7 @@ const Dashboard = () => {
         } catch {
           image = undefined;
         }
-        const created = await rpc.request.createShareLink({ payload: encoded, imageJpegBase64: image });
+        const created = await createShareLink(encoded, image);
         let url: string;
         if ("url" in created) {
           url = created.url;
@@ -114,8 +129,7 @@ const Dashboard = () => {
           if (encoded.length > MAX_SHARE_HASH_LENGTH) throw new Error(created.error);
           url = `https://ai-wrapped.com/share#${encoded}`;
         }
-        await rpc.request.copyText({ text: url });
-        showToast({ text: "Link copied", url });
+        showToast({ text: (await copyText(url)) ? "Link copied" : "Your link is ready", url });
       } catch (caught) {
         console.error("Share failed", caught);
         showToast({ text: caught instanceof Error ? caught.message : "Something went wrong. Try again." });
@@ -123,10 +137,8 @@ const Dashboard = () => {
         setBusy(null);
       }
     },
-    [busy, payload, rpc, showToast],
+    [busy, payload, showToast],
   );
-
-  const open = (url: string) => rpc.send.openExternal({ url });
 
   const actions: ReactNode = (
     <>
@@ -187,15 +199,12 @@ const Dashboard = () => {
       <button type="button" className="w-pill w-pill-solid h-14 justify-center text-base" disabled={busy !== null} onClick={() => void runShare("link")}>
         {busy === "link" ? "Creating link…" : "Copy share link"}
       </button>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <button type="button" className="w-pill justify-center" disabled={busy !== null || !payload?.topRepos.length} onClick={toggleRepos}>
           {showRepos ? "Hide repos" : "Show repos"}
         </button>
         <button type="button" className="w-pill justify-center" disabled={busy !== null} onClick={() => void runShare("image")}>
-          Image
-        </button>
-        <button type="button" className="w-pill justify-center" disabled={busy !== null} onClick={() => void runShare("pdf")}>
-          PDF
+          Save image
         </button>
       </div>
       <div className="mt-4 flex gap-3 text-sm text-[var(--w-text-2)]">

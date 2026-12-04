@@ -590,6 +590,11 @@ html.w-snap-soft {
   transform: scaleX(1);
 }
 
+/* In the deck the bars are driven frame by frame (auto-advance timer). */
+.w-progress button[data-deck] span {
+  transition: none;
+}
+
 .w-menu {
   position: absolute;
   right: 0;
@@ -1079,10 +1084,12 @@ html.w-snap-soft {
 
 /* ---------- deck: camera flies through stacked slides ---------- */
 
-.w-deck-track > div {
-  height: 100vh;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
+/* The deck owns the screen: nothing scrolls or bounces underneath it. */
+html.w-deck-lock,
+html.w-deck-lock body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .w-deck-stage {
@@ -1518,9 +1525,17 @@ html.w-snap-soft {
 }
 
 
-/* ---------- music toggle ---------- */
+/* ---------- music and autoplay toggles ---------- */
+
+.w-autoplay {
+  width: 2.5rem;
+  flex: none;
+  padding: 0;
+  justify-content: center;
+}
 
 .w-sound {
+  flex: none;
   width: 2.5rem;
   padding: 0;
   justify-content: center;
@@ -1583,6 +1598,35 @@ html.w-snap-soft {
   }
   to {
     height: 14px;
+  }
+}
+
+
+/* ---------- phones ---------- */
+
+@media (max-width: 640px) {
+  /* Logo mark only, so the controls fit next to it. */
+  .w-topbar .w-logo > span {
+    display: none;
+  }
+  .w-topbar-inner {
+    gap: 0.4rem;
+    padding-left: 0.6rem;
+  }
+  .w-topbar-inner .w-select {
+    min-width: 0;
+    max-width: 9.5rem;
+  }
+  .w-progress {
+    padding: 0 0.6rem;
+  }
+  .w-deck-stage > .w-story {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  /* Flip tiles shrink so long numbers stay on one line. */
+  .w-fancy-num .split-flap-text {
+    --split-flap-font-size: 0.62em !important;
   }
 }
 

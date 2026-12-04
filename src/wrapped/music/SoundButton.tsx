@@ -55,7 +55,7 @@ export const SoundButton = ({ data, storyId }: { data: SharePayload; storyId: st
   }, [storyId]);
 
   // Try right away (allowed where the page already has user activation, e.g.
-  // the desktop app); otherwise the first click or key press starts it.
+  // a page opened from a click); otherwise the first click or key press starts it.
   useEffect(() => {
     if (wanted) void start();
     // Only on mount.

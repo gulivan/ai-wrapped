@@ -154,7 +154,7 @@ const SharePage = () => {
       outro={
         <div className="flex flex-col gap-4">
           <p className="w-display w-display-sm">See your own year in AI.</p>
-          <p className="w-muted">Free desktop app. Reads your local agent logs. Nothing leaves your machine unless you share it.</p>
+          <p className="w-muted">Free and open source. Runs on your computer from your local agent logs; nothing leaves it unless you share.</p>
           <div className="mt-2 rounded-[18px] border border-[var(--w-line-strong)] bg-[rgba(12,11,16,0.7)] px-4 py-3 font-mono text-sm">
             <span className="text-[var(--w-text-3)]">$ </span>npx ai-wrapped@latest
           </div>
