@@ -1,15 +1,19 @@
 // Web Audio synth for the wrapped soundtrack: a mix chain (compressor, soft
-// clipper, reverb), a few synthesized instruments and drums. Ported from the
+// clipper, reverb, sidechain pump), melodic instruments (genre instruments and
+// drums are in synths.ts). Ported from the
 // music lab (music-journey/music-lab.html); everything is generated, no samples.
 
 export type Instrument = "piano" | "epiano" | "kalimba" | "pad" | "flute" | "guitar";
-export type DrumId = "kick" | "snare" | "hat" | "clap" | "crash";
 
 export interface MixChain {
   ac: BaseAudioContext;
   master: GainNode;
-  /** Instruments (dry + reverb send). */
+  /** Instruments (dry + reverb send). Ducks with `pump`. */
   bus: GainNode;
+  /** Bass: dry, no reverb. Ducks with `pump`. */
+  bass: GainNode;
+  /** Sidechain stage: dip its gain on each kick for the "pumping" sound. */
+  pump: GainNode;
   drums: GainNode;
 }
 
@@ -64,10 +68,16 @@ export const makeChain = (ac: BaseAudioContext, reverb = 0.32): MixChain => {
   wet.gain.value = reverb * 0.9;
   rev.connect(wet);
   wet.connect(master);
+  const pump = ac.createGain();
+  pump.gain.value = 1;
+  pump.connect(master);
   const bus = ac.createGain();
   bus.gain.value = 0.6;
-  bus.connect(master);
+  bus.connect(pump);
   bus.connect(rev);
+  const bass = ac.createGain();
+  bass.gain.value = 0.7;
+  bass.connect(pump);
   const drums = ac.createGain();
   drums.gain.value = 0.7;
   drums.connect(master);
@@ -75,11 +85,10 @@ export const makeChain = (ac: BaseAudioContext, reverb = 0.32): MixChain => {
   drumSend.gain.value = 0.12;
   drums.connect(drumSend);
   drumSend.connect(rev);
-  return { ac, master, bus, drums };
+  return { ac, master, bus, bass, pump, drums };
 };
 
-const SUSTAINED = new Set<Instrument>(["pad", "flute"]);
-export const isSustained = (inst: Instrument) => SUSTAINED.has(inst);
+export { noiseBuffer };
 
 /** One note. `dur` in seconds; the voice frees itself afterwards. */
 export const voice = (ch: MixChain, inst: Instrument, midi: number, t: number, dur: number, vel = 0.8) => {
@@ -277,91 +286,6 @@ export const voice = (ch: MixChain, inst: Instrument, midi: number, t: number, d
     } catch {
       // Already stopped.
     }
-  }
-};
-
-export const drum = (ch: MixChain, type: DrumId, t: number, vel: number) => {
-  const { ac } = ch;
-  const out = ch.drums;
-  const noise = (seconds: number) => {
-    const n = ac.createBufferSource();
-    n.buffer = noiseBuffer(ac);
-    n.start(t);
-    n.stop(t + seconds);
-    return n;
-  };
-  if (type === "kick") {
-    const o = ac.createOscillator();
-    const g = ac.createGain();
-    o.frequency.setValueAtTime(150, t);
-    o.frequency.exponentialRampToValueAtTime(42, t + 0.13);
-    g.gain.setValueAtTime(vel, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-    o.connect(g);
-    g.connect(out);
-    o.start(t);
-    o.stop(t + 0.5);
-  } else if (type === "snare") {
-    const n = noise(0.22);
-    const hp = ac.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.value = 1200;
-    const g = ac.createGain();
-    g.gain.setValueAtTime(vel * 0.5, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-    n.connect(hp);
-    hp.connect(g);
-    g.connect(out);
-    const o = ac.createOscillator();
-    const g2 = ac.createGain();
-    o.type = "triangle";
-    o.frequency.setValueAtTime(200, t);
-    o.frequency.exponentialRampToValueAtTime(150, t + 0.1);
-    g2.gain.setValueAtTime(vel * 0.4, t);
-    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-    o.connect(g2);
-    g2.connect(out);
-    o.start(t);
-    o.stop(t + 0.15);
-  } else if (type === "hat") {
-    const n = noise(0.07);
-    const hp = ac.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.value = 7500;
-    const g = ac.createGain();
-    g.gain.setValueAtTime(vel * 0.22, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
-    n.connect(hp);
-    hp.connect(g);
-    g.connect(out);
-  } else if (type === "crash") {
-    const n = noise(1.6);
-    const hp = ac.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.value = 5200;
-    const g = ac.createGain();
-    g.gain.setValueAtTime(vel * 0.16, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
-    n.connect(hp);
-    hp.connect(g);
-    g.connect(out);
-  } else {
-    const n = noise(0.3);
-    const bp = ac.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = 1500;
-    bp.Q.value = 0.9;
-    const g = ac.createGain();
-    // Three quick slaps and a tail.
-    g.gain.setValueAtTime(0, t);
-    for (const k of [0, 0.012, 0.024]) {
-      g.gain.setValueAtTime(vel * 0.45, t + k);
-      g.gain.exponentialRampToValueAtTime(vel * 0.08, t + k + 0.01);
-    }
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-    n.connect(bp);
-    bp.connect(g);
-    g.connect(out);
   }
 };
 
