@@ -54,7 +54,7 @@ export const ShaderBackdrop = ({ theme, seed = 0.37, pulseKey, onField }: Backdr
   }, [seed]);
 
   useEffect(() => {
-    fieldRef.current?.pulse(1);
+    fieldRef.current?.pulse(0.6);
   }, [pulseKey]);
 
   return (

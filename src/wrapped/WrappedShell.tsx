@@ -17,6 +17,8 @@ interface WrappedShellProps {
 
 const DECK_MIN_WIDTH = 760;
 const TOPBAR_SPACE = 96;
+/** How far the shader camera travels per story (in zoom cycles). */
+const DEPTH_PER_STORY = 0.55;
 
 const smooth = (edge0: number, edge1: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -99,17 +101,17 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref }: Wrapped
       let shiftY = 0;
       let blur = 0;
       if (d < 0) {
-        // Camera flies through this slide.
+        // Focus pull: this slide drifts past the camera and melts into blur.
         const t = -d;
-        scale = 1 + t * 0.6 + t * t * 2.4;
-        opacity = 1 - smooth(0.04, 0.42, t);
-        blur = t * 10;
+        scale = 1 + t * 0.55 + t * t * 0.35;
+        opacity = 1 - smooth(0.05, 0.55, t);
+        blur = t * 18;
       } else {
-        // Next slide comes up out of the depth.
-        scale = 1 - d * 0.42;
-        opacity = 1 - smooth(0.2, 0.75, d);
-        shiftY = d * 3;
-        blur = d * 6;
+        // The next slide resolves out of the depth.
+        scale = 1 - d * 0.16;
+        opacity = 1 - smooth(0.25, 0.85, d);
+        shiftY = d * 2;
+        blur = d * 16;
       }
       node.style.filter = blur > 0.3 ? `blur(${blur.toFixed(1)}px)` : "";
       node.style.visibility = "visible";
@@ -120,9 +122,8 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref }: Wrapped
       if (Math.abs(d) < 0.85) nextSeen.push(i);
     });
 
-    // Camera push on the shader: zooms in mid-transition, settles on arrival.
-    const frac = progress - Math.floor(progress);
-    fieldRef.current?.setZoom(1 - 0.32 * Math.sin(Math.PI * frac));
+    // The shader camera travels with the stories: forward = deeper, never back out.
+    fieldRef.current?.setDepth(progress * DEPTH_PER_STORY);
 
     const nearest = Math.round(progress);
     if (nearest !== activeRef.current) onActive(nearest);
@@ -155,8 +156,11 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref }: Wrapped
 
   useEffect(() => {
     if (!deck) {
-      fieldRef.current?.setZoom(1);
-      return;
+      // Flow mode: depth follows plain scrolling.
+      const onFlowScroll = () => fieldRef.current?.setDepth((window.scrollY / window.innerHeight) * DEPTH_PER_STORY);
+      window.addEventListener("scroll", onFlowScroll, { passive: true });
+      onFlowScroll();
+      return () => window.removeEventListener("scroll", onFlowScroll);
     }
     let frame = 0;
     const onScroll = () => {

@@ -756,12 +756,20 @@ html.w-snap-soft {
   display: inline;
 }
 
+/* Room below the baseline so descenders (g, p, y) aren't clipped by the mask
+   or left outside the letter-fill background. */
 .w-word {
   display: inline-block;
   overflow: hidden;
   vertical-align: top;
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
+  padding-bottom: 0.24em;
+  margin-bottom: -0.24em;
+}
+
+.w-word > .w-fill,
+.w-word > .w-fill-pearl {
+  padding-bottom: 0.24em;
+  margin-bottom: -0.24em;
 }
 
 .w-word > span {

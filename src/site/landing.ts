@@ -15,9 +15,8 @@ if (backdrop && canvas) {
     window.setInterval(() => {
       if (document.hidden) return;
       i = (i + 1) % cycle.length;
-      field.setPalette(THEMES[cycle[i]].palette, 2200);
-      field.pulse(0.6);
-    }, 6500);
+      field.setPalette(THEMES[cycle[i]].palette, 4500);
+    }, 14000);
     // Sections in between are opaque; only draw while a see-through section is on screen.
     const windows = document.querySelectorAll("[data-shader]");
     if (windows.length > 0 && "IntersectionObserver" in window) {

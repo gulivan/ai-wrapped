@@ -1,14 +1,15 @@
-// Liquid "oil-slick" field shader shared by the app, the share page, the
-// landing page and image export. Plain WebGL1, no dependencies.
+// Thermal "heat map" field shared by the app, the share page, the landing page
+// and image export. Plain WebGL1, no dependencies.
 //
-// The look: a domain-warped noise height field. Low areas stay near-black,
-// higher areas cycle through a 4-colour palette in thin-film bands, which
-// gives the topographic/iridescent feel of Wrapped 2026.
+// The look (Wrapped 2026): one smooth, slowly morphing scalar field mapped
+// through a heat ramp: dark base -> warm -> a thin bright rim -> cool -> hot
+// core. The camera flies forward through it: an endless zoom into the centre
+// made from two layers half a cycle apart, so moving forward never rewinds.
 
 export type RGB = [number, number, number];
 
 export interface ShaderPalette {
-  /** Four colours the bands cycle through. */
+  /** Heat ramp: warm, rim (thin bright edge), cool, core. */
   colors: [RGB, RGB, RGB, RGB];
   /** 0..1, how much of the frame the colour covers (rest stays dark). */
   coverage: number;
@@ -35,8 +36,8 @@ export interface ShaderFieldOptions {
 export interface ShaderField {
   setPalette(palette: ShaderPalette, transitionMs?: number): void;
   setSeed(seed: number): void;
-  /** Camera zoom: 1 = rest, <1 pushes in. Applied on the next frame. */
-  setZoom(zoom: number): void;
+  /** Camera depth offset (e.g. story progress). Larger = deeper; eased, never jumps. */
+  setDepth(depth: number): void;
   /** Short burst of extra motion, e.g. on slide change. */
   pulse(amount?: number): void;
   /** Stop drawing frames (e.g. when the canvas is covered). */
@@ -63,105 +64,95 @@ precision highp float;
 uniform vec2 uRes;
 uniform float uTime;
 uniform float uPhase;
+uniform float uDepth;
 uniform float uSeed;
 uniform float uCoverage;
-uniform float uEnergy;
 uniform float uBeams;
-uniform float uZoom;
 uniform vec3 uBase;
 uniform vec3 uC0;
 uniform vec3 uC1;
 uniform vec3 uC2;
 uniform vec3 uC3;
 
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
+float hash3(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.x + p.y) * p.z);
 }
 
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  float a = hash(i);
-  float b = hash(i + vec2(1.0, 0.0));
-  float c = hash(i + vec2(0.0, 1.0));
-  float d = hash(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+float noise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  vec3 u = f * f * (3.0 - 2.0 * f);
+  float n000 = hash3(i);
+  float n100 = hash3(i + vec3(1.0, 0.0, 0.0));
+  float n010 = hash3(i + vec3(0.0, 1.0, 0.0));
+  float n110 = hash3(i + vec3(1.0, 1.0, 0.0));
+  float n001 = hash3(i + vec3(0.0, 0.0, 1.0));
+  float n101 = hash3(i + vec3(1.0, 0.0, 1.0));
+  float n011 = hash3(i + vec3(0.0, 1.0, 1.0));
+  float n111 = hash3(i + vec3(1.0, 1.0, 1.0));
+  return mix(
+    mix(mix(n000, n100, u.x), mix(n010, n110, u.x), u.y),
+    mix(mix(n001, n101, u.x), mix(n011, n111, u.x), u.y),
+    u.z
+  );
 }
 
-float fbm(vec2 p) {
-  float s = 0.0;
-  float a = 0.5;
-  mat2 r = mat2(0.8, 0.6, -0.6, 0.8);
-  for (int i = 0; i < 4; i++) {
-    s += a * noise(p);
-    p = r * p * 2.03 + 11.7;
-    a *= 0.5;
-  }
-  return s;
-}
-
-vec3 pal(float x) {
-  x = fract(x) * 4.0;
-  if (x < 1.0) return mix(uC0, uC1, smoothstep(0.0, 1.0, x));
-  if (x < 2.0) return mix(uC1, uC2, smoothstep(0.0, 1.0, x - 1.0));
-  if (x < 3.0) return mix(uC2, uC3, smoothstep(0.0, 1.0, x - 2.0));
-  return mix(uC3, uC0, smoothstep(0.0, 1.0, x - 3.0));
+// Smooth, blobby heat field. Two octaves and a soft warp: no fine detail.
+float field(vec2 p, float z) {
+  vec2 w = vec2(noise3(vec3(p * 0.8, z)), noise3(vec3(p * 0.8 + 5.2, z + 3.1)));
+  p += (w - 0.5) * 1.2;
+  return noise3(vec3(p * 1.1, z * 1.2)) * 0.68 + noise3(vec3(p * 2.2, z * 1.5 + 7.0)) * 0.32;
 }
 
 void main() {
   vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
-  // Camera: zoom toward the centre with a slight twist.
-  float tw = (1.0 - uZoom) * 0.9;
-  p = mat2(cos(tw), -sin(tw), sin(tw), cos(tw)) * p * uZoom;
-  // Phase is integrated on the CPU so speed changes never jump the field.
-  float t = uPhase;
-  vec2 s = vec2(uSeed * 7.13, uSeed * 3.71);
+  // Gentle roll as the camera travels.
+  float a = uDepth * 0.18;
+  p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p;
 
-  vec2 q = vec2(
-    fbm(p * 1.1 + s + vec2(0.0, t)),
-    fbm(p * 1.1 + s + vec2(5.2, 1.3) - t)
-  );
-  vec2 r = vec2(
-    fbm(p * 1.3 + 2.2 * q + vec2(1.7, 9.2) + t * 1.4),
-    fbm(p * 1.3 + 2.2 * q + vec2(8.3, 2.8) - t * 1.1)
-  );
-  float h = fbm(p * 1.2 + 2.6 * r);
+  // Endless zoom: two layers, half a cycle apart, each growing from small to
+  // large and fading at both ends. Content changes every cycle.
+  float h = 0.0;
+  float wsum = 0.0;
+  for (int k = 0; k < 2; k++) {
+    float c = uDepth + float(k) * 0.5;
+    float f = fract(c);
+    float cyc = floor(c);
+    vec2 q = p * 1.7 * exp2(-f) + vec2(cyc * 13.17 + uSeed * 9.1, cyc * 7.73 - uSeed * 4.3);
+    float wgt = sin(3.14159 * f);
+    h += field(q, uPhase + cyc * 2.7) * wgt;
+    wsum += wgt;
+  }
+  h /= max(wsum, 0.001);
+  // Blending two fields flattens contrast; stretch it back.
+  h = clamp((h - 0.5) * 1.75 + 0.5, 0.0, 1.0);
+  float v = h + (uCoverage - 0.5) * 0.45;
 
-  // Thin-film bands along the height field contours.
-  float bands = h * 2.2 + length(r) * 0.8 + t * 0.5;
-  vec3 col = pal(bands);
-  // Iridescent sheen: a fast thin band riding on the slow one.
-  col = mix(col, pal(bands * 3.1 + 0.25), 0.18);
-  float rim = smoothstep(0.66, 0.92, r.x);
-  col = mix(col, vec3(1.0), rim * 0.22);
+  // Heat ramp.
+  vec3 col = uBase;
+  col = mix(col, uC0, smoothstep(0.30, 0.50, v));
+  col = mix(col, uC2, smoothstep(0.585, 0.70, v));
+  float rim = exp(-pow((v - 0.585) / 0.026, 2.0));
+  col = mix(col, uC1, rim * 0.92);
+  col = mix(col, uC3, smoothstep(0.80, 0.96, v));
 
-  // Dark "holes": low height stays near the base colour. h sits roughly in
-  // 0.25..0.75, so map coverage onto that window.
-  // Colour pools toward the edges so the centre stays readable.
-  float edge = length(p * vec2(0.8, 1.0));
-  float v = h + 0.15 * (length(q) - 0.6) + 0.45 * (edge - 0.45);
-  float lo = mix(0.5, 0.05, uCoverage);
-  float m = smoothstep(lo - 0.05, lo + 0.14, v);
-  col = mix(uBase, col, m);
-
-  // Spectral beams: thin diagonal bands of the palette, fading downward.
+  // Optional spectral beams (finale only).
   if (uBeams > 0.001) {
     vec2 bp = mat2(0.80, -0.60, 0.60, 0.80) * p;
-    float coord = bp.x * 4.2 + t * 0.9 + q.x * 0.5;
+    float coord = bp.x * 4.0 + uPhase * 0.8;
     float band = abs(fract(coord) - 0.5);
-    float beam = smoothstep(0.32, 0.02, band);
-    float fade = smoothstep(-0.75, 0.55, bp.y) * smoothstep(1.4, 0.2, abs(bp.x));
-    vec3 beamCol = pal(floor(coord) * 0.27 + 0.13);
-    beamCol = mix(beamCol, vec3(1.0), smoothstep(0.12, 0.0, band) * 0.55);
-    col = mix(col, beamCol, clamp(beam * fade * uBeams, 0.0, 1.0) * 0.85);
+    float beam = smoothstep(0.30, 0.02, band) * smoothstep(-0.75, 0.55, bp.y) * smoothstep(1.4, 0.2, abs(bp.x));
+    float k = fract(floor(coord) * 0.27 + 0.13) * 4.0;
+    vec3 bc = k < 1.0 ? uC0 : k < 2.0 ? uC1 : k < 3.0 ? uC2 : uC3;
+    col = mix(col, bc, clamp(beam * uBeams, 0.0, 1.0) * 0.7);
   }
 
-  // Film grain.
-  float g = hash(gl_FragCoord.xy + fract(uTime * 7.0) * 91.0) - 0.5;
-  col += g * 0.07;
+  // Soft vignette and fine grain.
+  col *= 1.0 - 0.28 * smoothstep(0.55, 1.25, length(p));
+  float g = hash3(vec3(gl_FragCoord.xy, floor(uTime * 24.0))) - 0.5;
+  col += g * 0.045;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -231,9 +222,8 @@ export const createShaderField = (
   const uPhase = u("uPhase");
   const uSeed = u("uSeed");
   const uCoverage = u("uCoverage");
-  const uEnergy = u("uEnergy");
   const uBeams = u("uBeams");
-  const uZoom = u("uZoom");
+  const uDepth = u("uDepth");
   const uBase = u("uBase");
   const uColors = [u("uC0"), u("uC1"), u("uC2"), u("uC3")];
 
@@ -244,9 +234,12 @@ export const createShaderField = (
   let transitionRate = 0;
   let seed = options.seed ?? 0.37;
   let energy = 0;
-  // Field position; advances by speed * dt each frame.
-  let phase = (options.time ?? 12) * 0.045;
-  let zoom = 1;
+  // Morph position and camera depth; both only ever advance by speed * dt
+  // (or ease toward a target), so nothing jumps or rewinds on its own.
+  let phase = (options.time ?? 12) * 0.03;
+  let idleDepth = (options.time ?? 12) * 0.01;
+  let depthOffset = 0;
+  let depthTarget = 0;
   let destroyed = false;
   let rafId = 0;
   let lastFrame = 0;
@@ -273,14 +266,13 @@ export const createShaderField = (
     gl.uniform1f(uTime, timeSeconds);
     gl.uniform1f(uPhase, phase);
     gl.uniform1f(uSeed, seed);
-    gl.uniform1f(uEnergy, energy);
     for (let i = 0; i < 4; i += 1) {
       gl.uniform3f(uColors[i], current[i * 3], current[i * 3 + 1], current[i * 3 + 2]);
     }
     gl.uniform3f(uBase, current[12], current[13], current[14]);
     gl.uniform1f(uCoverage, current[15]);
     gl.uniform1f(uBeams, current[16]);
-    gl.uniform1f(uZoom, zoom);
+    gl.uniform1f(uDepth, idleDepth + depthOffset);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
@@ -302,8 +294,12 @@ export const createShaderField = (
           transitionRate = 0;
         }
       }
-      phase += (dt / 1000) * (0.045 + 0.05 * energy);
-      energy = Math.max(0, energy - dt / 1400);
+      const sec = dt / 1000;
+      phase += sec * (0.03 + 0.03 * energy);
+      // Slow drift forward, a little faster right after a slide change.
+      idleDepth += sec * (0.008 + 0.03 * energy);
+      depthOffset += (depthTarget - depthOffset) * (1 - Math.exp(-sec * 3.5));
+      energy = Math.max(0, energy - sec / 1.6);
       draw((now - startedAt) / 1000 + (options.time ?? 0));
     }
     schedule();
@@ -358,9 +354,12 @@ export const createShaderField = (
       seed = next;
       if (still) draw(options.time ?? 12);
     },
-    setZoom(next) {
-      zoom = Math.max(0.3, Math.min(1.5, next));
-      if (still) draw(options.time ?? 12);
+    setDepth(next) {
+      depthTarget = next;
+      if (still) {
+        depthOffset = next;
+        draw(options.time ?? 12);
+      }
     },
     pulse(amount = 1) {
       energy = Math.min(1.5, energy + amount);

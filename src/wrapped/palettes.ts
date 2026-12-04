@@ -13,7 +13,7 @@ export interface StoryTheme {
   palette: ShaderPalette;
 }
 
-const BASE = hexToRgb("#0c0b10");
+const BASE = hexToRgb("#1c1a1b");
 
 const theme = (
   id: string,
@@ -39,18 +39,20 @@ radial-gradient(50% 45% at 10% 90%, ${colors[3]}99 0%, transparent 60%), #0c0b10
   },
 });
 
+// Heat ramps: [warm, rim, cool, core]. "prism" is the Wrapped 2026 thermal look;
+// the others shift it per story.
 export const THEMES = {
-  prism: theme("prism", "#ffffff", "#d9d4ff", ["#ff6b5e", "#9d8bff", "#c9f7f3", "#39c6c9"], 0.9, 0.55),
-  ember: theme("ember", "#ff7a6b", "#ffc2b8", ["#ff5a4f", "#8fb339", "#d9fff5", "#8a7dff"], 0.55),
-  lagoon: theme("lagoon", "#7fe3df", "#c9f7f3", ["#2fc3c4", "#c6e84b", "#9b8cff", "#e6fffb"], 0.5),
-  lime: theme("lime", "#c5e85a", "#e4f5b0", ["#a6c83a", "#3b5d1c", "#ff6b5e", "#d8ffe9"], 0.5),
-  violet: theme("violet", "#a9a2ff", "#dcd9ff", ["#8a7dff", "#2fc3c4", "#ff7ac8", "#e9e6ff"], 0.5),
-  teal: theme("teal", "#6fe0c8", "#c8f7ec", ["#1fb5a3", "#9d8bff", "#e2fff6", "#ff6b5e"], 0.48),
-  coral: theme("coral", "#ff8a6e", "#ffd0c2", ["#ff6b5e", "#ffb347", "#c9f7f3", "#9d8bff"], 0.5),
-  ice: theme("ice", "#bdf4f1", "#e6fffd", ["#9fe9ea", "#8a7dff", "#c6e84b", "#ff6b5e"], 0.5),
-  night: theme("night", "#b6a8ff", "#ddd6ff", ["#5b4bff", "#ff5fa2", "#2fc3c4", "#c9c2ff"], 0.55, 0.35),
-  /** Finale: spectral beams over a dark field. */
-  spectrum: theme("spectrum", "#ffffff", "#e6e1ff", ["#ff3d6e", "#ffb347", "#5b8cff", "#c9f7f3"], 0.4, 1),
+  prism: theme("prism", "#ffffff", "#ffd9d2", ["#c4675d", "#5ee38f", "#4b86ff", "#e3ecff"], 0.55),
+  ember: theme("ember", "#ff8a6e", "#ffd0c2", ["#c9553f", "#ffb347", "#8a7dff", "#ffe6dc"], 0.52),
+  lagoon: theme("lagoon", "#7fe3df", "#c9f7f3", ["#2f8f88", "#d6f25a", "#4b86ff", "#e6fffb"], 0.52),
+  lime: theme("lime", "#c5e85a", "#e4f5b0", ["#6d8f2e", "#e8ff73", "#ff6b5e", "#fff4dc"], 0.5),
+  violet: theme("violet", "#a9a2ff", "#dcd9ff", ["#7353c4", "#ff7ac8", "#39c6c9", "#f0ecff"], 0.52),
+  teal: theme("teal", "#6fe0c8", "#c8f7ec", ["#1f8579", "#b3a6ff", "#ff6b5e", "#e2fff6"], 0.5),
+  coral: theme("coral", "#ff8a6e", "#ffd0c2", ["#c4675d", "#ffd166", "#9d8bff", "#fff0e6"], 0.52),
+  ice: theme("ice", "#bdf4f1", "#e6fffd", ["#3f7f9a", "#c6e84b", "#8a7dff", "#f2ffff"], 0.5),
+  night: theme("night", "#b6a8ff", "#ddd6ff", ["#3f3a9e", "#ff5fa2", "#2fc3c4", "#e0dcff"], 0.52),
+  /** Finale: the thermal look with spectral beams. */
+  spectrum: theme("spectrum", "#ffffff", "#ffd9d2", ["#c4675d", "#5ee38f", "#4b86ff", "#ffffff"], 0.5, 0.75),
 } as const satisfies Record<string, StoryTheme>;
 
 export type ThemeId = keyof typeof THEMES;

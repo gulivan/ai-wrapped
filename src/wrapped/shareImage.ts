@@ -117,9 +117,9 @@ export const renderSummaryCanvas = async (data: SharePayload): Promise<HTMLCanva
   const line1Width = ctx.measureText(`${line1} `).width;
   setFont(ctx, 800, 76, "ultra-expanded", true);
   const titleGradient = ctx.createLinearGradient(inner + line1Width, 0, inner + line1Width + 420, 0);
-  titleGradient.addColorStop(0, "#ff8a6e");
-  titleGradient.addColorStop(0.5, "#b6a8ff");
-  titleGradient.addColorStop(1, "#7fe3df");
+  titleGradient.addColorStop(0, "#ff9a85");
+  titleGradient.addColorStop(0.5, "#7cf0a8");
+  titleGradient.addColorStop(1, "#7fa8ff");
   ctx.fillStyle = titleGradient;
   ctx.fillText(fitText(ctx, line2, right - inner - line1Width), inner + line1Width, cardY + 120);
 
