@@ -59,12 +59,12 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref }: Wrapped
     return () => window.removeEventListener("resize", onResize);
   }, [instant]);
 
-  // Snap the document to stories.
+  // Flow mode snaps softly; deck mode drives the camera itself (below).
   useEffect(() => {
+    if (deck || instant) return;
     const root = document.documentElement;
-    const cls = deck ? "w-snap" : "w-snap-soft";
-    if (!instant) root.classList.add(cls);
-    return () => root.classList.remove(cls);
+    root.classList.add("w-snap-soft");
+    return () => root.classList.remove("w-snap-soft");
   }, [deck, instant]);
 
   const onActive = useCallback((index: number) => {
@@ -174,9 +174,124 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref }: Wrapped
     };
   }, [deck, render]);
 
+  /* ---- deck: one gesture = one slide, eased camera move ---- */
+  const tween = useRef<{ frame: number; target: number } | null>(null);
+  // Input is ignored until this time (just after a move ends), so trackpad inertia can't chain slides.
+  const cooldownUntil = useRef(0);
+
+  const go = useCallback(
+    (index: number) => {
+      const target = Math.max(0, Math.min(defs.length - 1, index));
+      const vh = window.innerHeight;
+      const from = window.scrollY;
+      const to = target * vh;
+      if (tween.current) cancelAnimationFrame(tween.current.frame);
+      if (Math.abs(to - from) < 1) {
+        tween.current = null;
+        return;
+      }
+      const duration = Math.min(1300, 750 + Math.abs(to - from) / vh * 180);
+      const start = performance.now();
+      const step = (now: number) => {
+        const k = Math.min(1, (now - start) / duration);
+        const eased = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+        // "instant": the page CSS sets smooth scrolling, which would fight the tween.
+        window.scrollTo({ top: from + (to - from) * eased, behavior: "instant" });
+        if (k < 1) {
+          tween.current = { frame: requestAnimationFrame(step), target };
+        } else {
+          tween.current = null;
+          cooldownUntil.current = performance.now() + 400;
+        }
+      };
+      tween.current = { frame: requestAnimationFrame(step), target };
+    },
+    [defs.length],
+  );
+
+  useEffect(() => {
+    if (!deck) return;
+    let wheelAcc = 0;
+    let lastWheel = 0;
+    let gestureUsed = false;
+    let settleTimer = 0;
+
+    const canScrollInside = (target: EventTarget | null, dy: number) => {
+      if (!(target instanceof Element)) return false;
+      for (let node: Element | null = target; node && node !== document.body; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (!/(auto|scroll)/.test(style.overflowY) || node.scrollHeight <= node.clientHeight + 1) continue;
+        if (dy > 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 1 : node.scrollTop > 0) return true;
+      }
+      return false;
+    };
+
+    const current = () => tween.current?.target ?? Math.round(window.scrollY / window.innerHeight);
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+      if (canScrollInside(event.target, event.deltaY)) return;
+      event.preventDefault();
+      const now = performance.now();
+      // While the camera is moving, swallow input: one gesture = one slide.
+      if (tween.current || now < cooldownUntil.current) {
+        lastWheel = now;
+        gestureUsed = true;
+        return;
+      }
+      // A new gesture starts after a short pause; trackpad inertia stays one gesture.
+      if (now - lastWheel > 400) {
+        gestureUsed = false;
+        wheelAcc = 0;
+      }
+      lastWheel = now;
+      if (gestureUsed) return;
+      wheelAcc += event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+      if (Math.abs(wheelAcc) < 30) return;
+      gestureUsed = true;
+      go(current() + (wheelAcc > 0 ? 1 : -1));
+    };
+
+    const onKey = (event: KeyboardEvent) => {
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const next = ["ArrowDown", "PageDown", "ArrowRight", " "].includes(event.key);
+      const prev = ["ArrowUp", "PageUp", "ArrowLeft"].includes(event.key) || (event.key === " " && event.shiftKey);
+      if (event.key === "Home") go(0);
+      else if (event.key === "End") go(defs.length - 1);
+      else if (prev) go(current() - 1);
+      else if (next) go(current() + 1);
+      else return;
+      event.preventDefault();
+    };
+
+    // Scrollbar drags and touch scrolls settle on the nearest slide.
+    const onScroll = () => {
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        if (!tween.current) go(Math.round(window.scrollY / window.innerHeight));
+      }, 160);
+    };
+
+    const onResize = () => go(activeRef.current);
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.clearTimeout(settleTimer);
+      if (tween.current) cancelAnimationFrame(tween.current.frame);
+    };
+  }, [deck, defs.length, go]);
+
   const jump = (index: number) => {
     if (deck) {
-      window.scrollTo({ top: index * window.innerHeight, behavior: "smooth" });
+      go(index);
       return;
     }
     document.querySelector<HTMLElement>(`[data-story-index="${index}"]`)?.scrollIntoView({ behavior: "smooth" });

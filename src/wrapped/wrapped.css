@@ -992,8 +992,9 @@ html.w-snap-soft {
     11em 6em,
     8em 7em,
     100% 100%;
-  animation: w-fill-drift 11s ease-in-out infinite alternate;
-  animation-delay: calc(var(--i, 0) * -1.3s);
+  /* One-way loop: each layer travels whole tiles, so the cycle is seamless. */
+  animation: w-fill-drift 28s linear infinite;
+  animation-delay: calc(var(--i, 0) * -2.3s);
 }
 
 .w-fill {
@@ -1020,14 +1021,11 @@ html.w-snap-soft {
 }
 
 @keyframes w-fill-drift {
-  0% {
-    background-position: 0 0, 0% 0%, 100% 20%, 30% 100%, 0 0;
+  from {
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
   }
-  50% {
-    background-position: 70px 35px, 60% 40%, 20% 70%, 90% 10%, 0 0;
-  }
-  100% {
-    background-position: 140px 140px, 100% 100%, 0% 0%, 10% 60%, 0 0;
+  to {
+    background-position: 140px 280px, 18em 5em, -11em 12em, 16em -7em, 0 0;
   }
 }
 

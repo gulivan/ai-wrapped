@@ -62,6 +62,7 @@ const FRAG = `
 precision highp float;
 uniform vec2 uRes;
 uniform float uTime;
+uniform float uPhase;
 uniform float uSeed;
 uniform float uCoverage;
 uniform float uEnergy;
@@ -115,7 +116,8 @@ void main() {
   // Camera: zoom toward the centre with a slight twist.
   float tw = (1.0 - uZoom) * 0.9;
   p = mat2(cos(tw), -sin(tw), sin(tw), cos(tw)) * p * uZoom;
-  float t = uTime * (0.045 + 0.05 * uEnergy);
+  // Phase is integrated on the CPU so speed changes never jump the field.
+  float t = uPhase;
   vec2 s = vec2(uSeed * 7.13, uSeed * 3.71);
 
   vec2 q = vec2(
@@ -226,6 +228,7 @@ export const createShaderField = (
   const u = (name: string) => gl.getUniformLocation(program, name);
   const uRes = u("uRes");
   const uTime = u("uTime");
+  const uPhase = u("uPhase");
   const uSeed = u("uSeed");
   const uCoverage = u("uCoverage");
   const uEnergy = u("uEnergy");
@@ -241,6 +244,8 @@ export const createShaderField = (
   let transitionRate = 0;
   let seed = options.seed ?? 0.37;
   let energy = 0;
+  // Field position; advances by speed * dt each frame.
+  let phase = (options.time ?? 12) * 0.045;
   let zoom = 1;
   let destroyed = false;
   let rafId = 0;
@@ -266,6 +271,7 @@ export const createShaderField = (
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(uRes, canvas.width, canvas.height);
     gl.uniform1f(uTime, timeSeconds);
+    gl.uniform1f(uPhase, phase);
     gl.uniform1f(uSeed, seed);
     gl.uniform1f(uEnergy, energy);
     for (let i = 0; i < 4; i += 1) {
@@ -296,6 +302,7 @@ export const createShaderField = (
           transitionRate = 0;
         }
       }
+      phase += (dt / 1000) * (0.045 + 0.05 * energy);
       energy = Math.max(0, energy - dt / 1400);
       draw((now - startedAt) / 1000 + (options.time ?? 0));
     }
