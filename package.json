@@ -19,7 +19,7 @@
     "dashboard"
   ],
   "bin": {
-    "ai-wrapped": "bin/cli.ts"
+    "ai-wrapped": "bin/launcher.mjs"
   },
   "files": [
     "bin/",

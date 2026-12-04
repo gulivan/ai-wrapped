@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
-const PKG_ROOT = join(dirname(Bun.main), "..");
+const PKG_ROOT = join(import.meta.dir, "..");
 const HOME = Bun.env.HOME || Bun.env.USERPROFILE || "";
 const LEGACY_APP_DIR = `${HOME}/.ai-wrapped/app`;
 /** The built web app (vite build of src/mainview). */
@@ -110,6 +110,7 @@ async function main() {
     console.log("  Commands:");
     console.log("    (none)                 Open your wrapped in the browser (runs locally)");
     console.log("           [--no-open]     Only print the link");
+    console.log("           [--show-repos|--hide-repos]  Skip the question about repository names");
     console.log("    stats [--range R]      Print a JSON summary (R: 2026, last7, last30, last90, last365)");
     console.log("          [--out file]     Also write the full wrapped data to a file");
     console.log("    view [--range R] [--notes file|-] [--no-open]");
@@ -144,7 +145,12 @@ async function main() {
   await rm(LEGACY_APP_DIR, { recursive: true, force: true }).catch(() => undefined);
 
   const { runLocal } = await import("../src/bun/local");
-  await runLocal({ appDir: APP_DIR, open: !has("no-open"), scan: !has("no-scan") });
+  await runLocal({
+    appDir: APP_DIR,
+    open: !has("no-open"),
+    scan: !has("no-scan"),
+    repoNames: has("show-repos") ? "show" : has("hide-repos") ? "hide" : "ask",
+  });
 }
 
 main().catch((err) => {

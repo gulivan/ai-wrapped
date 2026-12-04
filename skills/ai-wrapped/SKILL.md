@@ -7,7 +7,7 @@ description: Build the user's AI coding "Wrapped" (tokens, spend, models, agents
 
 AI Wrapped reads the session logs that coding agents leave on disk (Claude Code, Codex, Gemini CLI, agy, DeepSeek Harness, Grok, ZCode, Cursor, Copilot, OpenCode, Droid, Amp, Goose, Kimi, Qwen and more) and turns them into story slides. You add a short note to each slide, in your own voice, and publish one link.
 
-Works from any agent harness with a shell. Needs [Bun](https://bun.sh) (the CLI runs on it).
+Works from any agent harness with a shell, with Node.js (`npx`) or [Bun](https://bun.sh) (`bunx`). The CLI runs on Bun; when it isn't installed, `npx` fetches it for the run.
 
 ## 1. Get the stats
 

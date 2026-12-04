@@ -23,7 +23,22 @@ export interface LocalOptions {
   appDir: string;
   open: boolean;
   scan: boolean;
+  /** Repository names: hidden as codes by default; "ask" asks in the terminal. */
+  repoNames: "ask" | "show" | "hide";
 }
+
+/** Ask in the terminal whether to hide repository names (default: hide). */
+const askHideRepos = async (): Promise<boolean> => {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) return true;
+  const { createInterface } = await import("node:readline/promises");
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const answer = (await rl.question("  Hide repository names? They'll show as codes like 7f3a-c21e. (Y/n) ")).trim().toLowerCase();
+    return !(answer === "n" || answer === "no" || answer === "н" || answer === "нет");
+  } finally {
+    rl.close();
+  }
+};
 
 const randomKey = () => Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64url");
 
@@ -144,7 +159,19 @@ export const runLocal = async (options: LocalOptions) => {
   if (!server) throw new Error("Couldn't start the local server.");
   port = server.port ?? 0;
 
-  const link = `http://127.0.0.1:${port}/?key=${key}`;
+  // Ask about repository names only when there are any.
+  let showRepos = options.repoNames === "show";
+  if (options.repoNames === "ask") {
+    const hasRepos = await payloadFor("last365")
+      .then((payload) => payload.topRepos.length > 0)
+      .catch(() => false);
+    if (hasRepos) {
+      console.log("");
+      showRepos = !(await askHideRepos());
+    }
+  }
+
+  const link = `http://127.0.0.1:${port}/?key=${key}${showRepos ? "&repos=show" : "&repos=hide"}`;
   console.log("");
   console.log("  Your wrapped is ready:");
   console.log(`  \x1b[1m${link}\x1b[0m`);

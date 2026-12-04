@@ -56,6 +56,15 @@ const Dashboard = () => {
 
   // Repository names stay hidden (as codes) unless the user chooses to show them.
   const [showRepos, setShowRepos] = useState(() => {
+    // The terminal question (`repos=show|hide` in the link) decides this visit.
+    const params = new URLSearchParams(window.location.search);
+    const fromLink = params.get("repos");
+    if (fromLink === "show" || fromLink === "hide") {
+      params.delete("repos");
+      const rest = params.toString();
+      window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
+      return fromLink === "show";
+    }
     try {
       return localStorage.getItem(SHOW_REPOS_KEY) === "1";
     } catch {
