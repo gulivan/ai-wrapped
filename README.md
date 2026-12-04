@@ -12,11 +12,40 @@
 
 No desktop app to install: `npx ai-wrapped@latest` reads the session logs on your machine, serves the stories from `127.0.0.1` and opens them in your browser. Nothing is uploaded unless you press Share.
 
+<p align="center">
+  <a href="https://ai-wrapped.com/demo"><img src="https://raw.githubusercontent.com/gulivan/ai-wrapped/main/docs/media/ai-wrapped-demo.webp" width="760" alt="AI Wrapped stories playing through" /></a>
+  <br />
+  <sub><a href="https://ai-wrapped.com/demo">Open the live demo</a> · <a href="https://raw.githubusercontent.com/gulivan/ai-wrapped/main/docs/media/ai-wrapped-demo.mp4">Watch the video (MP4)</a></sub>
+</p>
+
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/gulivan/ai-wrapped/main/docs/media/desktop-00.webp" alt="Intro: sessions, tokens, spend and tool calls" /></td>
+    <td><img src="https://raw.githubusercontent.com/gulivan/ai-wrapped/main/docs/media/desktop-02.webp" alt="Prompts: how many prompts and words you wrote" /></td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/gulivan/ai-wrapped/main/docs/media/desktop-04.webp" alt="Your agents, ranked on a podium" /></td>
+    <td><img src="https://raw.githubusercontent.com/gulivan/ai-wrapped/main/docs/media/desktop-06.webp" alt="Token cost with a spend chart" /></td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/gulivan/ai-wrapped/main/docs/media/desktop-08.webp" alt="Your coding persona and peak hours" /></td>
+    <td><img src="https://raw.githubusercontent.com/gulivan/ai-wrapped/main/docs/media/desktop-09.webp" alt="Summary card to share" /></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/gulivan/ai-wrapped/main/docs/media/mobile-01.webp" width="150" alt="Time on a phone" />
+  <img src="https://raw.githubusercontent.com/gulivan/ai-wrapped/main/docs/media/mobile-02.webp" width="150" alt="Prompts on a phone" />
+  <img src="https://raw.githubusercontent.com/gulivan/ai-wrapped/main/docs/media/mobile-04.webp" width="150" alt="Agents on a phone" />
+  <img src="https://raw.githubusercontent.com/gulivan/ai-wrapped/main/docs/media/mobile-05.webp" width="150" alt="Activity on a phone" />
+  <img src="https://raw.githubusercontent.com/gulivan/ai-wrapped/main/docs/media/mobile-08.webp" width="150" alt="Peak hours on a phone" />
+</p>
+
 Built on top of [agent-sessions](https://github.com/jazzyalex/agent-sessions) session format discovery — reads JSONL/JSON session logs that AI coding agents write to disk.
 
 ## Supported Agents
 
-- **Claude Code** — `~/.claude/projects/` JSONL sessions + subagent logs
+- **Claude Code** — `~/.claude/projects/` (also `~/.config/claude` and `$CLAUDE_CONFIG_DIR`) JSONL sessions + subagent logs
 - **OpenAI Codex** — Codex CLI session files
 - **Google Gemini CLI** — Gemini session logs
 - **OpenCode** — OpenCode session data
