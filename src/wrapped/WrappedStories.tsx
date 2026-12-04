@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { SESSION_SOURCES, type SessionSource } from "@shared/schema";
 import type { SharePayload } from "@shared/shareData";
+import { codingStatus } from "@shared/buildPayload";
 import { AGENT_ICONS } from "./agentIcons";
 import { Bars, Donut, StackedArea, type AreaPoint, type AreaSeries } from "./charts";
 import { CountUp, SplitText, Story, stagger, useStorySeen } from "./primitives";
@@ -20,6 +21,9 @@ export interface StoryDef {
 
 interface WrappedStoriesProps {
   data: SharePayload;
+  /** Deck mode: which stories have been reached, and refs to each layer. */
+  seen?: ReadonlySet<number>;
+  layerRef?: (index: number) => (node: HTMLElement | null) => void;
   /** Restrict to these story ids (e.g. summary-only links). */
   only?: string[];
   /** Called with the index of the story in view. */
@@ -76,19 +80,6 @@ const periodWord = (range: string): string => {
   return ({ last7: "week", last30: "month", last90: "quarter", last365: "year" } as Record<string, string>)[range] ?? "year";
 };
 
-interface Personality {
-  label: string;
-  line: string;
-}
-
-const personalityFor = (peakHour: number): Personality => {
-  if (peakHour >= 22 || peakHour <= 3) return { label: "Night Owl", line: "Your best work happens while the world sleeps." };
-  if (peakHour <= 8) return { label: "Early Bird", line: "You ship before most people find their coffee." };
-  if (peakHour <= 11) return { label: "Morning Grinder", line: "Mornings are when you hit your stride." };
-  if (peakHour <= 17) return { label: "Afternoon Builder", line: "Your focus peaks after lunch." };
-  return { label: "Evening Hacker", line: "Sunset sessions are your thing." };
-};
-
 const MODEL_COLORS = ["#ff6b5e", "#9d8bff", "#39c6c9", "#c6e84b", "#ffb347", "#ff7ac8", "#7fe3df", "#d9d4ff"];
 
 /** Which stories appear, in order. Exported so the app can draw progress bars. */
@@ -103,7 +94,7 @@ export const storyDefs = (data: SharePayload, only?: string[]): StoryDef[] => {
   ];
   if (data.topRepos.length > 0) defs.push({ id: "repos", theme: "ember", label: "Repos" });
   if (hasHourlyActivity(data.hourlyBreakdown)) defs.push({ id: "hours", theme: "night", label: "Hours" });
-  defs.push({ id: "outro", theme: "prism", label: "Summary" });
+  defs.push({ id: "outro", theme: "spectrum", label: "Summary" });
   return only ? defs.filter((def) => only.includes(def.id)) : defs;
 };
 
@@ -138,7 +129,7 @@ const StoryHead = ({ kicker, title, aside }: { kicker: string; title: string; as
         {kicker}
       </p>
       <h2 className="w-display w-display-lg mt-3">
-        <SplitText text={title} />
+        <SplitText text={title} fill="accent" />
       </h2>
     </div>
     {aside ? (
@@ -164,11 +155,11 @@ const IntroStory = ({ data }: { data: SharePayload }) => {
       <p className="w-kicker w-reveal" style={stagger(0)}>
         {copy.kicker}
       </p>
-      <h1 className="w-display w-display-xl mt-4 text-white">
-        <SplitText text={copy.lines[0]} />
+      <h1 className="w-display w-display-xl w-halo mt-4 text-white">
+        <SplitText text={copy.lines[0]} fill="pearl" />
         <br />
         <span className="w-italic">
-          <SplitText text={copy.lines[1]} delay={2} />
+          <SplitText text={copy.lines[1]} delay={2} fill="accent" />
         </span>
       </h1>
       <p className="w-muted mt-5 w-reveal text-base" style={stagger(3)}>
@@ -218,11 +209,11 @@ const TimeStory = ({ data }: { data: SharePayload }) => {
         Time with your agents
       </p>
       <h2 className="w-display w-display-lg mt-3 max-w-[18ch]">
-        <SplitText text="You spent" />{" "}
-        <span className="w-accent">
+        <SplitText fill="pearl" text="You spent" />{" "}
+        <span className="w-fill">
           <CountUp value={hours} format={(v) => `${formatNumber(Math.round(v))} hours`} />
         </span>{" "}
-        <SplitText text="building with AI." delay={3} />
+        <SplitText fill="pearl" text="building with AI." delay={3} />
       </h2>
       <p className="w-muted mt-4 w-reveal" style={stagger(4)}>
         That's {(data.totalDurationMs / ONE_DAY_MS).toFixed(1)} full days.
@@ -337,7 +328,9 @@ const ModelsStory = ({ data }: { data: SharePayload }) => {
             <article className="w-panel w-reveal-scale flex flex-col justify-between gap-8" style={stagger(4)}>
               <div>
                 <p className="w-label">Your #1</p>
-                <p className="w-display w-display-md mt-3 break-words w-accent">{top.model}</p>
+                <p className="w-display w-display-md mt-3 break-words">
+                  <span className="w-fill">{top.model}</span>
+                </p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -600,8 +593,8 @@ const ActivityStory = ({ data }: { data: SharePayload }) => (
       Daily activity
     </p>
     <h2 className="w-display w-display-lg mt-3">
-      <SplitText text="You showed up" />{" "}
-      <span className="w-accent">
+      <SplitText fill="pearl" text="You showed up" />{" "}
+      <span className="w-fill">
         <CountUp value={data.activeDays} format={(v) => `${int(v)} days`} />
       </span>
     </h2>
@@ -710,8 +703,8 @@ const CostStory = ({ data }: { data: SharePayload }) => {
         Your spend
       </p>
       <h2 className="w-display w-display-lg mt-3">
-        <SplitText text="You invested" />{" "}
-        <span className="w-accent">
+        <SplitText fill="pearl" text="You invested" />{" "}
+        <span className="w-fill">
           <CountUp value={total} format={usd} />
         </span>
       </h2>
@@ -838,15 +831,15 @@ const ReposStory = ({ data }: { data: SharePayload }) => {
 const HoursStory = ({ data }: { data: SharePayload }) => {
   const rows = data.hourlyBreakdown;
   const peak = rows.reduce((best, row) => (row.tokens > best.tokens ? row : best), rows[0]);
-  const persona = personalityFor(peak?.hour ?? 12);
+  const persona = codingStatus(peak?.hour ?? 12);
   const lateSessions = rows.filter((row) => row.hour < 6).reduce((sum, row) => sum + row.sessions, 0);
   return (
     <>
       <p className="w-kicker w-reveal" style={stagger(0)}>
         Your coding status
       </p>
-      <h2 className="w-display w-display-xl mt-3 w-accent">
-        <SplitText text={persona.label} />
+      <h2 className="w-display w-display-xl w-halo mt-3">
+        <SplitText text={persona.label} fill="accent" />
       </h2>
       <p className="w-muted mt-4 text-lg w-reveal" style={stagger(3)}>
         {persona.line}
@@ -964,7 +957,7 @@ const OutroStory = ({ data, outro }: { data: SharePayload; outro?: ReactNode }) 
       That's a wrap
     </p>
     <h2 className="w-display w-display-lg mt-3 mb-8">
-      <SplitText text={`Here's your ${periodWord(data.range)} at a glance.`} />
+      <SplitText fill="pearl" text={`Here's your ${periodWord(data.range)} at a glance.`} />
     </h2>
     <div className="w-grid w-grid-2 items-center">
       <SummaryCard data={data} />
@@ -989,7 +982,19 @@ const STORY_BODIES: Record<string, (props: { data: SharePayload; outro?: ReactNo
   outro: OutroStory,
 };
 
-const WrappedStories = ({ data, only, onActive, outro, instant }: WrappedStoriesProps) => {
+const StoryNote = ({ author, text }: { author: string; text: string }) => (
+  <aside className="w-note w-reveal" style={stagger(9)}>
+    <span className="w-note-mark" aria-hidden="true" />
+    <div className="min-w-0">
+      <p className="w-note-author">{author}</p>
+      <p className="w-note-text">
+        <SplitText text={text} delay={10} />
+      </p>
+    </div>
+  </aside>
+);
+
+const WrappedStories = ({ data, only, onActive, outro, instant, seen, layerRef }: WrappedStoriesProps) => {
   const defs = useMemo(() => storyDefs(data, only), [data, only]);
   const handleActive = useCallback((index: number) => onActive?.(index), [onActive]);
   return (
@@ -997,8 +1002,23 @@ const WrappedStories = ({ data, only, onActive, outro, instant }: WrappedStories
       {defs.map((def, index) => {
         const Body = STORY_BODIES[def.id];
         return (
-          <Story key={def.id} id={def.id} theme={def.theme} index={index} onActive={handleActive} instant={instant}>
+          <Story
+            key={def.id}
+            id={def.id}
+            theme={def.theme}
+            index={index}
+            onActive={handleActive}
+            instant={instant}
+            seen={seen ? seen.has(index) : undefined}
+            layerRef={layerRef?.(index)}
+          >
             <Body data={data} outro={outro} />
+            {data.notes?.stories[def.id as keyof NonNullable<SharePayload["notes"]>["stories"]] ? (
+              <StoryNote
+                author={data.notes.author}
+                text={data.notes.stories[def.id as keyof NonNullable<SharePayload["notes"]>["stories"]] as string}
+              />
+            ) : null}
           </Story>
         );
       })}

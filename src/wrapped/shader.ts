@@ -14,6 +14,8 @@ export interface ShaderPalette {
   coverage: number;
   /** Base (dark) colour. */
   base: RGB;
+  /** 0..1, diagonal spectral light beams (as on the '80s design posters). */
+  beams?: number;
 }
 
 export interface ShaderFieldOptions {
@@ -33,6 +35,8 @@ export interface ShaderFieldOptions {
 export interface ShaderField {
   setPalette(palette: ShaderPalette, transitionMs?: number): void;
   setSeed(seed: number): void;
+  /** Camera zoom: 1 = rest, <1 pushes in. Applied on the next frame. */
+  setZoom(zoom: number): void;
   /** Short burst of extra motion, e.g. on slide change. */
   pulse(amount?: number): void;
   /** Stop drawing frames (e.g. when the canvas is covered). */
@@ -61,6 +65,8 @@ uniform float uTime;
 uniform float uSeed;
 uniform float uCoverage;
 uniform float uEnergy;
+uniform float uBeams;
+uniform float uZoom;
 uniform vec3 uBase;
 uniform vec3 uC0;
 uniform vec3 uC1;
@@ -106,6 +112,9 @@ vec3 pal(float x) {
 
 void main() {
   vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
+  // Camera: zoom toward the centre with a slight twist.
+  float tw = (1.0 - uZoom) * 0.9;
+  p = mat2(cos(tw), -sin(tw), sin(tw), cos(tw)) * p * uZoom;
   float t = uTime * (0.045 + 0.05 * uEnergy);
   vec2 s = vec2(uSeed * 7.13, uSeed * 3.71);
 
@@ -135,6 +144,18 @@ void main() {
   float lo = mix(0.5, 0.05, uCoverage);
   float m = smoothstep(lo - 0.05, lo + 0.14, v);
   col = mix(uBase, col, m);
+
+  // Spectral beams: thin diagonal bands of the palette, fading downward.
+  if (uBeams > 0.001) {
+    vec2 bp = mat2(0.80, -0.60, 0.60, 0.80) * p;
+    float coord = bp.x * 4.2 + t * 0.9 + q.x * 0.5;
+    float band = abs(fract(coord) - 0.5);
+    float beam = smoothstep(0.32, 0.02, band);
+    float fade = smoothstep(-0.75, 0.55, bp.y) * smoothstep(1.4, 0.2, abs(bp.x));
+    vec3 beamCol = pal(floor(coord) * 0.27 + 0.13);
+    beamCol = mix(beamCol, vec3(1.0), smoothstep(0.12, 0.0, band) * 0.55);
+    col = mix(col, beamCol, clamp(beam * fade * uBeams, 0.0, 1.0) * 0.85);
+  }
 
   // Film grain.
   float g = hash(gl_FragCoord.xy + fract(uTime * 7.0) * 91.0) - 0.5;
@@ -208,16 +229,19 @@ export const createShaderField = (
   const uSeed = u("uSeed");
   const uCoverage = u("uCoverage");
   const uEnergy = u("uEnergy");
+  const uBeams = u("uBeams");
+  const uZoom = u("uZoom");
   const uBase = u("uBase");
   const uColors = [u("uC0"), u("uC1"), u("uC2"), u("uC3")];
 
   // Current (animated) and target palette, flattened.
-  const flatten = (p: ShaderPalette) => [...p.colors.flat(), ...p.base, p.coverage];
+  const flatten = (p: ShaderPalette) => [...p.colors.flat(), ...p.base, p.coverage, p.beams ?? 0];
   let current = flatten(options.palette);
   let target = current.slice();
   let transitionRate = 0;
   let seed = options.seed ?? 0.37;
   let energy = 0;
+  let zoom = 1;
   let destroyed = false;
   let rafId = 0;
   let lastFrame = 0;
@@ -249,6 +273,8 @@ export const createShaderField = (
     }
     gl.uniform3f(uBase, current[12], current[13], current[14]);
     gl.uniform1f(uCoverage, current[15]);
+    gl.uniform1f(uBeams, current[16]);
+    gl.uniform1f(uZoom, zoom);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
@@ -323,6 +349,10 @@ export const createShaderField = (
     },
     setSeed(next) {
       seed = next;
+      if (still) draw(options.time ?? 12);
+    },
+    setZoom(next) {
+      zoom = Math.max(0.3, Math.min(1.5, next));
       if (still) draw(options.time ?? 12);
     },
     pulse(amount = 1) {

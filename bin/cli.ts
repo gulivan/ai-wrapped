@@ -167,8 +167,80 @@ async function launch(): Promise<void> {
   }
 }
 
+/* ---------------- headless commands (for agents) ---------------- */
+
+const flag = (name: string): string | undefined => {
+  const args = process.argv.slice(2);
+  const index = args.findIndex((arg) => arg === `--${name}` || arg.startsWith(`--${name}=`));
+  if (index === -1) return undefined;
+  const arg = args[index];
+  if (arg.includes("=")) return arg.slice(arg.indexOf("=") + 1);
+  const next = args[index + 1];
+  return next && !next.startsWith("--") ? next : "";
+};
+const has = (name: string) => process.argv.slice(2).includes(`--${name}`);
+
+const SKILL_DIR = join(PKG_ROOT, "skills", "ai-wrapped");
+
+async function runHeadless(command: string): Promise<boolean> {
+  if (command === "stats" || command === "share") {
+    const headless = await import("../src/bun/headless");
+    const range = headless.parseRange(flag("range") || undefined);
+    const repos = !has("no-repos");
+    const payload = await headless.loadPayload(range, { scan: !has("no-scan") });
+    const shared = repos ? payload : { ...payload, topRepos: [] };
+
+    if (command === "stats") {
+      const out = flag("out");
+      if (out) await Bun.write(out, JSON.stringify(shared));
+      console.log(JSON.stringify(headless.digest(shared, { repos }), null, 2));
+      return true;
+    }
+
+    const notes = await headless.readNotes(flag("notes") || undefined, flag("author") || undefined);
+    const withNotes = notes ? { ...shared, notes } : shared;
+    if (has("dry-run")) {
+      console.log(JSON.stringify({ notes: withNotes.notes ?? null, stories: headless.storiesFor(withNotes) }, null, 2));
+      return true;
+    }
+    const result = await headless.publish(withNotes);
+    if (result.note) console.error(`  ${result.note}`);
+    console.log(result.url);
+    return true;
+  }
+
+  if (command === "skill") {
+    const sub = process.argv[3];
+    const skillFile = join(SKILL_DIR, "SKILL.md");
+    if (sub === "install") {
+      const home = HOME;
+      const targets = (flag("dir") ? [flag("dir") as string] : [
+        `${home}/.claude/skills`,
+        `${home}/.codex/skills`,
+        `${home}/.agents/skills`,
+      ]);
+      for (const base of targets) {
+        const dest = join(base, "ai-wrapped");
+        await Bun.$`mkdir -p ${dest}`.quiet();
+        await Bun.write(join(dest, "SKILL.md"), Bun.file(skillFile));
+        console.log(`  Installed ${join(dest, "SKILL.md")}`);
+      }
+      return true;
+    }
+    console.log(await Bun.file(skillFile).text());
+    return true;
+  }
+
+  return false;
+}
+
 async function main() {
   const platform = process.platform;
+  const command = process.argv[2];
+  if (command && !command.startsWith("-")) {
+    if (await runHeadless(command)) return;
+    throw new Error(`Unknown command "${command}". Run ai-wrapped --help.`);
+  }
   const arch = process.arch;
 
   console.log("");
@@ -177,7 +249,15 @@ async function main() {
 
   // --help
   if (process.argv.includes("--help") || process.argv.includes("-h")) {
-    console.log("  Usage: ai-wrapped [options]\n");
+    console.log("  Usage: ai-wrapped [command] [options]\n");
+    console.log("  Commands:");
+    console.log("    (none)                 Open the desktop app");
+    console.log("    stats [--range R]      Print a JSON summary (R: 2026, last7, last30, last90, last365)");
+    console.log("          [--out file]     Also write the full wrapped data to a file");
+    console.log("    share [--range R] [--notes file|-] [--author name] [--no-repos] [--dry-run]");
+    console.log("                           Publish a share link, optionally with your agent's notes");
+    console.log("    skill [install]        Print or install the agent skill (SKILL.md)");
+    console.log("  Common: --no-scan (use cached stats), --no-repos (hide repository names)\n");
     console.log("  Options:");
     console.log("    --version, -v   Show installed version");
     console.log("    --rebuild       Force rebuild the app");

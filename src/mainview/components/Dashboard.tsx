@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { encodeShareData, type SharePayload } from "@shared/shareData";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { encodeShareData } from "@shared/shareData";
 import WrappedShell from "../../wrapped/WrappedShell";
 import { LogoMark, ShaderBackdrop } from "../../wrapped/primitives";
 import { canvasToPngBase64, canvasToPreviewJpegBase64, renderSummaryCanvas } from "../../wrapped/shareImage";
@@ -31,40 +31,7 @@ const Dashboard = () => {
   const menuRef = useRef<HTMLDivElement | null>(null);
   const toastTimer = useRef<number>(0);
 
-  const payload = useMemo<SharePayload | null>(() => {
-    if (!data.summary) return null;
-    const { totals } = data;
-    return {
-      v: 1,
-      range: data.selectedRange,
-      dateFrom: data.dateFrom,
-      dateTo: data.dateTo,
-      totalSessions: totals.totalSessions,
-      totalCostUsd: totals.totalCostUsd,
-      totalTokens: totals.totalTokens,
-      totalToolCalls: data.summary.totals.toolCalls,
-      totalDurationMs: totals.totalDurationMs,
-      averageSessionDurationMs: totals.averageSessionDurationMs,
-      longestSessionEstimateMs: totals.longestSessionEstimateMs,
-      currentStreakDays: totals.currentStreakDays,
-      currentStreakStartDate: totals.currentStreakStartDate,
-      activeDays: totals.activeDays,
-      dateSpanDays: totals.dateSpanDays,
-      modelBreakdown: data.modelBreakdown,
-      agentBreakdown: data.agentBreakdown,
-      timeline: data.timeline,
-      dailyAgentTokensByDate: data.dailyAgentTokensByDate,
-      dailyAgentCostsByDate: data.dailyAgentCostsByDate,
-      dailyModelCostsByDate: data.dailyModelCostsByDate,
-      dailyAverageCostUsd: totals.dailyAverageCostUsd,
-      mostExpensiveDay: totals.mostExpensiveDay,
-      topRepos: data.topRepos,
-      hourlyBreakdown: data.hourlyBreakdown,
-      weekendSessionPercent: data.weekendSessionPercent,
-      busiestDayOfWeek: data.busiestDayOfWeek,
-      busiestSingleDay: data.busiestSingleDay,
-    };
-  }, [data]);
+  const payload = data.payload;
 
   const showToast = useCallback((next: Toast) => {
     window.clearTimeout(toastTimer.current);

@@ -157,11 +157,14 @@ body {
 .w-scroll {
   position: relative;
   z-index: 1;
-  height: 100vh;
-  overflow-y: auto;
+}
+
+html.w-snap {
   scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
-  overscroll-behavior: contain;
+}
+
+html.w-snap-soft {
+  scroll-snap-type: y proximity;
 }
 
 .w-page {
@@ -967,6 +970,162 @@ body {
   opacity: 0.22;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+
+/* ---------- animated letter fill ---------- */
+/* Grainy palette colours drift inside the letters (Wrapped 2026 type).
+   Applied per word so transformed words keep their fill. */
+
+.w-fill,
+.w-fill-pearl {
+  --w-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  background-repeat: repeat;
+  background-blend-mode: overlay, normal, normal, normal, normal;
+  background-size:
+    140px 140px,
+    9em 5em,
+    11em 6em,
+    8em 7em,
+    100% 100%;
+  animation: w-fill-drift 11s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -1.3s);
+}
+
+.w-fill {
+  background-image:
+    var(--w-noise),
+    radial-gradient(closest-side, var(--w-c0, #ff6b5e), transparent),
+    radial-gradient(closest-side, var(--w-c1, #9d8bff), transparent),
+    radial-gradient(closest-side, var(--w-c3, #c9f7f3), transparent),
+    linear-gradient(115deg, var(--w-accent), var(--w-c2, #39c6c9) 55%, var(--w-accent));
+}
+
+.w-fill-pearl {
+  background-image:
+    var(--w-noise),
+    radial-gradient(closest-side, color-mix(in srgb, var(--w-c0, #ff6b5e) 55%, #fff), transparent),
+    radial-gradient(closest-side, color-mix(in srgb, var(--w-c1, #9d8bff) 55%, #fff), transparent),
+    radial-gradient(closest-side, color-mix(in srgb, var(--w-c3, #39c6c9) 45%, #fff), transparent),
+    linear-gradient(115deg, #ffffff, #f1eeff 50%, #ffffff);
+}
+
+/* Soft halo behind big type, like a glowing horizon. */
+.w-halo {
+  filter: drop-shadow(0 0 28px color-mix(in srgb, var(--w-accent) 35%, transparent));
+}
+
+@keyframes w-fill-drift {
+  0% {
+    background-position: 0 0, 0% 0%, 100% 20%, 30% 100%, 0 0;
+  }
+  50% {
+    background-position: 70px 35px, 60% 40%, 20% 70%, 90% 10%, 0 0;
+  }
+  100% {
+    background-position: 140px 140px, 100% 100%, 0% 0%, 10% 60%, 0 0;
+  }
+}
+
+/* ---------- agent notes ---------- */
+
+.w-note {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+  margin-top: 1.25rem;
+  max-width: 46rem;
+  padding: 0.9rem 1.15rem 1rem 0.9rem;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--w-accent) 40%, transparent);
+  background: rgba(12, 11, 16, 0.82);
+}
+
+.w-note-mark {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--w-c0, #ff6b5e), var(--w-c1, #9d8bff), var(--w-c2, #39c6c9), var(--w-c3, #c9f7f3), var(--w-c0, #ff6b5e));
+  animation: w-spin 8s linear infinite;
+}
+
+.w-note-author {
+  font-stretch: 112%;
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--w-accent);
+  margin: 0 0 0.3rem;
+}
+
+.w-note-text {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: var(--w-text);
+}
+
+/* ---------- deck: camera flies through stacked slides ---------- */
+
+.w-deck-track > div {
+  height: 100vh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.w-deck-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  perspective: 1200px;
+}
+
+.w-deck-stage > .w-story {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  padding-top: 5.5rem;
+  padding-bottom: 1.5rem;
+  will-change: transform, opacity;
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+}
+
+.w-deck-stage > .w-story > .w-story-inner {
+  transform-origin: 50% 40%;
+}
+
+/* ---------- flow (small screens): scroll-linked zoom ---------- */
+
+@supports (animation-timeline: view()) {
+  .w-flow .w-story > .w-story-inner {
+    animation: w-flow linear both;
+    animation-timeline: view();
+    animation-range: entry 0% exit 100%;
+  }
+}
+
+@keyframes w-flow {
+  0% {
+    transform: scale(0.82);
+    opacity: 0;
+  }
+  22%,
+  70% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
 }
 
 } /* @layer components */

@@ -8,19 +8,22 @@ import {
   type ReactNode,
 } from "react";
 import { createShaderField, type ShaderField } from "./shader";
+export type { ShaderField };
 import { THEMES, type ThemeId } from "./palettes";
 
 /* ---------------- shader backdrop ---------------- */
 
 interface BackdropProps {
   theme: ThemeId;
+  /** Receives the live field (or null) for camera control. */
+  onField?: (field: ShaderField | null) => void;
   seed?: number;
   /** Changing this value triggers a short burst of motion. */
   pulseKey?: unknown;
 }
 
 /** One fixed WebGL canvas for the whole page; palette crossfades between stories. */
-export const ShaderBackdrop = ({ theme, seed = 0.37, pulseKey }: BackdropProps) => {
+export const ShaderBackdrop = ({ theme, seed = 0.37, pulseKey, onField }: BackdropProps) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fieldRef = useRef<ShaderField | null>(null);
   const [ready, setReady] = useState(false);
@@ -32,7 +35,9 @@ export const ShaderBackdrop = ({ theme, seed = 0.37, pulseKey }: BackdropProps) 
     const field = createShaderField(canvas, { palette: THEMES[theme].palette, seed, scale: 0.5, fps: 30 });
     fieldRef.current = field;
     setReady(field !== null);
+    onField?.(field);
     return () => {
+      onField?.(null);
       field?.destroy();
       fieldRef.current = null;
     };
@@ -80,14 +85,33 @@ interface StoryProps {
   className?: string;
   /** Skip enter animations (print, reduced motion). */
   instant?: boolean;
+  /** When set, the parent decides visibility (deck mode) instead of scrolling. */
+  seen?: boolean;
+  layerRef?: (node: HTMLElement | null) => void;
 }
 
-export const Story = ({ id, theme, index, onActive, children, className, instant }: StoryProps) => {
-  const ref = useRef<HTMLElement | null>(null);
-  const [seen, setSeen] = useState(Boolean(instant));
+/** CSS variables a story exposes to its content (accent + palette for letter fills). */
+export const themeVars = (theme: ThemeId): CSSProperties => {
   const t = THEMES[theme];
+  return {
+    "--w-accent": t.accent,
+    "--w-soft": t.soft,
+    "--w-print-bg": t.fallback,
+    "--w-c0": t.hex[0],
+    "--w-c1": t.hex[1],
+    "--w-c2": t.hex[2],
+    "--w-c3": t.hex[3],
+  } as CSSProperties;
+};
+
+export const Story = ({ id, theme, index, onActive, children, className, instant, seen: seenProp, layerRef }: StoryProps) => {
+  const ref = useRef<HTMLElement | null>(null);
+  const [seenSelf, setSeen] = useState(Boolean(instant));
+  const controlled = seenProp !== undefined;
+  const seen = controlled ? seenProp || Boolean(instant) : seenSelf;
 
   useEffect(() => {
+    if (controlled) return;
     const node = ref.current;
     if (!node || typeof IntersectionObserver === "undefined") {
       setSeen(true);
@@ -106,22 +130,19 @@ export const Story = ({ id, theme, index, onActive, children, className, instant
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [index, onActive]);
+  }, [controlled, index, onActive]);
 
   return (
     <section
-      ref={ref}
+      ref={(node) => {
+        ref.current = node;
+        layerRef?.(node);
+      }}
       id={id}
       data-story-index={index}
       data-seen={seen ? "true" : "false"}
       className={`w-story ${className ?? ""}`}
-      style={
-        {
-          "--w-accent": t.accent,
-          "--w-soft": t.soft,
-          "--w-print-bg": t.fallback,
-        } as CSSProperties
-      }
+      style={themeVars(theme)}
     >
       <StorySeenContext.Provider value={seen}>
         <div className="w-story-inner">{children}</div>
@@ -133,13 +154,25 @@ export const Story = ({ id, theme, index, onActive, children, className, instant
 /* ---------------- text ---------------- */
 
 /** Headline whose words rise in one by one when the story is seen. */
-export const SplitText = ({ text, delay = 0 }: { text: string; delay?: number }) => {
+export const SplitText = ({
+  text,
+  delay = 0,
+  fill,
+}: {
+  text: string;
+  delay?: number;
+  /** Animated grainy colour inside the letters. */
+  fill?: "accent" | "pearl";
+}) => {
+  const fillClass = fill === "accent" ? "w-fill" : fill === "pearl" ? "w-fill-pearl" : undefined;
   const words = text.split(" ");
   return (
     <span className="w-words" aria-label={text}>
       {words.map((word, i) => (
         <span key={`${word}-${i}`} className="w-word" aria-hidden="true">
-          <span style={{ "--i": i + delay } as CSSProperties}>{word}</span>
+          <span className={fillClass} style={{ "--i": i + delay } as CSSProperties}>
+            {word}
+          </span>
           {i < words.length - 1 ? " " : null}
         </span>
       ))}

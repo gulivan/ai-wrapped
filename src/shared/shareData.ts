@@ -31,8 +31,42 @@ export interface ShareSummaryPayload {
   topAgents: ShareSummaryAgentRow[];
 }
 
+export const NOTE_STORY_IDS = ["intro", "time", "models", "agents", "activity", "cost", "repos", "hours", "outro"] as const;
+export type NoteStoryId = (typeof NOTE_STORY_IDS)[number];
+export const NOTE_MAX_CHARS = 320;
+export const NOTE_AUTHOR_MAX_CHARS = 40;
+
+/** Commentary an agent adds to a wrapped, shown inside each story. */
+export interface ShareNotes {
+  /** Who wrote it, e.g. "Claude Code" or "Codex (gpt-5)". */
+  author: string;
+  stories: Partial<Record<NoteStoryId, string>>;
+}
+
+const cleanText = (value: unknown, max: number): string | null => {
+  if (typeof value !== "string") return null;
+  // Drop control characters, collapse whitespace.
+  const text = value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+  if (text.length === 0) return null;
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+};
+
+export const sanitizeNotes = (value: unknown): ShareNotes | undefined => {
+  if (typeof value !== "object" || value === null) return undefined;
+  const raw = value as { author?: unknown; stories?: unknown };
+  const author = cleanText(raw.author, NOTE_AUTHOR_MAX_CHARS);
+  if (!author || typeof raw.stories !== "object" || raw.stories === null) return undefined;
+  const stories: ShareNotes["stories"] = {};
+  for (const id of NOTE_STORY_IDS) {
+    const text = cleanText((raw.stories as Record<string, unknown>)[id], NOTE_MAX_CHARS);
+    if (text) stories[id] = text;
+  }
+  return Object.keys(stories).length > 0 ? { author, stories } : undefined;
+};
+
 export interface SharePayload {
   v: 1;
+  notes?: ShareNotes;
   range: string;
   dateFrom: string;
   dateTo: string;
@@ -420,8 +454,11 @@ const normalizeSharePayload = (value: SharePayload): SharePayload => {
     })),
   }));
 
+  const { notes: rawNotes, ...rest } = value;
+  const notes = sanitizeNotes(rawNotes);
   return {
-    ...value,
+    ...rest,
+    ...(notes ? { notes } : {}),
     agentBreakdown: normalizedAgentBreakdown,
     timeline: value.timeline.map((entry) => normalizeTimelineRow(entry)),
     dailyAgentTokensByDate: normalizeDailySessionSourceMap(value.dailyAgentTokensByDate),

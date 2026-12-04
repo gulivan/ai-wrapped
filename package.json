@@ -23,6 +23,7 @@
   },
   "files": [
     "bin/",
+    "skills/",
     "src/bun/",
     "src/shared/",
     "dist/",

@@ -56,6 +56,23 @@ bunx ai-wrapped@latest
 
 Flags: `--version`, `--rebuild`, `--uninstall`
 
+## For agents: the AI Wrapped skill
+
+Any coding agent with a shell (Claude Code, Codex, Gemini CLI, OpenCode, …) can build your wrapped, add its own commentary to every story, and publish a link. The skill is plain Markdown in [`skills/ai-wrapped/SKILL.md`](skills/ai-wrapped/SKILL.md).
+
+```bash
+bunx ai-wrapped@latest skill install      # copies SKILL.md into ~/.claude/skills, ~/.codex/skills, ~/.agents/skills
+```
+
+Then ask your agent for "my AI wrapped". Under the hood it uses:
+
+```bash
+ai-wrapped stats --range 2026                       # JSON digest for the agent to read
+ai-wrapped share --range 2026 --notes notes.json    # publish with the agent's notes
+```
+
+Notes are `{ "author": "Codex (gpt-6)", "stories": { "intro": "…", "hours": "…" } }`, up to 320 characters per story.
+
 ## Stack
 
 - **Runtime**: [Bun](https://bun.sh)
