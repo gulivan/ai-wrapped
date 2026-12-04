@@ -5,7 +5,7 @@ description: Build the user's AI coding "Wrapped" (tokens, spend, models, agents
 
 # AI Wrapped
 
-AI Wrapped reads the session logs that coding agents leave on disk (Claude Code, Codex, Gemini CLI, Copilot, OpenCode, Droid, Amp, Goose, Kimi, Qwen and more) and turns them into story slides. You add a short note to each slide, in your own voice, and publish one link.
+AI Wrapped reads the session logs that coding agents leave on disk (Claude Code, Codex, Gemini CLI, agy, DeepSeek Harness, Grok, Cursor, Copilot, OpenCode, Droid, Amp, Goose, Kimi, Qwen and more) and turns them into story slides. You add a short note to each slide, in your own voice, and publish one link.
 
 Works from any agent harness with a shell. Needs [Bun](https://bun.sh) (the CLI runs on it).
 
@@ -33,6 +33,7 @@ A lot of AI use happens in chat apps and through APIs, where nothing is logged o
 | Gemini app | Google Takeout → "My Activity" → Gemini Apps. | Estimate: characters ÷ 4 |
 | Anthropic API | An Admin API key from the Anthropic Console; the Usage and Cost API (`/v1/organizations/usage_report/messages`, `/v1/organizations/cost_report`). | Reported |
 | OpenAI API | An admin key; the Usage API (`/v1/organization/usage/completions`) and Costs API (`/v1/organization/costs`). | Reported |
+| Cursor | The usage page of the Cursor dashboard (export it if it offers one). The local logs have sessions but no tokens. | Reported |
 | OpenRouter, others | The provider's usage or activity API, if it has one. | Reported |
 
 Check each provider's current docs for exact parameters. Count only the date range of the wrapped.
@@ -55,6 +56,16 @@ Rules for this step:
 ```
 
 `label` (max 32 chars), `kind` (`chat` or `api`), `tokens`; optional `conversations`, `costUsd`, and `estimated: true` for character-based estimates. Up to 6 sources. Pass it with `--cloud cloud.json` to `stats`, `view` and `share`; it adds a "Beyond the terminal" story (id `cloud`). These totals reach ai-wrapped.com only if the user shares a link.
+
+## A harness that isn't supported yet
+
+Supported now: Claude Code, Codex, Gemini CLI, agy, DeepSeek Harness, Grok, Cursor (sessions only; Cursor keeps token counts on its servers), GitHub Copilot, OpenCode, Droid, Amp, Codebuff, Goose, Hermes, Kilo, Kimi Code, OpenClaw, pi and Qwen Code.
+
+If the user also works with a harness that isn't on that list and you know (or can find) where it keeps session logs:
+
+- **Read numbers, not conversations.** Look at the log structure and take only what the stats need: token counts, model ids, timestamps, session and tool-call counts. Don't open, quote, summarise or keep prompt or response text.
+- **For this wrapped**, add its totals with `--cloud` (one source, `"kind": "api"`, the harness name as `label`).
+- **Offer to add it for everyone.** With the user's okay (a pull request is public), open a PR to https://github.com/gulivan/ai-wrapped that adds a discoverer in `src/bun/discovery/additional.ts`, a parser in `src/bun/parsers/additional.ts` (events with `text: null`) and a test built from synthetic data. Never put real logs, paths or prompts in the PR.
 
 ## 2. Write your notes
 

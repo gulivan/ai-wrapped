@@ -160,6 +160,8 @@ const uk: Messages = {
   "start.title": "Твій Wrapped готовий",
   "start.withSound": "Почати зі звуком",
   "start.withoutSound": "Без звуку",
+  "start.calmMotion": "Спокійна анімація",
+  "start.fullMotion": "Повна анімація",
 
   // ---- share page ----
   "share.loading": "Розпаковуємо…",
@@ -228,7 +230,7 @@ const uk: Messages = {
   "landing.card.activity.label": "Щоденна активність",
   "landing.card.activity.text": "Ти був активний {days}",
   "landing.card.status.label": "Твій стиль розробки",
-  "landing.feature.agents.title": "15 агентів в одному огляді",
+  "landing.feature.agents.title": "19 агентів в одному огляді",
   "landing.feature.agents.text": "Claude Code, Codex, agy, OpenCode та інші — зведені в одну хронологію.",
   "landing.feature.spend.title": "Кожен долар на рахунку",
   "landing.feature.spend.text": "Витрати за днями, агентами й моделями, з позначкою про найдорожчий день.",

@@ -142,6 +142,8 @@ const ko: Messages = {
   "start.title": "나만의 Wrapped가 준비됐어요",
   "start.withSound": "소리와 함께 시작",
   "start.withoutSound": "소리 없이 시작",
+  "start.calmMotion": "움직임 줄이기",
+  "start.fullMotion": "전체 애니메이션",
 
   // ---- share page ----
   "share.loading": "Wrapped를 준비하고 있어요…",
@@ -210,7 +212,7 @@ const ko: Messages = {
   "landing.card.activity.label": "하루하루의 활동",
   "landing.card.activity.text": "{days} 동안 꾸준히 활동했어요",
   "landing.card.status.label": "나의 코딩 시간대",
-  "landing.feature.agents.title": "에이전트 15개를 한눈에",
+  "landing.feature.agents.title": "에이전트 19개를 한눈에",
   "landing.feature.agents.text": "Claude Code, Codex, agy, OpenCode 등을 하나의 타임라인으로 모았어요.",
   "landing.feature.spend.title": "모든 금액을 꼼꼼히",
   "landing.feature.spend.text": "하루별, 에이전트별, 모델별 사용 금액을 확인하고 가장 많이 쓴 날도 알려드려요.",

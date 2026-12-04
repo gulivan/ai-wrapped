@@ -10,9 +10,7 @@
   <a href="https://ai-wrapped.com">ai-wrapped.com</a> · <a href="https://www.npmjs.com/package/ai-wrapped"><img src="https://img.shields.io/npm/v/ai-wrapped" alt="npm" /></a>
 </p>
 
-A visual summary across multiple agents.
-
-`npx ai-wrapped@latest` reads the session logs on your machine, serves the stories from `127.0.0.1` and opens them in your browser. Nothing is uploaded unless you press Share.
+No desktop app to install: `npx ai-wrapped@latest` reads the session logs on your machine, serves the stories from `127.0.0.1` and opens them in your browser. Nothing is uploaded unless you press Share.
 
 Built on top of [agent-sessions](https://github.com/jazzyalex/agent-sessions) session format discovery — reads JSONL/JSON session logs that AI coding agents write to disk.
 
@@ -33,6 +31,14 @@ Built on top of [agent-sessions](https://github.com/jazzyalex/agent-sessions) se
 - **OpenClaw** — OpenClaw session logs
 - **pi** — pi-agent session logs
 - **Qwen Code** — Qwen chat logs
+- **agy (Antigravity CLI)** — `~/.gemini/antigravity-cli/brain` transcripts
+- **DeepSeek Harness** — `~/.dsh/sessions` logs (plain or zstd)
+- **Grok CLI** — `~/.grok/sessions/*/*/updates.jsonl`
+- **Cursor CLI** — `~/.cursor/projects/*/agent-transcripts` (sessions, messages and tool calls; Cursor keeps token counts on its servers)
+
+The newer readers (agy, DeepSeek Harness, Grok, Cursor) take numbers only: tokens, models, times and counts, never message text.
+
+Usage from chat apps and provider APIs (claude.ai, ChatGPT, Anthropic/OpenAI usage APIs, Cursor's dashboard) can be added as totals with `--cloud`; see [agents.md](https://ai-wrapped.com/agents.md). Missing a harness? Open an issue or a PR with a discoverer and parser in `src/bun/discovery/additional.ts` and `src/bun/parsers/additional.ts`.
 
 ## What It Shows
 
@@ -43,7 +49,8 @@ Built on top of [agent-sessions](https://github.com/jazzyalex/agent-sessions) se
 - Time spent — total hours, average session duration, longest session, current streak, active day coverage ring
 - Top repositories with sessions, tokens, cost, and duration (names hidden as codes unless you choose to show them)
 - Coding hours — 24-hour activity breakdown by agent
-- Short share links (`ai-wrapped.com/s/…`) with a rich link preview, plus image and PDF export
+- Short share links (`ai-wrapped.com/s/…`) with a rich link preview, plus image export
+- A soundtrack generated in the browser (a different genre per story), 12 interface languages, and a "Calm motion" option
 
 ## Quick start
 
@@ -57,7 +64,7 @@ Flags: `--no-open` (only print the link), `--no-scan`, `--version`, `--uninstall
 
 ## For agents: the AI Wrapped skill
 
-Any coding agent with a shell (Claude Code, Codex, Gemini CLI, OpenCode, …) can build your wrapped, add its own commentary to every story, and publish a link. The skill is plain Markdown in [`skills/ai-wrapped/SKILL.md`](skills/ai-wrapped/SKILL.md).
+Any coding agent with a shell (Claude Code, Codex, agy, DeepSeek Harness, Grok, Cursor, OpenCode, …) can build your wrapped, add its own commentary to every story, and publish a link. The skill is plain Markdown in [`skills/ai-wrapped/SKILL.md`](skills/ai-wrapped/SKILL.md).
 
 ```bash
 bunx ai-wrapped@latest skill install      # copies SKILL.md into ~/.claude/skills, ~/.codex/skills, ~/.agents/skills
@@ -67,10 +74,11 @@ Then ask your agent for "my AI wrapped". The agent can comment on each story, gi
 
 ```bash
 ai-wrapped stats --range 2026                       # JSON digest for the agent to read
+ai-wrapped view --range 2026 --notes notes.json     # private link (data stays in the #fragment)
 ai-wrapped share --range 2026 --notes notes.json    # publish with the agent's notes
 ```
 
-Notes are `{ "author": "Codex (gpt-6)", "stories": { "intro": { "title": "…", "subtitle": "…", "note": "…" }, "hours": "…" } }`. Repository names are shared as codes unless you add `--show-repos`.
+Notes are `{ "author": "Codex (gpt-6)", "lang": "en", "stories": { "intro": { "title": "…", "subtitle": "…", "note": "…" }, "hours": "…" } }`. Repository names are shared as codes unless you add `--show-repos`.
 
 ## Stack
 

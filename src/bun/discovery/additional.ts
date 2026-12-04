@@ -98,3 +98,42 @@ export const agyDiscoverer: AgentDiscoverer = {
       "agy",
     ),
 };
+
+const envRoot = (name: string, fallback: string) => (Bun.env[name] ? Bun.env[name] : fallback);
+
+/** DeepSeek Harness: the newest log generation in each session folder. */
+export const deepseekDiscoverer: AgentDiscoverer = {
+  source: "deepseek",
+  discover: async () => {
+    const root = `${envRoot("DSH_HOME", "~/.dsh")}/sessions`;
+    const all = await scanMany(
+      ["**/session*.jsonl", "**/session*.jsonl.zstd", "**/session*.jsonl.zst"].map((pattern) => ({ root, pattern })),
+      "deepseek",
+    );
+    const version = (path: string) => Number(/session\.v(\d+)\./.exec(path)?.[1] ?? 0);
+    const best = new Map<string, FileCandidate>();
+    for (const file of all) {
+      const dir = file.path.slice(0, file.path.lastIndexOf("/"));
+      const current = best.get(dir);
+      if (!current || version(file.path) > version(current.path)) best.set(dir, file);
+    }
+    return [...best.values()];
+  },
+};
+
+export const grokDiscoverer: AgentDiscoverer = {
+  source: "grok",
+  discover: () => scanMany([{ root: `${envRoot("GROK_HOME", "~/.grok")}/sessions`, pattern: "*/*/updates.jsonl" }], "grok"),
+};
+
+export const cursorDiscoverer: AgentDiscoverer = {
+  source: "cursor",
+  discover: () =>
+    scanMany(
+      [envRoot("CURSOR_AGENT_HOME", "~/.cursor"), "~/.config/cursor"].map((root) => ({
+        root: `${root}/projects`,
+        pattern: "*/agent-transcripts/*/*.jsonl",
+      })),
+      "cursor",
+    ),
+};

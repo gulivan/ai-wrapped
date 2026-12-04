@@ -1,5 +1,6 @@
 
 import React, { useEffect, useRef } from 'react';
+import { motionQuery } from '../motion';
 
 interface StrandsProps {
   colors?: string[];
@@ -505,7 +506,7 @@ export default function Strands({
     }
 
     const query =
-      typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+      typeof window.matchMedia === 'function' ? motionQuery() : null;
     const st = {
       clock: 0,
       pace: 0,

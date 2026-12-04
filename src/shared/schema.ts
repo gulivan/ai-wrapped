@@ -14,7 +14,10 @@ export type SessionSource =
   | "openclaw"
   | "pi"
   | "qwen"
-  | "agy";
+  | "agy"
+  | "deepseek"
+  | "grok"
+  | "cursor";
 
 export const SESSION_SOURCES: SessionSource[] = [
   "claude",
@@ -33,6 +36,9 @@ export const SESSION_SOURCES: SessionSource[] = [
   "pi",
   "qwen",
   "agy",
+  "deepseek",
+  "grok",
+  "cursor",
 ];
 
 export interface TokenUsage {

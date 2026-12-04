@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { motionQuery } from '../motion';
 
 export interface GlowCursorProps extends Omit<HTMLAttributes<HTMLDivElement>, 'color'> {
   color?: string;
@@ -468,7 +469,7 @@ const GlowCursor = ({
     probe.width = 1;
     probe.height = 1;
     const probeContext = probe.getContext('2d', { willReadFrequently: true });
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce = motionQuery().matches ?? false;
 
     const state = {
       width: 1,

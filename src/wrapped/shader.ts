@@ -6,6 +6,8 @@
 // core. The camera flies forward through it: an endless zoom into the centre
 // made from two layers half a cycle apart, so moving forward never rewinds.
 
+import { calmMotion } from "./motion";
+
 export type RGB = [number, number, number];
 
 export interface ShaderPalette {
@@ -172,10 +174,7 @@ const compile = (gl: WebGLRenderingContext, type: number, source: string): WebGL
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
-const prefersReducedMotion = (): boolean =>
-  typeof window !== "undefined" &&
-  typeof window.matchMedia === "function" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const prefersReducedMotion = (): boolean => calmMotion();
 
 /**
  * Attach the field to a canvas. Returns null when WebGL is unavailable, so

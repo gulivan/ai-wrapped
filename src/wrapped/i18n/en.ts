@@ -150,6 +150,8 @@ const en = {
   "start.title": "Your wrapped is ready",
   "start.withSound": "Start with sound",
   "start.withoutSound": "Without sound",
+  "start.calmMotion": "Calm motion",
+  "start.fullMotion": "Full motion",
 
   // ---- share page ----
   "share.loading": "Unwrapping…",
@@ -218,7 +220,7 @@ const en = {
   "landing.card.activity.label": "Daily activity",
   "landing.card.activity.text": "You showed up {days}",
   "landing.card.status.label": "Your coding status",
-  "landing.feature.agents.title": "15 agents, one view",
+  "landing.feature.agents.title": "19 agents, one view",
   "landing.feature.agents.text": "Claude Code, Codex, agy, OpenCode and more, merged into one timeline.",
   "landing.feature.spend.title": "Every dollar counted",
   "landing.feature.spend.text": "Spend per day, per agent and per model, with your most expensive day called out.",

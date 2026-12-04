@@ -1,6 +1,7 @@
 import "./site.css";
 import { THEMES } from "../wrapped/palettes";
 import { browserLocale, intlTag, setLocale, t, tp, type MessageKey } from "../wrapped/i18n";
+import { calmMotion } from "../wrapped/motion";
 
 /* Language: the page ships in English; other languages load their strings
    first (a separate file), then replace the marked texts. */
@@ -58,7 +59,7 @@ if (locale !== "en") {
 
 /* Hero background: the same Strands as the first story, loaded after first paint. */
 const backdrop = document.getElementById("hero-backdrop");
-const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = calmMotion();
 if (backdrop) {
   backdrop.style.setProperty("--w-fallback", THEMES.prism.fallback);
   void (async () => {

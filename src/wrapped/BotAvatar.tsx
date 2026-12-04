@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { getExample, type AvatarDefinition } from "open-bot-avatar";
 import { mountAvatar } from "open-bot-avatar/dom";
 import gallery from "./avatarGallery.json";
+import { calmMotion } from "./motion";
 
 // Avatars: the package's built-in examples plus the community gallery
 // (https://github.com/dominikscholz/open-bot-avatar, MIT).
@@ -44,7 +45,7 @@ const BotAvatar = ({ stats, className }: { stats: AvatarStats; className?: strin
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    const avatar = mountAvatar(node, { definition, color, mood, state, followPointer: true, depth: 8, label: "" });
+    const avatar = mountAvatar(node, { definition, color, mood, state, followPointer: true, depth: 8, label: "", reducedMotion: calmMotion() });
     return () => avatar.destroy();
   }, [definition, color, mood, state]);
   return <div ref={ref} className={className} aria-hidden="true" />;

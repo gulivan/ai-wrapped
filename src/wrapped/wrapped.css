@@ -897,18 +897,19 @@ html.w-snap-soft {
   animation: w-marquee 40s linear infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
-    transition-delay: 0ms !important;
-  }
-  .w-scroll {
-    scroll-behavior: auto;
-  }
+/* "Calm motion" (chosen on the start screen; see motion.ts) instead of the
+   system setting, so the wrapped animates unless someone opts out. */
+html.w-calm *,
+html.w-calm *::before,
+html.w-calm *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0ms !important;
+}
+
+html.w-calm .w-scroll {
+  scroll-behavior: auto;
 }
 
 @media (max-width: 640px) {
@@ -1543,12 +1544,10 @@ html.w-deck-lock body {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .w-blueprint,
-  .w-models-logo,
-  .w-podium-slot[data-place="1"] .w-podium-logo {
-    animation: none;
-  }
+html.w-calm .w-blueprint,
+html.w-calm .w-models-logo,
+html.w-calm .w-podium-slot[data-place="1"] .w-podium-logo {
+  animation: none;
 }
 
 

@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { motionQuery } from '../motion';
 
 type Origin = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left' | 'right' | 'left';
 
@@ -327,7 +328,7 @@ const SideRays = ({
     const shader = gl ? link(gl) : null;
     if (!gl || !shader) return;
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = motionQuery().matches;
     const vao = gl.createVertexArray();
     const size = { width: 1, height: 1 };
     const pointer = { x: 0, y: 0, inside: false };

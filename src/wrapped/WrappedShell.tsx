@@ -6,6 +6,7 @@ import { CrystalBall, SceneBackdrop, type SceneCenter } from "./scenes";
 import { THEMES } from "./palettes";
 import { requestSound, SoundButton } from "./music/SoundButton";
 import { resolveLocale, setLocale, t } from "./i18n";
+import { calmMotion, setCalmMotion, systemPrefersReducedMotion } from "./motion";
 
 const GlowCursor = lazy(() => import("./rb/GlowCursor"));
 
@@ -36,7 +37,7 @@ const smooth = (edge0: number, edge1: number, x: number) => {
 const wantsDeck = (instant?: boolean) =>
   !instant &&
   typeof window !== "undefined" &&
-  !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+  !calmMotion() &&
   !window.matchMedia("print").matches;
 
 const hasFinePointer = () =>
@@ -484,6 +485,18 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
             <button type="button" className="w-gate-quiet" onClick={() => begin(false)}>
               {t("start.withoutSound")}
             </button>
+            {calmMotion() || systemPrefersReducedMotion() ? (
+              <button
+                type="button"
+                className="w-gate-quiet"
+                onClick={() => {
+                  setCalmMotion(!calmMotion());
+                  window.location.reload();
+                }}
+              >
+                {calmMotion() ? t("start.fullMotion") : t("start.calmMotion")}
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}

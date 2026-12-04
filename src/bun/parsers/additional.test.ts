@@ -24,6 +24,69 @@ const firstSession = async (path: string, source: SessionSource) => {
 };
 
 describe("additional harness parsers", () => {
+  test("parses DeepSeek Harness usage (zstd, last sample per step wins, no prompt text)", async () => {
+    const dir = fixture("dsh");
+    try {
+      const sessionDir = join(dir, "--home-me-app--", "session-1");
+      mkdirSync(sessionDir, { recursive: true });
+      const lines = [
+        { type: "session", version: 4, id: "s-1", cwd: "/home/me/app" },
+        { type: "request/header", seq: 1, time: 1750000000000, data: { header: { config: { model: "deepseek-v4-pro" } } } },
+        { type: "user/message", seq: 2, time: 1750000001000, data: { source: { kind: "user" }, content: [{ type: "text", text: "secret prompt" }] } },
+        { type: "assistant/chunk", seq: 3, time: 1750000002000, data: { turn: 1, step: 1, chunk: { type: "usage", usage: { inputTokens: 10, outputTokens: 1, cacheReadTokens: 0 } } } },
+        { type: "assistant/message", seq: 4, time: 1750000003000, data: { turn: 1, step: 1, usage: { inputTokens: 100, outputTokens: 40, cacheReadTokens: 500, cacheWriteTokens: 5 } } },
+        { type: "tool/call", seq: 5, time: 1750000004000, data: { turn: 1, step: 1, name: "bash", arguments: "{}" } },
+      ].map((l) => JSON.stringify(l)).join("\n");
+      const path = join(sessionDir, "session.v4.jsonl.zstd");
+      writeFileSync(path, Bun.zstdCompressSync(Buffer.from(lines)));
+      const sessions = await parse(path, "deepseek");
+      expect(JSON.stringify(sessions)).not.toContain("secret prompt");
+      const session = await firstSession(path, "deepseek");
+      expect(session.modelUsage[0]?.model).toBe("deepseek-v4-pro");
+      expect(session.totalTokens).toMatchObject({ inputTokens: 100, outputTokens: 40, cacheReadTokens: 500, cacheWriteTokens: 5 });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test("parses Grok CLI updates (cached input split out, cost from ticks)", async () => {
+    const dir = fixture("grok");
+    try {
+      const sessionDir = join(dir, "%2Fhome%2Fme", "019a-session");
+      mkdirSync(sessionDir, { recursive: true });
+      writeFileSync(join(sessionDir, "summary.json"), JSON.stringify({ current_model_id: "grok-4.5" }));
+      const usage = { inputTokens: 1000, outputTokens: 200, totalTokens: 1200, cachedReadTokens: 600, costUsdTicks: 25_000_000_000, modelUsage: { "grok-code-2": {} } };
+      const path = join(sessionDir, "updates.jsonl");
+      writeFileSync(path, [
+        { params: { _meta: { agentTimestampMs: 1750000000000 }, update: { sessionUpdate: "user_message_chunk", content: { text: "secret" } } } },
+        { params: { _meta: { agentTimestampMs: 1750000005000 }, update: { sessionUpdate: "tool_call", title: "Read file" } } },
+        { params: { _meta: { agentTimestampMs: 1750000009000, usage } } },
+        { params: { _meta: { agentTimestampMs: 1750000010000, usage } } },
+      ].map((l) => JSON.stringify(l)).join("\n"));
+      const session = await firstSession(path, "grok");
+      expect(session.modelUsage[0]?.model).toBe("grok-code-2");
+      expect(session.totalTokens).toMatchObject({ inputTokens: 400, outputTokens: 200, cacheReadTokens: 600 });
+      expect(session.totalCostUsd).toBeCloseTo(2.5);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test("parses Cursor transcripts as messages and tool calls (no tokens on disk)", async () => {
+    const dir = fixture("cursor");
+    try {
+      const transcripts = join(dir, "proj", "agent-transcripts", "abc");
+      mkdirSync(transcripts, { recursive: true });
+      const path = join(transcripts, "abc.jsonl");
+      writeFileSync(path, [
+        { role: "user", message: { content: [{ type: "text", text: "<user_query>secret</user_query>" }] } },
+        { role: "assistant", message: { content: [{ type: "text", text: "ok" }, { type: "tool_use", name: "Shell", input: { command: "ls" } }] } },
+        { role: "assistant", message: { content: [{ type: "text", text: "done" }] } },
+      ].map((l) => JSON.stringify(l)).join("\n"));
+      const sessions = await parse(path, "cursor");
+      expect(JSON.stringify(sessions)).not.toContain("secret");
+      const session = await firstSession(path, "cursor");
+      expect(session.messageCount).toBe(3);
+      expect(session.toolCallCount).toBe(1);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
   test("parses agy (Antigravity CLI) planner usage", async () => {
     const dir = fixture("agy");
     try {

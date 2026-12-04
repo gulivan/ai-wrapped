@@ -17,6 +17,9 @@ export const SOURCE_LABELS: Record<SessionSource, string> = {
   pi: "pi",
   qwen: "Qwen Code",
   agy: "agy",
+  deepseek: "DeepSeek Harness",
+  grok: "Grok",
+  cursor: "Cursor",
 };
 
 export const SOURCE_COLORS: Record<SessionSource, string> = {
@@ -36,6 +39,9 @@ export const SOURCE_COLORS: Record<SessionSource, string> = {
   pi: "#94a3b8",
   qwen: "#2dd4bf",
   agy: "#8e75ff",
+  deepseek: "#4d6bfe",
+  grok: "#e4e4e7",
+  cursor: "#c7c7d1",
 };
 
 export const CHART_COLORS = [

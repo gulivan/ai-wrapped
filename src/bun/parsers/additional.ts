@@ -392,3 +392,242 @@ export const parseAgy = async (candidate: FileCandidate): Promise<RawParsedSessi
   });
   return oneOrNone(rawSession(candidate, sessionId, events, "agy"));
 };
+
+/* ---------------- DeepSeek Harness, Grok, Cursor ----------------
+   These parsers read numbers only (tokens, model, time, counts). Message text
+   is never kept: events carry text: null. */
+
+const msIso = (ms: unknown, fallback: number): string => {
+  const value = typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? ms : fallback;
+  return new Date(value < 1e12 ? value * 1000 : value).toISOString();
+};
+
+const plainEvent = (
+  sessionId: string,
+  id: string,
+  kind: SessionEvent["kind"],
+  at: string,
+  extra: Partial<SessionEvent> = {},
+): SessionEvent => ({
+  id: `${sessionId}:${id}`,
+  sessionId,
+  kind,
+  timestamp: at,
+  role: kind === "user" ? "user" : kind === "assistant" ? "assistant" : null,
+  text: null,
+  toolName: null,
+  toolInput: null,
+  toolOutput: null,
+  model: null,
+  parentId: null,
+  messageId: null,
+  isDelta: false,
+  tokens: null,
+  costUsd: null,
+  ...extra,
+});
+
+const readSessionText = async (path: string): Promise<string> => {
+  const bytes = await readFile(path);
+  return path.endsWith(".zstd") || path.endsWith(".zst") ? Bun.zstdDecompressSync(bytes).toString("utf8") : bytes.toString("utf8");
+};
+
+/**
+ * DeepSeek Harness (dsh): ~/.dsh/sessions/<project>/<id>/session[.vN].jsonl[.zstd].
+ * Header line {type:"session", id, cwd}; then {type, seq, time (ms), data}.
+ * The model comes from request/header → data.header.config.model; usage from
+ * assistant/chunk (chunk.type "usage"), assistant/message and
+ * compaction/summary, with the last sample per (turn, step) winning.
+ */
+export const parseDeepseek = async (candidate: FileCandidate): Promise<RawParsedSession[]> => {
+  const lines = parseJsonLines(await readSessionText(candidate.path));
+  const header = lines[0] && string(lines[0].type) === "session" ? lines[0] : null;
+  const sessionId = `dsh-${string(header?.id) ?? basename(dirname(candidate.path))}`;
+  let model: string | null = null;
+  const samples = new Map<string, { usage: JsonRecord; at: string; model: string | null }>();
+  const events: SessionEvent[] = [];
+  lines.forEach((line, index) => {
+    const type = string(line.type);
+    const data = asRecord(line.data);
+    const at = msIso(line.time, candidate.mtime);
+    if (!type || !data) return;
+    if (type === "request/header") {
+      model = string(nested(data, "header", "config", "model")) ?? model;
+      return;
+    }
+    if (type === "user/message" && string(nested(data, "source", "kind")) === "user") {
+      events.push(plainEvent(sessionId, `user:${index}`, "user", at));
+      return;
+    }
+    if (type === "tool/call") {
+      events.push(plainEvent(sessionId, `tool:${index}`, "tool_call", at, { toolName: string(data.name) }));
+      return;
+    }
+    let usage: JsonRecord | null = null;
+    let key = "";
+    let sampleModel = model;
+    if (type === "assistant/chunk" && string(nested(data, "chunk", "type")) === "usage") {
+      usage = asRecord(nested(data, "chunk", "usage"));
+      key = `${number(data.turn)}:${number(data.step)}`;
+    } else if (type === "assistant/message" && data.usage) {
+      usage = asRecord(data.usage);
+      key = `${number(data.turn)}:${number(data.step)}`;
+    } else if (type === "compaction/summary") {
+      usage = asRecord(data.usage);
+      key = `compaction:${string(data.compactionId) ?? index}`;
+      sampleModel = string(data.model) ?? model;
+    }
+    if (usage) samples.set(key, { usage, at, model: sampleModel });
+  });
+  let n = 0;
+  for (const { usage, at, model: sampleModel } of samples.values()) {
+    const tokens = toTokens({
+      inputTokens: number(usage.inputTokens),
+      outputTokens: number(usage.outputTokens),
+      cacheReadTokens: number(usage.cacheReadTokens),
+      cacheWriteTokens: number(usage.cacheWriteTokens),
+    });
+    if (!hasTokens(tokens)) continue;
+    events.push(event(sessionId, n++, { timestamp: at, fallbackTimestamp: candidate.mtime, model: sampleModel ?? "deepseek", tokens }));
+  }
+  events.sort((a, b) => (a.timestamp ?? "").localeCompare(b.timestamp ?? ""));
+  return oneOrNone(rawSession(candidate, sessionId, events, model));
+};
+
+/** Every object in a JSON value that looks like a Grok usage record. */
+const grokUsageRecords = (value: unknown, out: JsonRecord[] = [], depth = 0): JsonRecord[] => {
+  if (depth > 12) return out;
+  const record = asRecord(value);
+  if (record) {
+    if ("inputTokens" in record && "outputTokens" in record && "totalTokens" in record) {
+      out.push(record);
+      return out;
+    }
+    for (const child of Object.values(record)) grokUsageRecords(child, out, depth + 1);
+  } else if (Array.isArray(value)) {
+    for (const child of value) grokUsageRecords(child, out, depth + 1);
+  }
+  return out;
+};
+
+/**
+ * Grok CLI (xAI): ~/.grok/sessions/<cwd>/<id>/updates.jsonl (ACP update
+ * stream). Usage records carry inputTokens (cachedReadTokens is part of it),
+ * outputTokens, totalTokens, reasoningTokens, costUsdTicks (1e10 per USD) and
+ * modelUsage {model: …}; times are in _meta.agentTimestampMs.
+ */
+export const parseGrok = async (candidate: FileCandidate): Promise<RawParsedSession[]> => {
+  const dir = dirname(candidate.path);
+  const sessionId = `grok-${basename(dir)}`;
+  let fallbackModel: string | null = null;
+  try {
+    const summary = asRecord(JSON.parse(await readFile(`${dir}/summary.json`, "utf8")) as unknown);
+    fallbackModel = string(summary?.current_model_id);
+  } catch {
+    // No summary; the model comes from usage records.
+  }
+  const seen = new Set<string>();
+  const events: SessionEvent[] = [];
+  let lastAt = candidate.mtime;
+  parseJsonLines(await readFile(candidate.path, "utf8")).forEach((line, index) => {
+    const ms = number(nested(line, "params", "_meta", "agentTimestampMs"), nested(line, "params", "update", "_meta", "agentTimestampMs"));
+    if (ms > 0) lastAt = ms;
+    const at = msIso(lastAt, candidate.mtime);
+    const update = string(nested(line, "params", "update", "sessionUpdate"));
+    if (update === "tool_call") {
+      events.push(plainEvent(sessionId, `tool:${index}`, "tool_call", at, { toolName: string(nested(line, "params", "update", "title")) }));
+    } else if (update === "user_message_chunk" || update === "user_message") {
+      events.push(plainEvent(sessionId, `user:${index}`, "user", at));
+    }
+    const found = grokUsageRecords(line);
+    const preferred = found.filter((u) => "costUsdTicks" in u || "modelUsage" in u);
+    for (const usage of preferred.length > 0 ? preferred : found) {
+      const input = number(usage.inputTokens);
+      const output = number(usage.outputTokens);
+      const cached = Math.min(input, number(usage.cachedReadTokens));
+      const reasoning = number(usage.reasoningTokens);
+      const total = number(usage.totalTokens);
+      const key = [input, output, total, cached, number(usage.costUsdTicks), number(usage.modelCalls)].join(":");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const modelUsage = asRecord(usage.modelUsage);
+      const model = (modelUsage && Object.keys(modelUsage)[0]) || fallbackModel || "grok";
+      const tokens = toTokens({
+        inputTokens: input - cached,
+        outputTokens: output,
+        cacheReadTokens: cached,
+        // Counted separately only when the total says it isn't inside output.
+        reasoningTokens: total > input + output ? reasoning : 0,
+      });
+      if (!hasTokens(tokens)) continue;
+      const ticks = number(usage.costUsdTicks);
+      events.push(event(sessionId, index, { timestamp: msIso(lastAt, candidate.mtime), fallbackTimestamp: candidate.mtime, model, tokens, costUsd: ticks > 0 ? ticks / 1e10 : null, id: `${sessionId}:usage:${key}` }));
+    }
+  });
+  return oneOrNone(rawSession(candidate, sessionId, events, fallbackModel));
+};
+
+const CURSOR_CHAT_ROOTS = ["~/.cursor/chats", "~/.config/cursor/chats"];
+
+/** Cursor keeps session metadata (hex-encoded JSON at meta key "0") in chats/<hash>/<id>/store.db. */
+const cursorMeta = async (id: string): Promise<{ createdAt: number | null; model: string | null }> => {
+  const home = Bun.env.HOME ?? Bun.env.USERPROFILE ?? "";
+  for (const root of CURSOR_CHAT_ROOTS) {
+    const base = root.replace(/^~/, home);
+    const stores: string[] = [];
+    try {
+      for await (const path of new Bun.Glob(`*/${id}/store.db`).scan({ cwd: base, absolute: true })) stores.push(path);
+    } catch {
+      continue; // No chats folder here.
+    }
+    for (const path of stores) {
+      try {
+        const db = new Database(path, { readonly: true });
+        try {
+          const row = db.query("SELECT value FROM meta WHERE key = '0' LIMIT 1").get() as { value: string | Uint8Array } | null;
+          if (!row) continue;
+          const hex = typeof row.value === "string" ? row.value : Buffer.from(row.value).toString("utf8");
+          const meta = asRecord(JSON.parse(Buffer.from(hex, "hex").toString("utf8")) as unknown);
+          const created = number(meta?.createdAt);
+          const model = string(meta?.lastUsedModel);
+          return { createdAt: created > 0 ? created : null, model: model && model !== "default" ? model : null };
+        } finally {
+          db.close();
+        }
+      } catch {
+        // Unreadable store; fall back to the transcript alone.
+      }
+    }
+  }
+  return { createdAt: null, model: null };
+};
+
+/**
+ * Cursor CLI / Agents window: ~/.cursor/projects/<project>/agent-transcripts/<id>/<id>.jsonl.
+ * Cursor keeps token usage on its servers, so sessions count messages, tool
+ * calls, model and time only (tokens and spend stay at zero).
+ */
+export const parseCursor = async (candidate: FileCandidate): Promise<RawParsedSession[]> => {
+  const id = basename(candidate.path).replace(/\.jsonl$/, "");
+  const sessionId = `cursor-${id}`;
+  const lines = parseJsonLines(await readFile(candidate.path, "utf8"));
+  const meta = await cursorMeta(id);
+  const end = candidate.mtime;
+  const start = meta.createdAt ? Math.min(meta.createdAt < 1e12 ? meta.createdAt * 1000 : meta.createdAt, end) : end;
+  const events: SessionEvent[] = [];
+  lines.forEach((line, index) => {
+    const role = string(line.role);
+    if (role !== "user" && role !== "assistant") return;
+    // No per-line times: spread the lines between the session's start and its last write.
+    const at = new Date(start + ((end - start) * index) / Math.max(1, lines.length - 1)).toISOString();
+    events.push(plainEvent(sessionId, `msg:${index}`, role, at, role === "assistant" ? { model: meta.model ?? "cursor" } : {}));
+    if (role === "assistant") {
+      for (const [k, part] of asArray(nested(line, "message", "content")).entries()) {
+        if (string(asRecord(part)?.type) === "tool_use") {
+          events.push(plainEvent(sessionId, `tool:${index}:${k}`, "tool_call", at, { toolName: string(asRecord(part)?.name) }));
+        }
+      }
+    }
+  });
+  return oneOrNone(rawSession(candidate, sessionId, events, meta.model));
+};

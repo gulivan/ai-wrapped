@@ -2,6 +2,8 @@
 // spectral rim whose size, rim and corona drift on their own) and "lanes"
 // (glossy lanes rushing toward the camera). Everything else comes from React Bits.
 
+import { calmMotion } from "./motion";
+
 export type SceneShaderId = "halo" | "lanes";
 
 const HEAD = `
@@ -127,7 +129,7 @@ export const runSceneShader = (
   const uTime = u("uTime");
   const uClock = u("uClock");
 
-  const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = calmMotion();
   const speed = options.speed ?? 1;
   const scale = 0.6;
   let raf = 0;

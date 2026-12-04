@@ -1,5 +1,6 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { motionQuery } from '../motion';
 
 type Direction = 'right' | 'left' | 'up' | 'down' | 'diagonal';
 type Mode = 'entrance' | 'pointer' | 'both';
@@ -108,7 +109,7 @@ const EchoText = ({
   useEffect(() => {
     if (!window.matchMedia) return undefined;
 
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const media = motionQuery();
     const updateMotionPreference = () => setPrefersReducedMotion(media.matches);
     updateMotionPreference();
 
@@ -119,7 +120,7 @@ const EchoText = ({
   useIsomorphicLayoutEffect(() => {
     const root = rootRef.current;
     if (!root || prefersReducedMotion) return undefined;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (motionQuery().matches) return undefined;
 
     const vector = directionVectors[direction] || directionVectors.right;
     const safeOffset = clamp(Number(offset) || 0, 0, 120);

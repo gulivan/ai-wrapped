@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, type HTMLAttributes } from 'react';
+import { motionQuery } from '../motion';
 
 export type FlowDirection = 'inward' | 'outward';
 
@@ -401,7 +402,7 @@ const LightTunnel = ({
       return rgb;
     };
 
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce = motionQuery().matches ?? false;
     const pointer = { x: 0, y: 0, inside: false };
     const steer = { x: 0, y: 0 };
     const surge = { age: 10 };

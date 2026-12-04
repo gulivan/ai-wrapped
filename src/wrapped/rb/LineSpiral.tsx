@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState, type HTMLAttributes } from 'react';
+import { motionQuery } from '../motion';
 
 const MAX_COLORS = 8;
 const MAX_PULSES = 3;
@@ -497,7 +498,7 @@ const LineSpiral = ({
     probe.width = 1;
     probe.height = 1;
     const probeContext = probe.getContext('2d', { willReadFrequently: true });
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce = motionQuery().matches ?? false;
     const colorData = new Float32Array(MAX_COLORS * 3);
     const pulseData = new Float32Array(MAX_PULSES * 4);
     const state = {

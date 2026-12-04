@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { THEMES, type ThemeId } from "./palettes";
+import { calmMotion } from "./motion";
 
 /* ---------------- story visibility ---------------- */
 
@@ -122,8 +123,7 @@ export const SplitText = ({
 
 /* ---------------- numbers ---------------- */
 
-const prefersReducedMotion = () =>
-  typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const prefersReducedMotion = () => calmMotion();
 
 interface CountUpProps {
   value: number;

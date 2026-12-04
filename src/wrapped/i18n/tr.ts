@@ -148,6 +148,8 @@ const tr: Messages = {
   "start.title": "Wrapped'ın hazır",
   "start.withSound": "Sesli başla",
   "start.withoutSound": "Sessiz başla",
+  "start.calmMotion": "Sakin hareket",
+  "start.fullMotion": "Tam hareket",
 
   // ---- share page ----
   "share.loading": "Wrapped açılıyor…",
@@ -216,7 +218,7 @@ const tr: Messages = {
   "landing.card.activity.label": "Günlük etkinlik",
   "landing.card.activity.text": "{days} boyunca buradaydın",
   "landing.card.status.label": "Kodlama tarzın",
-  "landing.feature.agents.title": "15 ajan, tek görünüm",
+  "landing.feature.agents.title": "19 ajan, tek görünüm",
   "landing.feature.agents.text": "Claude Code, Codex, agy, OpenCode ve daha fazlası tek bir zaman çizelgesinde birleşiyor.",
   "landing.feature.spend.title": "Her kuruş hesapta",
   "landing.feature.spend.text": "Günlük, ajan başına ve model başına harcama; en pahalı günün de öne çıkarılır.",

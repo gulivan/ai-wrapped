@@ -452,6 +452,9 @@ const DEFAULT_SOURCE_LABELS: Record<SessionSource, string> = {
   pi: "pi",
   qwen: "Qwen Code",
   agy: "agy",
+  deepseek: "DeepSeek Harness",
+  grok: "Grok",
+  cursor: "Cursor",
 };
 
 const emptySessionSourceMap = (): Record<SessionSource, number> =>

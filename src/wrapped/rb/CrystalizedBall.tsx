@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { Renderer, Program, Mesh, Triangle, Geometry, RenderTarget, Texture } from 'ogl';
+import { motionQuery } from '../motion';
 
 type Preset = 'plasma' | 'aurora' | 'nebula' | 'ember' | 'frost' | 'solar' | 'eclipse' | 'abyss';
 type Motion = 'rise' | 'fall' | 'drift' | 'orbit';
@@ -1216,7 +1217,7 @@ const CrystalizedBall = ({
       stirring = 0;
     };
 
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reducedMotion = motionQuery().matches ?? false;
     const random = seeded(913);
 
     let width = 1;

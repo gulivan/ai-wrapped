@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, type HTMLAttributes } from 'react';
+import { motionQuery } from '../motion';
 
 export interface SlicedWavesProps extends HTMLAttributes<HTMLDivElement> {
   color1?: string;
@@ -372,7 +373,7 @@ const SlicedWaves = ({
     const framebuffer = gl.createFramebuffer();
 
     const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce = motionQuery().matches ?? false;
     const colorCache = new Map<string, number[]>();
     let instances = new Float32Array(0);
     const pointer = { x: 0, y: 0, inside: false };
