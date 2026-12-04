@@ -48,6 +48,7 @@ beforeAll(async () => {
     join(staticDir, "share", "index.html"),
     '<html><head><title>AI Wrapped</title><meta name="description" content="x" /><meta property="og:title" content="x" /><meta property="og:description" content="x" /><meta property="og:image" content="x" /><!--share-data--></head></html>',
   );
+  await Bun.write(join(staticDir, "demo.txt"), encodeShareData(payload));
   proc = Bun.spawn(["bun", join(import.meta.dir, "index.ts")], {
     env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", DATA_DIR: join(dir, "data"), STATIC_DIR: staticDir, PUBLIC_ORIGIN: ORIGIN },
     stdout: "ignore",
@@ -101,4 +102,13 @@ test("rejects invalid payloads and unknown ids", async () => {
 test("does not serve files outside the static dir", async () => {
   const response = await fetch(`${ORIGIN}/..%2f..%2fpackage.json`);
   expect(response.status).toBe(404);
+});
+
+test("demo page inlines the sample wrapped", async () => {
+  const res = await fetch(`${ORIGIN}/demo`);
+  expect(res.status).toBe(200);
+  const html = await res.text();
+  expect(html).toContain("<title>AI Wrapped demo</title>");
+  expect(html).toContain("window.__AIW_SHARE__=");
+  expect(html).toContain(`${ORIGIN}/demo`);
 });

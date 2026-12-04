@@ -35,12 +35,44 @@ export const NOTE_STORY_IDS = ["intro", "time", "models", "agents", "activity", 
 export type NoteStoryId = (typeof NOTE_STORY_IDS)[number];
 export const NOTE_MAX_CHARS = 320;
 export const NOTE_AUTHOR_MAX_CHARS = 40;
+export const NOTE_TITLE_MAX_CHARS = 64;
+export const NOTE_SUBTITLE_MAX_CHARS = 180;
+
+/** Backgrounds a story (or an agent writing notes) can pick. Ids only: the app owns the code. */
+export const SCENE_BACKGROUNDS = [
+  "strands",
+  "heatwave",
+  "light-tunnel",
+  "side-rays",
+  "sliced-waves",
+  "line-spiral",
+  "halo",
+  "lanes",
+  "blueprint",
+] as const;
+export type SceneBackground = (typeof SCENE_BACKGROUNDS)[number];
+
+/** How the big numbers on a story animate in. */
+export const NUMBER_STYLES = ["count", "split-flap", "echo"] as const;
+export type NumberStyle = (typeof NUMBER_STYLES)[number];
+
+/** What an agent can set on one story. Every field is optional. */
+export interface StoryNoteSpec {
+  /** Commentary shown in a note card. */
+  note?: string;
+  /** Replaces the story headline (the story's own numbers still show). */
+  title?: string;
+  /** Line under the headline. */
+  subtitle?: string;
+  background?: SceneBackground;
+  numbers?: NumberStyle;
+}
 
 /** Commentary an agent adds to a wrapped, shown inside each story. */
 export interface ShareNotes {
   /** Who wrote it, e.g. "Claude Code" or "Codex (gpt-5)". */
   author: string;
-  stories: Partial<Record<NoteStoryId, string>>;
+  stories: Partial<Record<NoteStoryId, StoryNoteSpec>>;
 }
 
 const cleanText = (value: unknown, max: number): string | null => {
@@ -58,15 +90,65 @@ export const sanitizeNotes = (value: unknown): ShareNotes | undefined => {
   if (!author || typeof raw.stories !== "object" || raw.stories === null) return undefined;
   const stories: ShareNotes["stories"] = {};
   for (const id of NOTE_STORY_IDS) {
-    const text = cleanText((raw.stories as Record<string, unknown>)[id], NOTE_MAX_CHARS);
-    if (text) stories[id] = text;
+    const spec = sanitizeStorySpec((raw.stories as Record<string, unknown>)[id]);
+    if (spec) stories[id] = spec;
   }
   return Object.keys(stories).length > 0 ? { author, stories } : undefined;
 };
 
+const pick = <T extends string>(allowed: readonly T[], value: unknown): T | undefined =>
+  typeof value === "string" && (allowed as readonly string[]).includes(value) ? (value as T) : undefined;
+
+/** A plain string is a note (the original format); objects may also set title, subtitle and looks. */
+const sanitizeStorySpec = (value: unknown): StoryNoteSpec | null => {
+  if (typeof value === "string") {
+    const note = cleanText(value, NOTE_MAX_CHARS);
+    return note ? { note } : null;
+  }
+  if (!isObjectRecord(value)) return null;
+  const spec: StoryNoteSpec = {};
+  const note = cleanText(value.note, NOTE_MAX_CHARS);
+  const title = cleanText(value.title, NOTE_TITLE_MAX_CHARS);
+  const subtitle = cleanText(value.subtitle, NOTE_SUBTITLE_MAX_CHARS);
+  const background = pick(SCENE_BACKGROUNDS, value.background);
+  const numbers = pick(NUMBER_STYLES, value.numbers);
+  if (note) spec.note = note;
+  if (title) spec.title = title;
+  if (subtitle) spec.subtitle = subtitle;
+  if (background) spec.background = background;
+  if (numbers) spec.numbers = numbers;
+  return Object.keys(spec).length > 0 ? spec : null;
+};
+
+/* ---------------- repository names ---------------- */
+
+/** Stable, opaque stand-in for a repository name ("7f3a-c21e"). */
+export const maskRepoName = (name: string): string => {
+  let h1 = 2166136261;
+  let h2 = 5381;
+  for (let i = 0; i < name.length; i += 1) {
+    const c = name.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619);
+    h2 = Math.imul(h2, 33) ^ c;
+  }
+  const hex = ((h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0")).slice(0, 8);
+  return `${hex.slice(0, 4)}-${hex.slice(4)}`;
+};
+
+/**
+ * Repository names are hidden unless the user asks to show them: names become
+ * opaque codes, the numbers stay. Safe to call twice.
+ */
+export const hideRepoNames = <T extends SharePayload>(payload: T): T =>
+  payload.reposMasked || payload.topRepos.length === 0
+    ? payload
+    : { ...payload, reposMasked: true, topRepos: payload.topRepos.map((row) => ({ ...row, repo: maskRepoName(row.repo) })) };
+
 export interface SharePayload {
   v: 1;
   notes?: ShareNotes;
+  /** Repository names were replaced with opaque codes. */
+  reposMasked?: boolean;
   range: string;
   dateFrom: string;
   dateTo: string;
@@ -454,11 +536,12 @@ const normalizeSharePayload = (value: SharePayload): SharePayload => {
     })),
   }));
 
-  const { notes: rawNotes, ...rest } = value;
+  const { notes: rawNotes, reposMasked, ...rest } = value;
   const notes = sanitizeNotes(rawNotes);
   return {
     ...rest,
     ...(notes ? { notes } : {}),
+    ...(reposMasked === true ? { reposMasked: true } : {}),
     agentBreakdown: normalizedAgentBreakdown,
     timeline: value.timeline.map((entry) => normalizeTimelineRow(entry)),
     dailyAgentTokensByDate: normalizeDailySessionSourceMap(value.dailyAgentTokensByDate),

@@ -35,3 +35,50 @@ html {
 }
 
 }
+
+/* Hero calls to action */
+.w-cta-card {
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(12, 11, 16, 0.78);
+  backdrop-filter: blur(16px);
+  padding: 1.15rem 1.25rem 1.2rem;
+}
+
+.w-copy {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(12, 11, 16, 0.82);
+  padding: 0.7rem 0.7rem 0.7rem 1.2rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92rem;
+  color: #fff;
+  text-align: left;
+  transition: border-color 200ms ease;
+}
+
+.w-copy:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.w-copy-prompt {
+  border-radius: 18px;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.w-copy-label {
+  flex: none;
+  border-radius: 999px;
+  background: #fff;
+  padding: 0.25rem 0.75rem;
+  font-family: system-ui, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #0c0b10;
+}

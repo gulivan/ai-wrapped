@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { EMPTY_TOKEN_USAGE, SESSION_SOURCES, type DailyAggregate, type DashboardSummary } from "./schema";
 import { buildSharePayload, codingStatus, isWrappedRange, modelKeys, resolveDateRange } from "./buildPayload";
-import { decodeShareData, encodeShareData, sanitizeNotes } from "./shareData";
+import { decodeShareData, encodeShareData, hideRepoNames, maskRepoName, sanitizeNotes } from "./shareData";
 
 const tokens = (input: number) => ({ ...EMPTY_TOKEN_USAGE, inputTokens: input });
 
@@ -82,7 +82,7 @@ test("notes are sanitised and survive encoding", () => {
   const notes = sanitizeNotes({ author: "  Codex\n", stories: { intro: `hi\u0000 there  ${long}`, bogus: "no", time: "" } });
   expect(notes?.author).toBe("Codex");
   expect(Object.keys(notes?.stories ?? {})).toEqual(["intro"]);
-  expect(notes?.stories.intro?.length).toBe(320);
+  expect(notes?.stories.intro?.note?.length).toBe(320);
   expect(sanitizeNotes({ author: "", stories: { intro: "x" } })).toBeUndefined();
 
   const payload = buildSharePayload({
@@ -94,9 +94,45 @@ test("notes are sanitised and survive encoding", () => {
     timelineBySource: [],
     timelineByModel: [],
   });
-  const decoded = decodeShareData(encodeShareData({ ...payload, notes: { author: "A", stories: { outro: "bye" } } }));
-  expect(decoded?.notes).toEqual({ author: "A", stories: { outro: "bye" } });
+  const decoded = decodeShareData(encodeShareData({ ...payload, notes: { author: "A", stories: { outro: { note: "bye" } } } }));
+  expect(decoded?.notes).toEqual({ author: "A", stories: { outro: { note: "bye" } } });
   // Unvalidated notes from a crafted link are cleaned on decode.
   const crafted = decodeShareData(encodeShareData({ ...payload, notes: { author: "A", stories: { intro: 5 } } as never }));
   expect(crafted?.notes).toBeUndefined();
+});
+
+test("story specs: title, subtitle and looks from an allow-list", () => {
+  const notes = sanitizeNotes({
+    author: "Claude",
+    stories: {
+      intro: { title: "t".repeat(200), subtitle: "You did great", background: "strands", numbers: "split-flap", note: "hi" },
+      time: { background: "https://evil.example/x.js", numbers: "explode" },
+      cost: "plain string still works",
+    },
+  });
+  expect(notes?.stories.intro?.title?.length).toBe(64);
+  expect(notes?.stories.intro?.background).toBe("strands");
+  expect(notes?.stories.intro?.numbers).toBe("split-flap");
+  expect(notes?.stories.time).toBeUndefined();
+  expect(notes?.stories.cost).toEqual({ note: "plain string still works" });
+});
+
+test("repository names are hidden as stable codes", () => {
+  const payload = buildSharePayload({
+    range: "last7",
+    dateFrom: "2026-01-01",
+    dateTo: "2026-01-04",
+    summary: summary(),
+    timeline: [],
+    timelineBySource: [],
+    timelineByModel: [],
+  });
+  const withRepos = { ...payload, topRepos: [{ repo: "secret-project", sessions: 3, tokens: 10, costUsd: 1, durationMs: 5 }] };
+  const hidden = hideRepoNames(withRepos);
+  expect(hidden.reposMasked).toBe(true);
+  expect(hidden.topRepos[0].repo).toMatch(/^[0-9a-f]{4}-[0-9a-f]{4}$/);
+  expect(hidden.topRepos[0].repo).toBe(maskRepoName("secret-project"));
+  expect(hidden.topRepos[0].sessions).toBe(3);
+  expect(hideRepoNames(hidden)).toBe(hidden);
+  expect(decodeShareData(encodeShareData(hidden))?.reposMasked).toBe(true);
 });

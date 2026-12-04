@@ -1,7 +1,7 @@
 {
   "name": "ai-wrapped",
   "version": "0.0.1",
-  "description": "Your year in AI \u2014 a Spotify Wrapped-style dashboard for AI coding agents",
+  "description": "Your year in AI — a Spotify Wrapped-style dashboard for AI coding agents",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -50,8 +50,10 @@
     "server": "bun server/index.ts"
   },
   "dependencies": {
+    "electrobun": "^2.0.8",
     "lz-string": "^1.5.0",
-    "electrobun": "^2.0.8"
+    "ogl": "^1.0.11",
+    "open-bot-avatar": "^0.5.2"
   },
   "devDependencies": {
     "@tailwindcss/vite": "latest",

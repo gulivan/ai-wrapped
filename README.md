@@ -39,9 +39,9 @@ Built on top of [agent-sessions](https://github.com/jazzyalex/agent-sessions) se
 - Total sessions, messages, tool calls, tokens, and estimated cost
 - Daily activity timeline with per-agent and per-model breakdown
 - Cost breakdown by model (Claude Opus, Sonnet, GPT-4o, Gemini Pro, etc.)
-- Agent usage distribution (pie chart)
+- Agent podium and top-5 models, with their logos
 - Time spent — total hours, average session duration, longest session, current streak, active day coverage ring
-- Top repositories with sessions, tokens, cost, and duration
+- Top repositories with sessions, tokens, cost, and duration (names hidden as codes unless you choose to show them)
 - Coding hours — 24-hour activity breakdown by agent
 - Short share links (`ai-wrapped.com/s/…`) with a rich link preview, plus image and PDF export
 - System tray with today's stats at a glance
@@ -64,20 +64,20 @@ Any coding agent with a shell (Claude Code, Codex, Gemini CLI, OpenCode, …) ca
 bunx ai-wrapped@latest skill install      # copies SKILL.md into ~/.claude/skills, ~/.codex/skills, ~/.agents/skills
 ```
 
-Then ask your agent for "my AI wrapped". Under the hood it uses:
+Then ask your agent for "my AI wrapped". The agent can comment on each story, give it its own title and subtitle, and pick its background and number animation from a fixed catalog. Under the hood it uses:
 
 ```bash
 ai-wrapped stats --range 2026                       # JSON digest for the agent to read
 ai-wrapped share --range 2026 --notes notes.json    # publish with the agent's notes
 ```
 
-Notes are `{ "author": "Codex (gpt-6)", "stories": { "intro": "…", "hours": "…" } }`, up to 320 characters per story.
+Notes are `{ "author": "Codex (gpt-6)", "stories": { "intro": { "title": "…", "subtitle": "…", "note": "…" }, "hours": "…" } }`. Repository names are shared as codes unless you add `--show-repos`.
 
 ## Stack
 
 - **Runtime**: [Bun](https://bun.sh)
 - **Desktop**: [Electrobun 2](https://electrobun.dev) (native webview, no Chromium bundling on macOS). The SDK is projected into `.hutch/devkit` by `bunx electrobun sync`.
-- **Frontend**: React + Tailwind CSS, with a WebGL shader backdrop and hand-rolled SVG charts (`src/wrapped/`, shared by the app, share page and landing page)
+- **Frontend**: React + Tailwind CSS, hand-rolled SVG charts, and per-story WebGL backgrounds and text effects from [React Bits](https://reactbits.dev) (`src/wrapped/rb/`, used under the React Bits license), shared by the app, share page and landing page. Avatars from [Open Bot Avatar](https://github.com/dominikscholz/open-bot-avatar).
 - **Build**: Vite (frontend) + Electrobun CLI (app bundle)
 - **Storage**: JSON files in `~/.ai-wrapped/`
 

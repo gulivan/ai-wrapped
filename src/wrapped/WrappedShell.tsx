@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SharePayload } from "@shared/shareData";
-import WrappedStories, { storyDefs } from "./WrappedStories";
-import { LogoMark, ShaderBackdrop, type ShaderField } from "./primitives";
-import { seedFromString } from "./shader";
+import WrappedStories, { scenePalette, storyDefs, type RepoControls } from "./WrappedStories";
+import { LogoMark } from "./primitives";
+import { CrystalBall, SceneBackdrop } from "./scenes";
+import { THEMES } from "./palettes";
+import { SoundButton } from "./music/SoundButton";
+
+const GlowCursor = lazy(() => import("./rb/GlowCursor"));
 
 interface WrappedShellProps {
   data: SharePayload;
@@ -13,12 +17,12 @@ interface WrappedShellProps {
   only?: string[];
   instant?: boolean;
   logoHref?: string;
+  /** Local app only: show/hide repository names. */
+  repos?: RepoControls;
 }
 
 const DECK_MIN_WIDTH = 760;
 const TOPBAR_SPACE = 96;
-/** How far the shader camera travels per story (in zoom cycles). */
-const DEPTH_PER_STORY = 0.55;
 
 const smooth = (edge0: number, edge1: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -32,28 +36,28 @@ const wantsDeck = (instant?: boolean) =>
   !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
   !window.matchMedia("print").matches;
 
+const hasFinePointer = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches;
+
 /**
- * Fixed shader backdrop + top bar with story progress + the stories.
+ * Per-story backgrounds + top bar with story progress + the stories.
  *
  * Deck mode (wide screens): every story is a full-screen layer. Scrolling moves
  * a camera forward: the current slide grows past you and fades while the next
- * one rises out of the depth, and the shader field zooms with it.
+ * one rises out of the depth, and the backgrounds fly past with them. Only the
+ * current story's neighbours keep a live background, so at most three run.
  * Flow mode (phones, print, reduced motion): normal scrolling, with a CSS
  * scroll-linked zoom where supported.
  */
-const WrappedShell = ({ data, actions, outro, only, instant, logoHref }: WrappedShellProps) => {
+const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: WrappedShellProps) => {
   const defs = useMemo(() => storyDefs(data, only), [data, only]);
   const [deck, setDeck] = useState(() => wantsDeck(instant));
   const [active, setActive] = useState(0);
   const [seen, setSeen] = useState<ReadonlySet<number>>(() => new Set([0]));
   const layers = useRef<Array<HTMLElement | null>>([]);
+  const scenes = useRef<Array<HTMLElement | null>>([]);
   const fits = useRef<number[]>([]);
-  const fieldRef = useRef<ShaderField | null>(null);
   const activeRef = useRef(0);
-  const seed = useMemo(
-    () => seedFromString(`${data.dateFrom}:${data.dateTo}:${Math.round(data.totalTokens)}`),
-    [data.dateFrom, data.dateTo, data.totalTokens],
-  );
 
   useEffect(() => {
     const onResize = () => setDeck(wantsDeck(instant));
@@ -122,8 +126,23 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref }: Wrapped
       if (Math.abs(d) < 0.85) nextSeen.push(i);
     });
 
-    // The shader camera travels with the stories: forward = deeper, never back out.
-    fieldRef.current?.setDepth(progress * DEPTH_PER_STORY);
+    // Backgrounds: the one you leave flies past and fades, the next one comes up from behind.
+    scenes.current.forEach((node, i) => {
+      if (!node) return;
+      const d = i - progress;
+      // Hidden neighbours are taken out of layout so their renderers pause
+      // (they stop drawing when not intersecting) until a move brings them in.
+      if (d <= -0.999 || d >= 0.999) {
+        node.style.opacity = "0";
+        node.style.display = "none";
+        return;
+      }
+      node.style.display = "";
+      const t = Math.abs(d);
+      node.style.opacity = d < 0 ? (1 - smooth(0, 0.9, t)).toFixed(3) : "1";
+      node.style.transform = `scale(${(d < 0 ? 1 + t * 0.35 : 1 - t * 0.12).toFixed(4)})`;
+      node.style.zIndex = String(defs.length - i);
+    });
 
     const nearest = Math.round(progress);
     if (nearest !== activeRef.current) onActive(nearest);
@@ -155,13 +174,7 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref }: Wrapped
   }, [deck, defs, render]);
 
   useEffect(() => {
-    if (!deck) {
-      // Flow mode: depth follows plain scrolling.
-      const onFlowScroll = () => fieldRef.current?.setDepth((window.scrollY / window.innerHeight) * DEPTH_PER_STORY);
-      window.addEventListener("scroll", onFlowScroll, { passive: true });
-      onFlowScroll();
-      return () => window.removeEventListener("scroll", onFlowScroll);
-    }
+    if (!deck) return;
     let frame = 0;
     const onScroll = () => {
       if (frame) return;
@@ -301,18 +314,46 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref }: Wrapped
     document.querySelector<HTMLElement>(`[data-story-index="${index}"]`)?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const theme = defs[Math.min(active, defs.length - 1)]?.theme ?? "prism";
+  const current = defs[Math.min(active, defs.length - 1)];
+  const theme = THEMES[current?.theme ?? "prism"];
+  const [cursor] = useState(() => !instant && hasFinePointer());
 
   return (
     <>
-      <ShaderBackdrop
-        theme={theme}
-        seed={seed}
-        pulseKey={active}
-        onField={(field) => {
-          fieldRef.current = field;
-        }}
-      />
+      <div className="w-scenes" data-mode={deck ? "deck" : "flow"} aria-hidden="true">
+        {defs.map((def, i) => (
+          <div
+            key={def.id}
+            ref={(node) => {
+              scenes.current[i] = node;
+            }}
+            className="w-scene"
+            data-on={i === active ? "true" : "false"}
+          >
+            {(deck ? Math.abs(i - active) <= 1 : i === active) ? (
+              <>
+                <SceneBackdrop id={def.background} palette={scenePalette(def.theme)} />
+                {def.id === "outro" && def.background === "halo" ? (
+                  <div className="w-scene-ball">
+                    <CrystalBall color="#5ba1f2" />
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      {cursor ? (
+        <Suspense fallback={null}>
+          <GlowCursor
+            color={theme.accent}
+            secondaryColor={theme.hex[2]}
+            quality="medium"
+            clickBurst
+            style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 25 }}
+          />
+        </Suspense>
+      ) : null}
       <header className="w-topbar">
         <div className="w-topbar-inner">
           <a
@@ -328,7 +369,10 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref }: Wrapped
             <LogoMark />
             <span>AI Wrapped</span>
           </a>
-          <div className="flex min-w-0 items-center gap-2">{actions}</div>
+          <div className="flex min-w-0 items-center gap-2">
+            {instant ? null : <SoundButton data={data} storyId={current?.id ?? "intro"} />}
+            {actions}
+          </div>
         </div>
         <nav className="w-progress" aria-label="Stories">
           {defs.map((def, i) => (
@@ -354,12 +398,12 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref }: Wrapped
             ))}
           </div>
           <div className="w-deck-stage">
-            <WrappedStories data={data} only={only} outro={outro} seen={seen} layerRef={layerRef} />
+            <WrappedStories data={data} only={only} outro={outro} seen={seen} layerRef={layerRef} repos={repos} />
           </div>
         </>
       ) : (
         <div className="w-scroll w-flow">
-          <WrappedStories data={data} only={only} onActive={onActive} outro={outro} instant={instant} />
+          <WrappedStories data={data} only={only} onActive={onActive} outro={outro} instant={instant} repos={repos} />
         </div>
       )}
     </>

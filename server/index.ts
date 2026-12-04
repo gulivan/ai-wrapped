@@ -4,6 +4,7 @@
 //   GET  /api/share/:id    -> { payload }
 //   GET  /s/:id            share page with the payload inlined and link-preview tags
 //   GET  /og/:id.jpg       preview image uploaded with the share
+//   GET  /demo             share page with the sample wrapped (STATIC_DIR/demo.txt)
 //   GET  /healthz
 //   everything else        static files from STATIC_DIR (the Vite site build)
 
@@ -203,21 +204,15 @@ const createShare = async (req: Request, server: Bun.Server<unknown>) => {
   return json({ error: "Could not create link" }, 500);
 };
 
-const sharePage = async (id: string) => {
-  const row = findShare.get({ id });
-  const template = await shareTemplate();
-  if (!row) {
-    return new Response(template.replace(/<title>[^<]*<\/title>/, "<title>Not found · AI Wrapped</title>"), {
-      status: 404,
-      headers: { "content-type": "text/html; charset=utf-8" },
-    });
-  }
-  countView.run({ id });
-  const url = `${PUBLIC_ORIGIN}/s/${id}`;
-  const image = row.has_image ? `${PUBLIC_ORIGIN}/og/${id}.jpg` : `${PUBLIC_ORIGIN}/og.jpg`;
-  const title = escapeHtml(row.title);
-  const description = escapeHtml(row.description);
-  const html = template
+/** The share page with a payload inlined and link-preview tags filled in. */
+const renderShare = (
+  template: string,
+  page: { payload: string; title: string; description: string; url: string; image: string },
+) => {
+  const { url, image } = page;
+  const title = escapeHtml(page.title);
+  const description = escapeHtml(page.description);
+  return template
     .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${description}" />`)
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${title}" />`)
@@ -231,9 +226,43 @@ const sharePage = async (id: string) => {
     <meta name="twitter:image" content="${image}" />
     <link rel="canonical" href="${url}" />`,
     )
-    .replace("<!--share-data-->", `<script>window.__AIW_SHARE__=${scriptJson({ payload: row.payload })}</script>`);
+    .replace("<!--share-data-->", `<script>window.__AIW_SHARE__=${scriptJson({ payload: page.payload })}</script>`);
+};
+
+const sharePage = async (id: string) => {
+  const row = findShare.get({ id });
+  const template = await shareTemplate();
+  if (!row) {
+    return new Response(template.replace(/<title>[^<]*<\/title>/, "<title>Not found · AI Wrapped</title>"), {
+      status: 404,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+  }
+  countView.run({ id });
+  const html = renderShare(template, {
+    payload: row.payload,
+    title: row.title,
+    description: row.description,
+    url: `${PUBLIC_ORIGIN}/s/${id}`,
+    image: row.has_image ? `${PUBLIC_ORIGIN}/og/${id}.jpg` : `${PUBLIC_ORIGIN}/og.jpg`,
+  });
   return new Response(html, {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" },
+  });
+};
+
+const demoPage = async () => {
+  const file = Bun.file(join(STATIC_DIR, "demo.txt"));
+  if (!(await file.exists())) return sharePage("");
+  const html = renderShare(await shareTemplate(), {
+    payload: (await file.text()).trim(),
+    title: "AI Wrapped demo",
+    description: "What your year in AI coding looks like, wrapped. Sample data.",
+    url: `${PUBLIC_ORIGIN}/demo`,
+    image: `${PUBLIC_ORIGIN}/og.jpg`,
+  });
+  return new Response(html, {
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=600" },
   });
 };
 
@@ -258,6 +287,7 @@ const server = Bun.serve({
           : json({ error: "Not found" }, 404);
       },
     },
+    "/demo": () => demoPage(),
     "/s/:id": (req) => {
       const id = req.params.id.replace(/\/$/, "");
       return ID_PATTERN.test(id) ? sharePage(id) : sharePage("");

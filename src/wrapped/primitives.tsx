@@ -7,67 +7,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { createShaderField, type ShaderField } from "./shader";
-export type { ShaderField };
 import { THEMES, type ThemeId } from "./palettes";
-
-/* ---------------- shader backdrop ---------------- */
-
-interface BackdropProps {
-  theme: ThemeId;
-  /** Receives the live field (or null) for camera control. */
-  onField?: (field: ShaderField | null) => void;
-  seed?: number;
-  /** Changing this value triggers a short burst of motion. */
-  pulseKey?: unknown;
-}
-
-/** One fixed WebGL canvas for the whole page; palette crossfades between stories. */
-export const ShaderBackdrop = ({ theme, seed = 0.37, pulseKey, onField }: BackdropProps) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const fieldRef = useRef<ShaderField | null>(null);
-  const [ready, setReady] = useState(false);
-  const current = THEMES[theme];
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const field = createShaderField(canvas, { palette: THEMES[theme].palette, seed, scale: 0.5, fps: 30 });
-    fieldRef.current = field;
-    setReady(field !== null);
-    onField?.(field);
-    return () => {
-      onField?.(null);
-      field?.destroy();
-      fieldRef.current = null;
-    };
-    // Created once; palette and seed updates go through the effects below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    fieldRef.current?.setPalette(current.palette, 1100);
-  }, [current]);
-
-  useEffect(() => {
-    fieldRef.current?.setSeed(seed);
-  }, [seed]);
-
-  useEffect(() => {
-    fieldRef.current?.pulse(0.6);
-  }, [pulseKey]);
-
-  return (
-    <div
-      className="w-backdrop"
-      data-ready={ready ? "true" : "false"}
-      style={{ "--w-fallback": current.fallback } as CSSProperties}
-      aria-hidden="true"
-    >
-      <canvas ref={canvasRef} />
-    </div>
-  );
-};
 
 /* ---------------- story visibility ---------------- */
 

@@ -1134,4 +1134,456 @@ html.w-snap-soft {
   }
 }
 
+
+/* ---------- per-story backgrounds ---------- */
+
+.w-scenes {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: #0d0b10;
+  overflow: hidden;
+}
+
+.w-scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform-origin: 50% 50%;
+  will-change: opacity, transform;
+}
+
+.w-scenes[data-mode="flow"] .w-scene {
+  transition: opacity 900ms var(--w-ease);
+}
+
+.w-scenes[data-mode="flow"] .w-scene[data-on="true"] {
+  opacity: 1;
+}
+
+/* Keeps text readable over busy backgrounds. */
+.w-scenes::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  background: radial-gradient(80% 70% at 40% 50%, rgba(12, 11, 16, 0.5) 0%, rgba(12, 11, 16, 0.12) 75%, rgba(12, 11, 16, 0) 100%);
+}
+
+/* The summary's glass ball sits inside the halo's dark disc. */
+.w-scene-ball {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 5vmin);
+  width: 44vmin;
+  height: 44vmin;
+  transform: translate(-50%, -50%);
+}
+
+.w-blueprint {
+  background:
+    radial-gradient(60% 50% at 75% 20%, color-mix(in srgb, var(--bp-a) 28%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 15% 85%, color-mix(in srgb, var(--bp-b) 22%, transparent), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px) 0 0 / 12px 12px,
+    #0d0b10;
+  animation: w-blueprint-drift 40s linear infinite;
+}
+
+@keyframes w-blueprint-drift {
+  to {
+    background-position: 0 0, 0 0, 0 48px, 48px 0, 0 12px, 12px 0, 0 0;
+  }
+}
+
+/* ---------- numbers ---------- */
+
+.w-fancy-num {
+  display: inline-flex;
+  vertical-align: baseline;
+}
+
+/* Flip tiles carry their own colours; a gradient text fill around them would
+   paint every glyph twice. */
+.w-fill:has(.split-flap-text),
+.w-fill-pearl:has(.split-flap-text) {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: #fff;
+  animation: none;
+}
+
+.w-fancy-num .split-flap-text {
+  vertical-align: -0.08em;
+}
+
+/* ---------- models ---------- */
+
+.w-models {
+  text-align: center;
+}
+
+.w-models-top {
+  margin: 2rem auto 0;
+  max-width: 40rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.w-models-logo {
+  width: clamp(72px, 9vw, 112px);
+  height: clamp(72px, 9vw, 112px);
+  color: #fff;
+  filter: drop-shadow(0 0 18px var(--w-glow)) drop-shadow(0 0 48px var(--w-glow));
+  animation: w-float 6s ease-in-out infinite;
+}
+
+.w-models-rest {
+  margin-top: 2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  text-align: left;
+}
+
+.w-models-rest > li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.w-models-rank {
+  color: var(--w-text-3);
+  font-size: 0.85rem;
+}
+
+.w-models-mini,
+.w-agents-mini {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  color: #fff;
+}
+
+.w-agents-mini {
+  color: var(--w-agent, #fff);
+}
+
+@keyframes w-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* ---------- agents podium ---------- */
+
+.w-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(0.5rem, 1.5vw, 1rem);
+  max-width: 46rem;
+  margin: 2.5rem auto 0;
+}
+
+.w-podium-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+}
+
+.w-podium-logo {
+  width: clamp(48px, 6vw, 72px);
+  height: clamp(48px, 6vw, 72px);
+  color: var(--w-agent, #fff);
+  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--w-agent, #fff) 70%, transparent));
+}
+
+.w-podium-slot[data-place="1"] .w-podium-logo {
+  width: clamp(64px, 8vw, 96px);
+  height: clamp(64px, 8vw, 96px);
+  animation: w-float 5s ease-in-out infinite;
+}
+
+.w-podium-name {
+  margin-top: 0.75rem;
+  font-weight: 700;
+  font-stretch: 115%;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.w-podium-share {
+  font-family: var(--w-font);
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: clamp(1.5rem, 3vw, 2.4rem);
+  line-height: 1.1;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.w-podium-step {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.35rem;
+  padding-top: 0.9rem;
+  border-radius: 18px 18px 6px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top-color: color-mix(in srgb, var(--w-agent, #fff) 70%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--w-agent, #fff) 26%, transparent), rgba(14, 12, 18, 0.82) 60%),
+    rgba(14, 12, 18, 0.82);
+  backdrop-filter: blur(14px);
+  height: 7rem;
+}
+
+.w-podium-slot[data-place="1"] .w-podium-step {
+  height: 10rem;
+}
+
+.w-podium-slot[data-place="3"] .w-podium-step {
+  height: 5.5rem;
+}
+
+.w-podium-place {
+  font-family: var(--w-font);
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  line-height: 1;
+}
+
+.w-podium-meta {
+  font-size: 0.72rem;
+  color: var(--w-text-2);
+  padding: 0 0.5rem;
+}
+
+.w-agents-rest {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.75rem;
+  max-width: 46rem;
+  margin: 1rem auto 0;
+}
+
+.w-agents > .w-label {
+  text-align: center;
+}
+
+/* ---------- spend ---------- */
+
+.w-centered {
+  text-align: center;
+}
+
+.w-centered .w-display {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ---------- repos ---------- */
+
+.w-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--w-text-2);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 12, 18, 0.6);
+}
+
+.w-chip::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--w-accent);
+}
+
+.w-repo-top {
+  margin-top: 1.5rem;
+}
+
+.w-repo-canvas {
+  position: relative;
+  height: 2.75rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.w-repo-canvas-big {
+  height: clamp(5.5rem, 12vw, 9rem);
+  margin: 0.5rem 0;
+}
+
+.w-repo-plain {
+  display: block;
+  font-family: var(--w-font);
+  font-weight: 700;
+  font-size: 1.4rem;
+  line-height: 2.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w-repo-plain-big {
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  line-height: clamp(5.5rem, 12vw, 9rem);
+  font-weight: 800;
+}
+
+.w-repo-list {
+  margin-top: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 0.75rem;
+}
+
+.w-repo-list > li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+/* ---------- hours ---------- */
+
+.w-hours-head {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.5rem);
+}
+
+.w-hours-avatar {
+  width: clamp(110px, 16vw, 200px);
+  aspect-ratio: 1;
+  flex: none;
+}
+
+/* ---------- summary ---------- */
+
+.w-summary-logo {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  display: inline-flex;
+}
+
+@media (max-width: 640px) {
+  .w-hours-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .w-podium-step {
+    height: 5.5rem;
+  }
+  .w-podium-slot[data-place="1"] .w-podium-step {
+    height: 7.5rem;
+  }
+  .w-podium-slot[data-place="3"] .w-podium-step {
+    height: 4.5rem;
+  }
+  .w-podium-meta {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .w-blueprint,
+  .w-models-logo,
+  .w-podium-slot[data-place="1"] .w-podium-logo {
+    animation: none;
+  }
+}
+
+
+/* ---------- music toggle ---------- */
+
+.w-sound {
+  width: 2.5rem;
+  padding: 0;
+  justify-content: center;
+}
+
+.w-sound-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.w-sound-bars i {
+  width: 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.7;
+  transition: height 300ms var(--w-ease);
+}
+
+.w-sound[data-playing="true"] .w-sound-bars i {
+  opacity: 1;
+  animation: w-sound-bar 900ms ease-in-out infinite alternate;
+}
+
+.w-sound[data-playing="true"] .w-sound-bars i:nth-child(2) {
+  animation-delay: -300ms;
+  animation-duration: 700ms;
+}
+
+.w-sound[data-playing="true"] .w-sound-bars i:nth-child(3) {
+  animation-delay: -550ms;
+  animation-duration: 1100ms;
+}
+
+.w-sound[data-playing="true"] .w-sound-bars i:nth-child(4) {
+  animation-delay: -150ms;
+  animation-duration: 800ms;
+}
+
+/* Music is on but waiting for a click: a soft pulse invites it. */
+.w-sound[data-playing="waiting"] {
+  animation: w-sound-wait 1.8s ease-in-out infinite;
+}
+
+@keyframes w-sound-wait {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.14);
+  }
+}
+
+@keyframes w-sound-bar {
+  from {
+    height: 3px;
+  }
+  to {
+    height: 14px;
+  }
+}
+
 } /* @layer components */

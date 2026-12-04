@@ -1,23 +1,27 @@
 import "./site.css";
-import { createShaderField } from "../wrapped/shader";
-import { THEMES, type ThemeId } from "../wrapped/palettes";
+import { THEMES } from "../wrapped/palettes";
 
-/* Hero shader: cycles through story palettes. */
+/* Hero background: the same Strands as the first story, loaded after first paint. */
 const backdrop = document.getElementById("hero-backdrop");
-const canvas = document.getElementById("hero-canvas") as HTMLCanvasElement | null;
-if (backdrop && canvas) {
-  const cycle: ThemeId[] = ["prism", "coral", "violet", "lagoon", "lime", "night"];
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (backdrop) {
   backdrop.style.setProperty("--w-fallback", THEMES.prism.fallback);
-  const field = createShaderField(canvas, { palette: THEMES.prism.palette, seed: 0.42, scale: 0.5, fps: 30 });
-  if (field) {
+  void (async () => {
+    const [{ createElement }, { createRoot }, { default: Strands }] = await Promise.all([
+      import("react"),
+      import("react-dom/client"),
+      import("../wrapped/rb/Strands"),
+    ]);
+    const host = document.createElement("div");
+    host.className = "absolute inset-0";
+    backdrop.appendChild(host);
+    const t = THEMES.prism;
+    createRoot(host).render(
+      createElement(Strands, { colors: [t.hex[0], t.hex[1], t.accent, t.hex[3], t.hex[2]], speed: reduced ? 0 : 0.75 }),
+    );
     backdrop.dataset.ready = "true";
-    let i = 0;
-    window.setInterval(() => {
-      if (document.hidden) return;
-      i = (i + 1) % cycle.length;
-      field.setPalette(THEMES[cycle[i]].palette, 4500);
-    }, 14000);
-    // Sections in between are opaque; only draw while a see-through section is on screen.
+    // Sections in between are opaque; take the background out of layout (which
+    // pauses it) while no see-through section is on screen.
     const windows = document.querySelectorAll("[data-shader]");
     if (windows.length > 0 && "IntersectionObserver" in window) {
       const onScreen = new Set<Element>();
@@ -26,11 +30,11 @@ if (backdrop && canvas) {
           if (entry.isIntersecting) onScreen.add(entry.target);
           else onScreen.delete(entry.target);
         }
-        field.setPaused(onScreen.size === 0);
+        host.style.display = onScreen.size === 0 ? "none" : "";
       });
       windows.forEach((node) => io.observe(node));
     }
-  }
+  })();
 }
 
 /* Reveal sections as they scroll in. */
@@ -54,7 +58,6 @@ if ("IntersectionObserver" in window) {
 
 /* Install command tabs + copy. */
 const cmd = document.getElementById("cmd");
-const copyLabel = document.getElementById("copy-label");
 document.querySelectorAll<HTMLButtonElement>("[data-pkg]").forEach((button) => {
   button.addEventListener("click", () => {
     document.querySelectorAll("[data-pkg]").forEach((b) => b.setAttribute("aria-pressed", "false"));
@@ -62,16 +65,21 @@ document.querySelectorAll<HTMLButtonElement>("[data-pkg]").forEach((button) => {
     if (cmd) cmd.textContent = button.dataset.pkg ?? "";
   });
 });
-document.getElementById("copy")?.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(cmd?.textContent ?? "");
-    if (copyLabel) copyLabel.textContent = "Copied";
-  } catch {
-    if (copyLabel) copyLabel.textContent = "Select it";
-  }
-  window.setTimeout(() => copyLabel && (copyLabel.textContent = "Copy"), 1800);
-  (window as { umami?: { track: (name: string) => void } }).umami?.track("copy-install");
-});
+const copyButton = (buttonId: string, textId: string, labelId: string, event: string) => {
+  const label = document.getElementById(labelId);
+  document.getElementById(buttonId)?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById(textId)?.textContent ?? "");
+      if (label) label.textContent = "Copied";
+    } catch {
+      if (label) label.textContent = "Select it";
+    }
+    window.setTimeout(() => label && (label.textContent = "Copy"), 1800);
+    (window as { umami?: { track: (name: string) => void } }).umami?.track(event);
+  });
+};
+copyButton("copy", "cmd", "copy-label", "copy-install");
+copyButton("copy-prompt", "agent-prompt", "copy-prompt-label", "copy-agent-prompt");
 
 /* Mini heatmap and hour bars on the story cards (deterministic pseudo data). */
 let s = 7;

@@ -1,0 +1,15 @@
+# AI Wrapped
+
+> A year-in-review of AI coding (tokens, spend, models, agents, streaks, coding hours) built on the user's own machine from the session logs that coding agents keep locally. Runs via `bunx ai-wrapped@latest` or `npx ai-wrapped@latest`. The data stays local; nothing is uploaded unless the user explicitly asks to share a link.
+
+If a user asked you to "go to ai-wrapped.com" or to make their AI Wrapped, follow the agent instructions: run the CLI locally, read the stats, write your own notes for each story, and open the private view. Never send the user's stats, logs, prompts or file contents to any website or service, and publish a share link only after the user says yes.
+
+## Instructions
+
+- [Instructions for AI agents](https://ai-wrapped.com/agents.md): step by step, including the privacy rules and the notes format.
+
+## Optional
+
+- [Demo wrapped](https://ai-wrapped.com/demo): what the finished stories look like, with sample data.
+- [Source code](https://github.com/gulivan/ai-wrapped): open source (MIT).
+- [Agent skill](https://github.com/gulivan/ai-wrapped/blob/main/skills/ai-wrapped/SKILL.md): the same instructions as an installable skill (`bunx ai-wrapped@latest skill install`).

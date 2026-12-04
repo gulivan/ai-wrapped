@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { encodeShareData } from "@shared/shareData";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { encodeShareData, hideRepoNames } from "@shared/shareData";
 import WrappedShell from "../../wrapped/WrappedShell";
-import { LogoMark, ShaderBackdrop } from "../../wrapped/primitives";
+import { LogoMark } from "../../wrapped/primitives";
+import { IdleBackdrop } from "../../wrapped/scenes";
 import { canvasToPngBase64, canvasToPreviewJpegBase64, renderSummaryCanvas } from "../../wrapped/shareImage";
 import { useRPC } from "../hooks/useRPC";
 import { useDashboardData, type DashboardDateRange } from "../hooks/useDashboardData";
 
 const MAX_SHARE_HASH_LENGTH = 60_000;
 
-type ShareAction = "link" | "link-no-repos" | "image" | "pdf";
+type ShareAction = "link" | "image" | "pdf";
+
+const SHOW_REPOS_KEY = "aiw-show-repo-names";
 
 interface Toast {
   text: string;
@@ -17,7 +20,6 @@ interface Toast {
 
 const SHARE_ITEMS: Array<{ action: ShareAction; title: string; desc: string }> = [
   { action: "link", title: "Copy share link", desc: "Anyone with the link can view it" },
-  { action: "link-no-repos", title: "Copy link without repos", desc: "Hides repository names" },
   { action: "image", title: "Save image", desc: "PNG in your Downloads folder" },
   { action: "pdf", title: "Save PDF", desc: "Every story, in your Downloads folder" },
 ];
@@ -31,7 +33,28 @@ const Dashboard = () => {
   const menuRef = useRef<HTMLDivElement | null>(null);
   const toastTimer = useRef<number>(0);
 
-  const payload = data.payload;
+  // Repository names stay hidden (as codes) unless the user chooses to show them.
+  const [showRepos, setShowRepos] = useState(() => {
+    try {
+      return localStorage.getItem(SHOW_REPOS_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleRepos = useCallback(() => {
+    setShowRepos((value) => {
+      try {
+        localStorage.setItem(SHOW_REPOS_KEY, value ? "0" : "1");
+      } catch {
+        // Not persisted; still toggles for this session.
+      }
+      return !value;
+    });
+  }, []);
+  const payload = useMemo(
+    () => (data.payload ? (showRepos ? data.payload : hideRepoNames(data.payload)) : null),
+    [data.payload, showRepos],
+  );
 
   const showToast = useCallback((next: Toast) => {
     window.clearTimeout(toastTimer.current);
@@ -67,7 +90,7 @@ const Dashboard = () => {
           return;
         }
 
-        const shared = action === "link-no-repos" ? { ...payload, topRepos: [] } : payload;
+        const shared = payload;
         const encoded = encodeShareData(shared);
 
         if (action === "pdf") {
@@ -147,6 +170,12 @@ const Dashboard = () => {
                 <span className="w-menu-desc">{item.desc}</span>
               </button>
             ))}
+            {payload && payload.topRepos.length > 0 ? (
+              <button type="button" role="menuitemcheckbox" aria-checked={showRepos} onClick={toggleRepos}>
+                <span className="w-menu-title">{showRepos ? "Hide repo names" : "Show repo names"}</span>
+                <span className="w-menu-desc">{showRepos ? "Names are visible to anyone with the link" : "Shown as codes for now"}</span>
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -159,8 +188,8 @@ const Dashboard = () => {
         {busy === "link" ? "Creating link…" : "Copy share link"}
       </button>
       <div className="grid grid-cols-3 gap-3">
-        <button type="button" className="w-pill justify-center" disabled={busy !== null} onClick={() => void runShare("link-no-repos")}>
-          No repos
+        <button type="button" className="w-pill justify-center" disabled={busy !== null || !payload?.topRepos.length} onClick={toggleRepos}>
+          {showRepos ? "Hide repos" : "Show repos"}
         </button>
         <button type="button" className="w-pill justify-center" disabled={busy !== null} onClick={() => void runShare("image")}>
           Image
@@ -194,7 +223,7 @@ const Dashboard = () => {
   if (!payload) {
     return (
       <>
-        <ShaderBackdrop theme="prism" />
+        <IdleBackdrop />
         <main className="w-page flex min-h-screen flex-col items-center justify-center gap-6 px-6 text-center">
           <LogoMark className="h-14 w-14" />
           <h1 className="w-display w-display-md">{data.error ? "Couldn't load your stats" : "Wrapping up your year…"}</h1>
@@ -213,7 +242,13 @@ const Dashboard = () => {
 
   return (
     <>
-      <WrappedShell key={data.selectedRange} data={payload} actions={actions} outro={outro} />
+      <WrappedShell
+        key={data.selectedRange}
+        data={payload}
+        actions={actions}
+        outro={outro}
+        repos={{ shown: showRepos, onToggle: toggleRepos }}
+      />
       {toastNode}
     </>
   );

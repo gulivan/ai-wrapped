@@ -19,12 +19,14 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://ai-wrapped.com/og.jpg" />
     <link rel="icon" href="/icon.png" type="image/png" />
+    <link rel="alternate" type="text/markdown" href="/agents.md" title="Instructions for AI agents" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
     <style>
       html,body{background:#0c0b10;margin:0}
     </style>
   </head>
   <body>
-    <div class="w-backdrop" id="hero-backdrop" aria-hidden="true"><canvas id="hero-canvas"></canvas></div>
+    <div class="w-backdrop" id="hero-backdrop" aria-hidden="true"></div>
 
     <header class="w-topbar">
       <div class="w-topbar-inner">
@@ -41,7 +43,7 @@
           <span>AI Wrapped</span>
         </a>
         <nav class="flex items-center gap-2">
-          <a class="w-pill hidden sm:inline-flex" href="#stories">Stories</a>
+          <a class="w-pill hidden sm:inline-flex" href="/demo">Demo</a>
           <a class="w-pill hidden sm:inline-flex" href="https://github.com/gulivan/ai-wrapped" target="_blank" rel="noopener">GitHub</a>
           <a class="w-pill w-pill-solid" href="#get">Get it</a>
         </nav>
@@ -61,20 +63,35 @@
           Tokens, spend, models, streaks and late nights from every coding agent you use. Built from the logs already on your machine.
         </p>
 
-        <div class="mt-9 w-reveal" style="--i: 6" id="get">
-          <div class="w-segment mb-3" role="group" aria-label="Package manager">
-            <button type="button" aria-pressed="true" data-pkg="npx ai-wrapped@latest">npx</button>
-            <button type="button" aria-pressed="false" data-pkg="bunx ai-wrapped@latest">bunx</button>
-            <button type="button" aria-pressed="false" data-pkg="pnpm dlx ai-wrapped@latest">pnpm</button>
+        <div class="mt-10 grid w-[min(54rem,calc(100vw-2.5rem))] gap-4 text-left md:grid-cols-2 w-reveal" style="--i: 6" id="get">
+          <div class="w-cta-card">
+            <p class="w-label">Run it</p>
+            <div class="w-segment mt-3" role="group" aria-label="Package manager">
+              <button type="button" aria-pressed="true" data-pkg="npx ai-wrapped@latest">npx</button>
+              <button type="button" aria-pressed="false" data-pkg="bunx ai-wrapped@latest">bunx</button>
+              <button type="button" aria-pressed="false" data-pkg="pnpm dlx ai-wrapped@latest">pnpm</button>
+            </div>
+            <button type="button" id="copy" class="w-copy mt-3" aria-label="Copy install command">
+              <span class="truncate"><span class="text-white/40">$ </span><span id="cmd">npx ai-wrapped@latest</span></span>
+              <span id="copy-label" class="w-copy-label">Copy</span>
+            </button>
+            <p class="mt-3 text-sm text-white/55">Opens the desktop app. macOS, Linux, Windows.</p>
           </div>
-          <button type="button" id="copy" class="flex w-[min(26rem,calc(100vw-2.5rem))] items-center justify-between gap-4 rounded-full border border-white/20 bg-[rgba(12,11,16,0.82)] py-3 pl-6 pr-3 font-mono text-[0.95rem] text-white transition hover:border-white/50" aria-label="Copy install command">
-            <span><span class="text-white/40">$ </span><span id="cmd">npx ai-wrapped@latest</span></span>
-            <span id="copy-label" class="rounded-full bg-white px-3 py-1 font-sans text-xs font-semibold text-[#0c0b10]">Copy</span>
-          </button>
-          <p class="mt-4 text-sm text-white/55">
-            Free and open source · macOS, Linux, Windows ·
-            <a class="underline decoration-white/30 underline-offset-4 hover:text-white" href="https://github.com/gulivan/ai-wrapped/releases/latest" target="_blank" rel="noopener">Download the app</a>
-          </p>
+          <div class="w-cta-card">
+            <p class="w-label">Or ask your agent</p>
+            <button type="button" id="copy-prompt" class="w-copy w-copy-prompt mt-3" aria-label="Copy prompt for your agent">
+              <span id="agent-prompt">Go to ai-wrapped.com and make my AI Wrapped.</span>
+              <span id="copy-prompt-label" class="w-copy-label">Copy</span>
+            </button>
+            <p class="mt-3 text-sm text-white/55">
+              Claude Code, Codex, Gemini CLI or any agent with a shell. It reads your logs locally and shares nothing unless you say so.
+              Agents: start at <a class="underline decoration-white/30 underline-offset-4 hover:text-white" href="/agents.md">ai-wrapped.com/agents.md</a>.
+            </p>
+          </div>
+        </div>
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-3 w-reveal" style="--i: 7">
+          <a class="w-pill w-pill-solid h-12 px-6" href="/demo">See a demo</a>
+          <a class="w-pill h-12 px-6" href="https://github.com/gulivan/ai-wrapped/releases/latest" target="_blank" rel="noopener">Download the app</a>
         </div>
 
         <a href="#stories" class="absolute bottom-6 left-1/2 -translate-x-1/2 text-xs uppercase tracking-[0.2em] text-white/50 hover:text-white" style="animation: w-float 2.4s ease-in-out infinite">Scroll</a>
@@ -166,7 +183,7 @@
               <span class="w-word"><span class="w-fill-pearl" style="--i: 3">Every</span></span>
               <span class="w-word"><span class="w-fill-pearl" style="--i: 4">story.</span></span>
             </h2>
-            <p class="w-muted mt-5 max-w-md text-lg w-reveal" style="--i: 5">Send a short link with a rich preview, save an image for socials, or export a PDF. Hide repo names with one click.</p>
+            <p class="w-muted mt-5 max-w-md text-lg w-reveal" style="--i: 5">Send a short link with a rich preview, save an image for socials, or export a PDF. Repo names stay hidden unless you choose to show them.</p>
           </div>
           <div class="w-panel w-reveal-scale" style="--i: 4; padding: 0">
             <img src="/og.jpg" alt="Example AI Wrapped share image" width="1200" height="630" loading="lazy" decoding="async" class="block w-full rounded-t-[28px]" />
@@ -186,6 +203,7 @@
         </h2>
         <div class="mt-10 flex flex-wrap justify-center gap-3 w-reveal" style="--i: 3">
           <a class="w-pill w-pill-solid h-12 px-6" href="#get">Install with one command</a>
+          <a class="w-pill h-12 px-6" href="/demo">See a demo</a>
           <a class="w-pill h-12 px-6" href="https://github.com/gulivan/ai-wrapped/releases/latest" target="_blank" rel="noopener">Download</a>
           <a class="w-pill h-12 px-6" href="https://github.com/gulivan/ai-wrapped" target="_blank" rel="noopener">Star on GitHub</a>
         </div>

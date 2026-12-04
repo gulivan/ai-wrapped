@@ -6,7 +6,8 @@ import {
   type ShareSummaryPayload,
 } from "@shared/shareData";
 import WrappedShell from "../../wrapped/WrappedShell";
-import { LogoMark, ShaderBackdrop } from "../../wrapped/primitives";
+import { LogoMark } from "../../wrapped/primitives";
+import { IdleBackdrop } from "../../wrapped/scenes";
 
 declare global {
   interface Window {
@@ -120,7 +121,7 @@ const SharePage = () => {
   if (view.kind !== "full") {
     return (
       <>
-        <ShaderBackdrop theme="prism" />
+        <IdleBackdrop />
         <main className="w-page flex min-h-screen flex-col items-center justify-center gap-6 px-6 text-center">
           <LogoMark className="h-14 w-14" />
           <h1 className="w-display w-display-md">

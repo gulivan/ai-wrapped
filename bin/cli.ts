@@ -183,12 +183,14 @@ const has = (name: string) => process.argv.slice(2).includes(`--${name}`);
 const SKILL_DIR = join(PKG_ROOT, "skills", "ai-wrapped");
 
 async function runHeadless(command: string): Promise<boolean> {
-  if (command === "stats" || command === "share") {
+  if (command === "stats" || command === "share" || command === "view") {
     const headless = await import("../src/bun/headless");
     const range = headless.parseRange(flag("range") || undefined);
     const repos = !has("no-repos");
     const payload = await headless.loadPayload(range, { scan: !has("no-scan") });
-    const shared = repos ? payload : { ...payload, topRepos: [] };
+    // Repository names are hidden (replaced by codes) unless --show-repos; --no-repos drops them.
+    const { hideRepoNames } = await import("../src/shared/shareData");
+    const shared = !repos ? { ...payload, topRepos: [] } : has("show-repos") ? payload : hideRepoNames(payload);
 
     if (command === "stats") {
       const out = flag("out");
@@ -199,6 +201,20 @@ async function runHeadless(command: string): Promise<boolean> {
 
     const notes = await headless.readNotes(flag("notes") || undefined, flag("author") || undefined);
     const withNotes = notes ? { ...shared, notes } : shared;
+    if (command === "view") {
+      // Private view: nothing is uploaded; the data stays in the link's #fragment.
+      const url = headless.privateLink(withNotes);
+      console.log(url);
+      if (!has("no-open")) {
+        const opener = process.platform === "darwin" ? "open" : process.platform === "win32" ? "explorer" : "xdg-open";
+        try {
+          Bun.spawn([opener, url], { stdout: "ignore", stderr: "ignore" });
+        } catch {
+          // No browser here; the link is printed above.
+        }
+      }
+      return true;
+    }
     if (has("dry-run")) {
       console.log(JSON.stringify({ notes: withNotes.notes ?? null, stories: headless.storiesFor(withNotes) }, null, 2));
       return true;
@@ -254,10 +270,12 @@ async function main() {
     console.log("    (none)                 Open the desktop app");
     console.log("    stats [--range R]      Print a JSON summary (R: 2026, last7, last30, last90, last365)");
     console.log("          [--out file]     Also write the full wrapped data to a file");
-    console.log("    share [--range R] [--notes file|-] [--author name] [--no-repos] [--dry-run]");
+    console.log("    view [--range R] [--notes file|-] [--no-open]");
+    console.log("                           Open your wrapped privately (nothing is uploaded)");
+    console.log("    share [--range R] [--notes file|-] [--author name] [--show-repos|--no-repos] [--dry-run]");
     console.log("                           Publish a share link, optionally with your agent's notes");
     console.log("    skill [install]        Print or install the agent skill (SKILL.md)");
-    console.log("  Common: --no-scan (use cached stats), --no-repos (hide repository names)\n");
+    console.log("  Common: --no-scan (use cached stats), --show-repos (show repository names; hidden by default), --no-repos (leave repositories out)\n");
     console.log("  Options:");
     console.log("    --version, -v   Show installed version");
     console.log("    --rebuild       Force rebuild the app");

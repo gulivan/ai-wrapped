@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { SESSION_SOURCES, type SessionSource } from "@shared/schema";
-import type { SharePayload } from "@shared/shareData";
+import type { NumberStyle, SceneBackground, SharePayload, StoryNoteSpec } from "@shared/shareData";
 import { codingStatus } from "@shared/buildPayload";
-import { AGENT_ICONS } from "./agentIcons";
-import { Bars, Donut, StackedArea, type AreaPoint, type AreaSeries } from "./charts";
+import { Bars, StackedArea, type AreaPoint, type AreaSeries } from "./charts";
 import { CountUp, SplitText, Story, stagger, useStorySeen } from "./primitives";
-import type { ThemeId } from "./palettes";
+import { THEMES, type ThemeId } from "./palettes";
+import { BRAND_COLORS, BrandLogo, brandForAgent, brandForModel } from "./brandIcons";
+import { FancyNumber } from "./numbers";
+import type { ScenePalette } from "./scenes";
 import { SOURCE_COLORS, SOURCE_LABELS } from "./lib/constants";
 import { formatDate, formatDuration, formatNumber, formatTokens, formatUsd } from "./lib/formatters";
 import { formatHourLabel, hasHourlyActivity } from "./lib/hourly";
@@ -17,7 +19,17 @@ export interface StoryDef {
   id: string;
   theme: ThemeId;
   label: string;
+  background: SceneBackground;
+  numbers: NumberStyle;
+  /** Title, subtitle and note an agent wrote for this story. */
+  spec: StoryNoteSpec;
 }
+
+/** Colours a story's background is drawn with. */
+export const scenePalette = (theme: ThemeId): ScenePalette => {
+  const t = THEMES[theme];
+  return { colors: [t.hex[0], t.hex[1], t.hex[2], t.hex[3]], accent: t.accent };
+};
 
 interface WrappedStoriesProps {
   data: SharePayload;
@@ -31,6 +43,8 @@ interface WrappedStoriesProps {
   /** Content for the final story (share actions or a call to action). */
   outro?: ReactNode;
   instant?: boolean;
+  /** Local app only: show/hide repository names. */
+  repos?: RepoControls;
 }
 
 const ONE_DAY_MS = 86_400_000;
@@ -83,22 +97,53 @@ const periodWord = (range: string): string => {
 const MODEL_COLORS = ["#ff6b5e", "#9d8bff", "#39c6c9", "#c6e84b", "#ffb347", "#ff7ac8", "#7fe3df", "#d9d4ff"];
 
 /** Which stories appear, in order. Exported so the app can draw progress bars. */
+type BaseDef = Omit<StoryDef, "spec">;
+
+const BASE_DEFS: Record<string, BaseDef> = {
+  intro: { id: "intro", theme: "prism", label: "Intro", background: "strands", numbers: "count" },
+  time: { id: "time", theme: "lagoon", label: "Time", background: "heatwave", numbers: "split-flap" },
+  models: { id: "models", theme: "violet", label: "Models", background: "light-tunnel", numbers: "count" },
+  agents: { id: "agents", theme: "coral", label: "Agents", background: "side-rays", numbers: "count" },
+  activity: { id: "activity", theme: "teal", label: "Activity", background: "sliced-waves", numbers: "echo" },
+  cost: { id: "cost", theme: "lime", label: "Spend", background: "lanes", numbers: "echo" },
+  repos: { id: "repos", theme: "ember", label: "Repos", background: "blueprint", numbers: "count" },
+  hours: { id: "hours", theme: "night", label: "Hours", background: "line-spiral", numbers: "count" },
+  outro: { id: "outro", theme: "spectrum", label: "Summary", background: "halo", numbers: "count" },
+};
+
 export const storyDefs = (data: SharePayload, only?: string[]): StoryDef[] => {
-  const defs: StoryDef[] = [
-    { id: "intro", theme: "prism", label: "Intro" },
-    { id: "time", theme: "lagoon", label: "Time" },
-    { id: "models", theme: "violet", label: "Models" },
-    { id: "agents", theme: "coral", label: "Agents" },
-    { id: "activity", theme: "teal", label: "Activity" },
-    { id: "cost", theme: "lime", label: "Spend" },
-  ];
-  if (data.topRepos.length > 0) defs.push({ id: "repos", theme: "ember", label: "Repos" });
-  if (hasHourlyActivity(data.hourlyBreakdown)) defs.push({ id: "hours", theme: "night", label: "Hours" });
-  defs.push({ id: "outro", theme: "spectrum", label: "Summary" });
+  const ids = ["intro", "time", "models", "agents", "activity", "cost"];
+  if (data.topRepos.length > 0) ids.push("repos");
+  if (hasHourlyActivity(data.hourlyBreakdown)) ids.push("hours");
+  ids.push("outro");
+  const defs = ids.map((id): StoryDef => {
+    const spec = data.notes?.stories[id as keyof NonNullable<SharePayload["notes"]>["stories"]] ?? {};
+    const base = BASE_DEFS[id];
+    return { ...base, background: spec.background ?? base.background, numbers: spec.numbers ?? base.numbers, spec };
+  });
   return only ? defs.filter((def) => only.includes(def.id)) : defs;
 };
 
 /* ======================================================================= */
+
+export interface RepoControls {
+  /** Names are visible (otherwise shown as codes). */
+  shown: boolean;
+  onToggle: () => void;
+}
+
+interface BodyProps {
+  data: SharePayload;
+  def: StoryDef;
+  outro?: ReactNode;
+  repos?: RepoControls;
+}
+
+/** Echo/trail colours for a story's numbers. */
+const numberColors = (def: StoryDef): [string, string] => {
+  const t = THEMES[def.theme];
+  return [t.accent, t.hex[2]];
+};
 
 const StatPanel = ({
   label,
@@ -107,6 +152,8 @@ const StatPanel = ({
   note,
   i,
   small,
+  def,
+  className,
 }: {
   label: string;
   value: number;
@@ -114,23 +161,73 @@ const StatPanel = ({
   note?: ReactNode;
   i: number;
   small?: boolean;
+  def?: StoryDef;
+  className?: string;
 }) => (
-  <article className="w-panel w-panel-hover w-reveal" style={stagger(i)}>
+  <article className={`w-panel w-panel-hover w-reveal ${className ?? ""}`} style={stagger(i)}>
     <p className="w-label">{label}</p>
-    <CountUp value={value} format={format} className={`w-stat-value ${small ? "w-stat-value-sm" : ""}`} />
+    <FancyNumber
+      value={value}
+      format={format}
+      look={def?.numbers}
+      colors={def ? numberColors(def) : undefined}
+      className={`w-stat-value ${small ? "w-stat-value-sm" : ""}`}
+    />
     {note ? <p className="w-stat-note">{note}</p> : null}
   </article>
 );
 
-const StoryHead = ({ kicker, title, aside }: { kicker: string; title: string; aside?: ReactNode }) => (
+/** The agent's subtitle, or the story's own line. */
+const Subtitle = ({ def, children, i = 3, className }: { def: StoryDef; children?: ReactNode; i?: number; className?: string }) => {
+  const text = def.spec.subtitle ?? children;
+  if (!text) return null;
+  return (
+    <p className={`w-muted mt-4 w-reveal ${className ?? ""}`} style={stagger(i)}>
+      {text}
+    </p>
+  );
+};
+
+/**
+ * Headline. When an agent wrote a title it replaces the story's headline, and
+ * the story's key number (if any) moves to its own line so it never gets lost.
+ */
+const Headline = ({
+  def,
+  children,
+  hero,
+  className = "w-display w-display-lg mt-3",
+}: {
+  def: StoryDef;
+  children: ReactNode;
+  hero?: ReactNode;
+  className?: string;
+}) =>
+  def.spec.title ? (
+    <>
+      <h2 className={className}>
+        <SplitText text={def.spec.title} fill="accent" />
+      </h2>
+      {hero ? (
+        <p className="w-display w-display-md mt-3 w-reveal" style={stagger(2)}>
+          <span className="w-fill">{hero}</span>
+        </p>
+      ) : null}
+    </>
+  ) : (
+    <>{children}</>
+  );
+
+const StoryHead = ({ kicker, title, aside, def }: { kicker: string; title: string; aside?: ReactNode; def: StoryDef }) => (
   <header className="w-story-head">
     <div>
       <p className="w-kicker w-reveal" style={stagger(0)}>
         {kicker}
       </p>
       <h2 className="w-display w-display-lg mt-3">
-        <SplitText text={title} fill="accent" />
+        <SplitText text={def.spec.title ?? title} fill="accent" />
       </h2>
+      {def.spec.subtitle ? <Subtitle def={def} i={2} /> : null}
     </div>
     {aside ? (
       <div className="w-reveal" style={stagger(3)}>
@@ -148,7 +245,7 @@ const Empty = ({ children }: { children: ReactNode }) => (
 
 /* ---------------- intro ---------------- */
 
-const IntroStory = ({ data }: { data: SharePayload }) => {
+const IntroStory = ({ data, def }: BodyProps) => {
   const copy = heroCopy(data.range);
   return (
     <>
@@ -156,20 +253,31 @@ const IntroStory = ({ data }: { data: SharePayload }) => {
         {copy.kicker}
       </p>
       <h1 className="w-display w-display-xl w-halo mt-4 text-white">
-        <SplitText text={copy.lines[0]} fill="pearl" />
-        <br />
-        <span className="w-italic">
-          <SplitText text={copy.lines[1]} delay={2} fill="accent" />
-        </span>
+        {def.spec.title ? (
+          <SplitText text={def.spec.title} fill="accent" />
+        ) : (
+          <>
+            <SplitText text={copy.lines[0]} fill="pearl" />
+            <br />
+            <span className="w-italic">
+              <SplitText text={copy.lines[1]} delay={2} fill="accent" />
+            </span>
+          </>
+        )}
       </h1>
-      <p className="w-muted mt-5 w-reveal text-base" style={stagger(3)}>
+      <Subtitle def={def} className="text-base">
         {formatDate(data.dateFrom)} – {formatDate(data.dateTo)}
-      </p>
+      </Subtitle>
+      {def.spec.subtitle ? (
+        <p className="w-label mt-3 w-reveal" style={stagger(3)}>
+          {formatDate(data.dateFrom)} – {formatDate(data.dateTo)}
+        </p>
+      ) : null}
       <div className="w-grid w-grid-4 mt-10">
-        <StatPanel i={4} label="Sessions" value={data.totalSessions} format={int} />
-        <StatPanel i={5} label="Tokens" value={data.totalTokens} format={formatTokens} />
-        <StatPanel i={6} label="Spend" value={data.totalCostUsd} format={usd} />
-        <StatPanel i={7} label="Tool calls" value={data.totalToolCalls} format={int} />
+        <StatPanel i={4} def={def} label="Sessions" value={data.totalSessions} format={int} />
+        <StatPanel i={5} def={def} label="Tokens" value={data.totalTokens} format={formatTokens} />
+        <StatPanel i={6} def={def} label="Spend" value={data.totalCostUsd} format={usd} />
+        <StatPanel i={7} def={def} label="Tool calls" value={data.totalToolCalls} format={int} />
       </div>
     </>
   );
@@ -200,28 +308,36 @@ const Ring = ({ percent }: { percent: number }) => {
   );
 };
 
-const TimeStory = ({ data }: { data: SharePayload }) => {
+const TimeStory = ({ data, def }: BodyProps) => {
   const hours = data.totalDurationMs / 3_600_000;
   const coverage = data.dateSpanDays > 0 ? Math.min(100, (data.activeDays / data.dateSpanDays) * 100) : 0;
+  const hero = (
+    <FancyNumber
+      value={hours}
+      format={(v) => `${formatNumber(Math.round(v))} hours`}
+      look={def.numbers}
+      colors={numberColors(def)}
+    />
+  );
   return (
     <>
       <p className="w-kicker w-reveal" style={stagger(0)}>
         Time with your agents
       </p>
-      <h2 className="w-display w-display-lg mt-3 max-w-[18ch]">
-        <SplitText fill="pearl" text="You spent" />{" "}
-        <span className="w-fill">
-          <CountUp value={hours} format={(v) => `${formatNumber(Math.round(v))} hours`} />
-        </span>{" "}
-        <SplitText fill="pearl" text="building with AI." delay={3} />
-      </h2>
-      <p className="w-muted mt-4 w-reveal" style={stagger(4)}>
+      <Headline def={def} hero={hero}>
+        <h2 className="w-display w-display-lg mt-3 max-w-[18ch]">
+          <SplitText fill="pearl" text="You spent" /> <span className="w-fill">{hero}</span>{" "}
+          <SplitText fill="pearl" text="building with AI." delay={3} />
+        </h2>
+      </Headline>
+      <Subtitle def={def} i={4}>
         That's {(data.totalDurationMs / ONE_DAY_MS).toFixed(1)} full days.
-      </p>
+      </Subtitle>
       <div className="w-grid w-grid-2 mt-8">
         <div className="w-grid sm:grid-cols-2">
           <StatPanel
             i={5}
+            def={def}
             label="Average session"
             value={data.averageSessionDurationMs}
             format={(v) => formatDuration(Math.round(v))}
@@ -229,6 +345,7 @@ const TimeStory = ({ data }: { data: SharePayload }) => {
           />
           <StatPanel
             i={6}
+            def={def}
             label="Longest session"
             value={data.longestSessionEstimateMs}
             format={(v) => formatDuration(Math.round(v))}
@@ -236,6 +353,7 @@ const TimeStory = ({ data }: { data: SharePayload }) => {
           />
           <div className="sm:col-span-2">
             <StatPanel
+              def={def}
               i={7}
               label="Current streak"
               value={data.currentStreakDays}
@@ -264,101 +382,77 @@ const TimeStory = ({ data }: { data: SharePayload }) => {
   );
 };
 
-/* ---------------- ranked list ---------------- */
-
-interface RankItem {
-  key: string;
-  name: string;
-  value: string;
-  share: number;
-  sub: ReactNode;
-  title?: string;
-}
-
-const RankList = ({ items, scroll }: { items: RankItem[]; scroll?: boolean }) => {
-  const max = Math.max(0.0001, ...items.map((item) => item.share));
-  const list = (
-    <ol className="w-rank">
-      {items.map((item, i) => (
-        <li key={item.key} className="w-rank-row w-reveal" style={stagger(Math.min(i, 10) + 2)} title={item.title}>
-          <span className="w-rank-index w-num">{i + 1}</span>
-          <span className="w-rank-name">{item.name}</span>
-          <span className="w-rank-value w-num">{item.value}</span>
-          <span className="w-rank-sub">
-            <span className="w-bar">
-              <span style={{ "--w-bar": item.share / max } as CSSProperties} />
-            </span>
-            <span className="w-num">{item.sub}</span>
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-  return scroll ? <div className="w-rank-scroll">{list}</div> : list;
-};
-
 /* ---------------- models ---------------- */
 
-const ModelsStory = ({ data }: { data: SharePayload }) => {
+const ModelsStory = ({ data, def }: BodyProps) => {
   const total = data.modelBreakdown.reduce((sum, row) => sum + row.tokens, 0);
   const rows = [...data.modelBreakdown].sort((a, b) => b.tokens - a.tokens);
-  const top = rows[0];
-  return (
-    <>
-      <StoryHead kicker="Ranked by tokens" title="Your top models" />
-      {rows.length === 0 ? (
+  const [top, ...rest] = rows;
+  const share = (tokens: number) => (total > 0 ? (tokens / total) * 100 : 0);
+  if (!top) {
+    return (
+      <>
+        <StoryHead def={def} kicker="Ranked by tokens" title="Your top models" />
         <Empty>No model activity in this range.</Empty>
-      ) : (
-        <div className="w-grid w-grid-2">
-          <RankList
-            scroll={rows.length > 6}
-            items={rows.map((row) => {
-              const share = total > 0 ? row.tokens / total : 0;
-              return {
-                key: row.model,
-                name: row.model,
-                value: formatTokens(row.tokens),
-                share,
-                sub: `${(share * 100).toFixed(1)}% · ${int(row.sessions)} sessions · ${usd(row.costUsd)}`,
-                title: `${row.model}: ${formatNumber(row.tokens)} tokens`,
-              };
-            })}
-          />
-          {top ? (
-            <article className="w-panel w-reveal-scale flex flex-col justify-between gap-8" style={stagger(4)}>
-              <div>
-                <p className="w-label">Your #1</p>
-                <p className="w-display w-display-md mt-3 break-words">
-                  <span className="w-fill">{top.model}</span>
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="w-label">Share</p>
-                  <CountUp
-                    value={total > 0 ? (top.tokens / total) * 100 : 0}
-                    format={(v) => `${v.toFixed(0)}%`}
-                    className="w-stat-value w-stat-value-sm"
-                  />
-                </div>
-                <div>
-                  <p className="w-label">Spend</p>
-                  <CountUp value={top.costUsd} format={usd} className="w-stat-value w-stat-value-sm" />
-                </div>
-                <div>
-                  <p className="w-label">Tokens</p>
-                  <CountUp value={top.tokens} format={formatTokens} className="w-stat-value w-stat-value-sm" />
-                </div>
-                <div>
-                  <p className="w-label">Models used</p>
-                  <CountUp value={rows.length} format={int} className="w-stat-value w-stat-value-sm" />
-                </div>
-              </div>
-            </article>
-          ) : null}
-        </div>
-      )}
-    </>
+      </>
+    );
+  }
+  const topBrand = brandForModel(top.model);
+  return (
+    <div className="w-models">
+      <p className="w-kicker w-reveal" style={stagger(0)}>
+        Ranked by tokens
+      </p>
+      <h2 className="w-display w-display-md mt-2">
+        <SplitText text={def.spec.title ?? "Your top models"} fill="pearl" />
+      </h2>
+      {def.spec.subtitle ? <Subtitle def={def} i={1} /> : null}
+      {/* #1 sits in the middle of the light tunnel. */}
+      <div className="w-models-top w-reveal-scale" style={stagger(2)}>
+        <span
+          className="w-models-logo"
+          style={{ "--w-glow": topBrand ? BRAND_COLORS[topBrand] : "var(--w-accent)" } as CSSProperties}
+        >
+          <BrandLogo brand={topBrand} name={top.model} size="100%" />
+        </span>
+        <p className="w-label mt-5">Your #1 model</p>
+        <p className="w-display w-display-md mt-2 break-words">
+          <span className="w-fill">{top.model}</span>
+        </p>
+        <p className="w-muted mt-2 w-num">
+          <FancyNumber value={share(top.tokens)} format={(v) => `${v.toFixed(0)}%`} look={def.numbers} colors={numberColors(def)} />{" "}
+          of your tokens · {formatTokens(top.tokens)} · {usd(top.costUsd)}
+        </p>
+      </div>
+      {rest.length > 0 ? (
+        <ol className="w-models-rest">
+          {rest.slice(0, 4).map((row, i) => {
+            const brand = brandForModel(row.model);
+            return (
+              <li key={row.model} className="w-panel w-panel-tight w-panel-hover w-reveal" style={stagger(4 + i)}>
+                <span className="w-models-rank w-num">{i + 2}</span>
+                <span className="w-models-mini" style={{ color: brand ? BRAND_COLORS[brand] : undefined }}>
+                  <BrandLogo brand={brand} name={row.model} size="100%" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold" title={row.model}>
+                    {row.model}
+                  </span>
+                  <span className="w-stat-note w-num">
+                    {share(row.tokens).toFixed(1)}% · {formatTokens(row.tokens)}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      ) : null}
+      {rows.length > 5 ? (
+        <p className="w-label mt-4 w-reveal" style={stagger(9)}>
+          {rows.length} models used in total
+        </p>
+      ) : null}
+    </div>
   );
 };
 
@@ -407,67 +501,82 @@ const agentRowsFrom = (data: SharePayload): AgentRow[] => {
   ];
 };
 
-const AgentsStory = ({ data }: { data: SharePayload }) => {
+const AgentLogo = ({ row, size }: { row: AgentRow; size: string }) => {
+  const brand = row.source === "other" ? null : brandForAgent(row.source);
+  return <BrandLogo brand={brand} name={row.label} size={size} />;
+};
+
+/** Podium order: 2nd, 1st, 3rd. */
+const PODIUM = [1, 0, 2];
+
+const AgentsStory = ({ data, def }: BodyProps) => {
   const rows = useMemo(() => agentRowsFrom(data), [data]);
-  const [active, setActive] = useState<string | null>(null);
   const total = rows.reduce((sum, row) => sum + row.tokens, 0);
-  const focus = rows.find((row) => row.key === active) ?? null;
   return (
-    <>
-      <StoryHead kicker="Token share by agent" title="Your agent lineup" />
+    <div className="w-agents">
+      <StoryHead def={def} kicker="Token share by agent" title="Your agent lineup" />
       {rows.length === 0 ? (
         <Empty>No agent activity in this range.</Empty>
       ) : (
-        <div className="w-grid w-grid-2-rev items-center">
-          <div className="w-reveal-scale flex justify-center" style={stagger(2)}>
-            <Donut
-              slices={rows.map((row) => ({ key: row.key, value: row.tokens, color: row.color }))}
-              activeKey={active}
-              onHover={setActive}
-              size={300}
-              center={
-                focus ? (
-                  <>
-                    <p className="w-label">{focus.label}</p>
-                    <p className="w-stat-value w-stat-value-sm">{(focus.share * 100).toFixed(1)}%</p>
-                    <p className="w-stat-note">{formatTokens(focus.tokens)} tokens</p>
-                  </>
-                ) : (
-                  <>
-                    <p className="w-label">Total</p>
-                    <CountUp value={total} format={formatTokens} className="w-stat-value w-stat-value-sm" />
-                    <p className="w-stat-note">{rows.length} agents</p>
-                  </>
-                )
-              }
-            />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {rows.slice(0, 6).map((row, i) => (
-              <article
-                key={row.key}
-                className="w-panel w-panel-tight w-panel-hover w-reveal"
-                style={{ ...stagger(i + 3), borderColor: active === row.key ? row.color : undefined }}
-                onMouseEnter={() => setActive(row.key)}
-                onMouseLeave={() => setActive(null)}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="flex min-w-0 items-center gap-2 text-sm font-semibold" style={{ color: row.color }}>
-                    <span className="text-base leading-none">{AGENT_ICONS[row.source] ?? "✦"}</span>
-                    <span className="truncate">{row.label}</span>
-                  </p>
-                  <span className="w-num text-xs text-[var(--w-text-3)]">#{i + 1}</span>
+        <>
+          <div className="w-podium">
+            {PODIUM.map((place) => {
+              const row = rows[place];
+              if (!row) return <div key={`empty-${place}`} className="w-podium-slot" aria-hidden="true" />;
+              return (
+                <div
+                  key={row.key}
+                  className="w-podium-slot w-reveal-scale"
+                  data-place={place + 1}
+                  style={{ ...stagger(place === 0 ? 4 : place + 2), "--w-agent": row.color } as CSSProperties}
+                >
+                  <span className="w-podium-logo">
+                    <AgentLogo row={row} size="100%" />
+                  </span>
+                  <p className="w-podium-name">{row.label}</p>
+                  <FancyNumber
+                    value={row.share * 100}
+                    format={(v) => `${v.toFixed(0)}%`}
+                    look={def.numbers}
+                    colors={numberColors(def)}
+                    className="w-podium-share"
+                  />
+                  <div className="w-podium-step">
+                    <span className="w-podium-place w-num">{place + 1}</span>
+                    <span className="w-podium-meta w-num">
+                      {formatTokens(row.tokens)} · {int(row.sessions)} sessions
+                    </span>
+                  </div>
                 </div>
-                <CountUp value={row.tokens} format={formatTokens} className="w-stat-value w-stat-value-sm" />
-                <p className="w-stat-note w-num">
-                  {(row.share * 100).toFixed(1)}% · {int(row.sessions)} sessions · {usd(row.costUsd)}
-                </p>
-              </article>
-            ))}
+              );
+            })}
           </div>
-        </div>
+          {rows.length > 3 ? (
+            <div className="w-agents-rest">
+              {rows.slice(3, 5).map((row, i) => (
+                <article
+                  key={row.key}
+                  className="w-panel w-panel-tight w-reveal flex items-center gap-3"
+                  style={{ ...stagger(7 + i), "--w-agent": row.color } as CSSProperties}
+                >
+                  <span className="w-num w-muted">{i + 4}</span>
+                  <span className="w-agents-mini">
+                    <AgentLogo row={row} size="100%" />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{row.label}</span>
+                  <span className="w-num w-muted text-sm">
+                    {(row.share * 100).toFixed(1)}% · {formatTokens(row.tokens)}
+                  </span>
+                </article>
+              ))}
+            </div>
+          ) : null}
+          <p className="w-label mt-5 w-reveal" style={stagger(9)}>
+            {formatTokens(total)} tokens across {rows.length} {rows.length === 1 ? "agent" : "agents"}
+          </p>
+        </>
       )}
-    </>
+    </div>
   );
 };
 
@@ -587,17 +696,21 @@ const Heatmap = ({ data }: { data: SharePayload }) => {
   );
 };
 
-const ActivityStory = ({ data }: { data: SharePayload }) => (
+const ActivityStory = ({ data, def }: BodyProps) => {
+  const hero = (
+    <FancyNumber value={data.activeDays} format={(v) => `${int(v)} days`} look={def.numbers} colors={numberColors(def)} />
+  );
+  return (
   <>
     <p className="w-kicker w-reveal" style={stagger(0)}>
       Daily activity
     </p>
-    <h2 className="w-display w-display-lg mt-3">
-      <SplitText fill="pearl" text="You showed up" />{" "}
-      <span className="w-fill">
-        <CountUp value={data.activeDays} format={(v) => `${int(v)} days`} />
-      </span>
-    </h2>
+    <Headline def={def} hero={hero}>
+      <h2 className="w-display w-display-lg mt-3">
+        <SplitText fill="pearl" text="You showed up" /> <span className="w-fill">{hero}</span>
+      </h2>
+    </Headline>
+    <Subtitle def={def} i={2} />
     <div className="w-panel mt-8 w-reveal" style={stagger(3)}>
       <Heatmap data={data} />
       <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs text-[var(--w-text-3)]">
@@ -634,16 +747,23 @@ const ActivityStory = ({ data }: { data: SharePayload }) => (
       </article>
       <article className="w-panel w-panel-tight w-reveal" style={stagger(7)}>
         <p className="w-label">Weekends</p>
-        <CountUp value={data.weekendSessionPercent} format={(v) => `${v.toFixed(0)}%`} className="w-display w-display-sm mt-2 block" />
+        <FancyNumber
+          value={data.weekendSessionPercent}
+          format={(v) => `${v.toFixed(0)}%`}
+          look={def.numbers}
+          colors={numberColors(def)}
+          className="w-display w-display-sm mt-2 block"
+        />
         <p className="w-stat-note">of your sessions</p>
       </article>
     </div>
   </>
-);
+  );
+};
 
 /* ---------------- cost ---------------- */
 
-const CostStory = ({ data }: { data: SharePayload }) => {
+const CostStory = ({ data, def }: BodyProps) => {
   const [groupBy, setGroupBy] = useState<CostGroupBy>("none");
   const [agent, setAgent] = useState<CostAgentFilter>("all");
   const usedAgents = useMemo(
@@ -699,17 +819,25 @@ const CostStory = ({ data }: { data: SharePayload }) => {
 
   return (
     <>
-      <p className="w-kicker w-reveal" style={stagger(0)}>
-        Your spend
-      </p>
-      <h2 className="w-display w-display-lg mt-3">
-        <SplitText fill="pearl" text="You invested" />{" "}
-        <span className="w-fill">
-          <CountUp value={total} format={usd} />
-        </span>
-      </h2>
-      <div className="w-grid w-grid-3 mt-8">
-        <StatPanel i={3} label="Daily average" value={dailyAverage} format={usd} small />
+      <div className="w-centered">
+        <p className="w-kicker w-reveal" style={stagger(0)}>
+          Your spend
+        </p>
+        <Headline
+          def={def}
+          hero={<FancyNumber value={total} format={usd} look={def.numbers} colors={numberColors(def)} />}
+        >
+          <h2 className="w-display w-display-lg mt-3">
+            <SplitText fill="pearl" text="You invested" />{" "}
+            <span className="w-fill">
+              <FancyNumber value={total} format={usd} look={def.numbers} colors={numberColors(def)} />
+            </span>
+          </h2>
+        </Headline>
+        <Subtitle def={def} i={2} />
+      </div>
+      <div className="w-grid w-grid-3 mt-8 w-centered">
+        <StatPanel i={3} def={def} label="Daily average" value={dailyAverage} format={usd} small />
         <article className="w-panel w-panel-hover w-reveal" style={stagger(4)}>
           <p className="w-label">Most expensive day</p>
           <p className="w-stat-value w-stat-value-sm">{peak ? shortDate(peak.date) : "—"}</p>
@@ -717,6 +845,7 @@ const CostStory = ({ data }: { data: SharePayload }) => {
         </article>
         <StatPanel
           i={5}
+          def={def}
           label="Per session"
           value={data.totalSessions > 0 ? data.totalCostUsd / data.totalSessions : 0}
           format={usd}
@@ -724,7 +853,7 @@ const CostStory = ({ data }: { data: SharePayload }) => {
         />
       </div>
       <div className="w-panel mt-4 w-reveal" style={stagger(6)}>
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 w-no-print">
+        <div className="mb-5 flex flex-wrap items-center justify-center gap-3 w-no-print">
           <div className="w-segment" role="group" aria-label="Group spend">
             {(
               [
@@ -769,7 +898,7 @@ const CostStory = ({ data }: { data: SharePayload }) => {
           <StackedArea data={points} series={series} formatValue={usd} formatDate={shortDate} />
         )}
         {series.length > 1 ? (
-          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--w-text-2)]">
+          <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-[var(--w-text-2)]">
             {series.map((s) => (
               <span key={s.key} className="inline-flex items-center gap-1.5">
                 <i className="inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />
@@ -785,65 +914,127 @@ const CostStory = ({ data }: { data: SharePayload }) => {
 
 /* ---------------- repos ---------------- */
 
-const ReposStory = ({ data }: { data: SharePayload }) => {
+const TechText = lazy(() => import("./rb/TechText"));
+const BotAvatar = lazy(() => import("./BotAvatar"));
+
+/** A repository name drawn as technical lettering (codes when names are hidden). */
+const RepoName = ({ name, accent, big }: { name: string; accent: string; big?: boolean }) => {
+  const seen = useStorySeen();
+  const fallback = <span className={big ? "w-repo-plain w-repo-plain-big" : "w-repo-plain"}>{name}</span>;
+  if (!seen) return fallback;
+  return (
+    <Suspense fallback={fallback}>
+      <TechText
+        text={name}
+        fontFamily="Archivo Wrapped, system-ui, sans-serif"
+        fontWeight={big ? 800 : 700}
+        color="#ffffff"
+        accentColor={accent}
+        align="left"
+        labels={big}
+        guides={big}
+        selection={false}
+        draggable={false}
+        intro={big ? "assemble" : "type"}
+        introDuration={1.4}
+        reach={big ? 220 : 120}
+      />
+    </Suspense>
+  );
+};
+
+const ReposStory = ({ data, def, repos }: BodyProps) => {
   const total = data.topRepos.reduce((sum, repo) => sum + repo.sessions, 0);
+  const [first, ...rest] = data.topRepos;
+  const accent = THEMES[def.theme].accent;
+  const hidden = data.reposMasked === true;
   return (
     <>
-      <StoryHead kicker="Where the work happened" title="Your top repos" />
-      <div className="w-grid w-grid-2">
-        <RankList
-          items={data.topRepos.slice(0, 5).map((repo) => ({
-            key: repo.repo,
-            name: repo.repo,
-            value: `${int(repo.sessions)}`,
-            share: total > 0 ? repo.sessions / total : 0,
-            sub: `sessions · ${formatTokens(repo.tokens)} tokens`,
-          }))}
-        />
-        <article className="w-panel w-reveal" style={stagger(4)}>
-          <p className="w-label mb-4">Receipt</p>
-          <table className="w-receipt">
-            <thead>
-              <tr>
-                <th>Repo</th>
-                <th className="w-r">Time</th>
-                <th className="w-r">Spend</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.topRepos.map((repo) => (
-                <tr key={repo.repo}>
-                  <td className="max-w-[14rem] truncate">{repo.repo}</td>
-                  <td className="w-r">{formatDuration(repo.durationMs)}</td>
-                  <td className="w-r">{usd(repo.costUsd)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <StoryHead
+        def={def}
+        kicker="Where the work happened"
+        title="Your top repos"
+        aside={
+          hidden || repos ? (
+            <div className="flex flex-wrap items-center gap-2 w-no-print">
+              {hidden ? <span className="w-chip">Names hidden</span> : null}
+              {repos ? (
+                <button type="button" className="w-pill" onClick={repos.onToggle}>
+                  {repos.shown ? "Hide names" : "Show names"}
+                </button>
+              ) : null}
+            </div>
+          ) : undefined
+        }
+      />
+      {first ? (
+        <article className="w-panel w-reveal-scale w-repo-top" style={stagger(2)}>
+          <p className="w-label">Your #1 repo</p>
+          <div className="w-repo-canvas w-repo-canvas-big">
+            <RepoName key={first.repo} name={first.repo} accent={accent} big />
+          </div>
+          <p className="w-stat-note w-num">
+            {int(first.sessions)} sessions · {formatTokens(first.tokens)} tokens · {formatDuration(first.durationMs)} ·{" "}
+            {usd(first.costUsd)}
+          </p>
         </article>
-      </div>
+      ) : null}
+      <ol className="w-repo-list">
+        {rest.slice(0, 4).map((repo, i) => (
+          <li key={repo.repo} className="w-panel w-panel-tight w-reveal" style={stagger(4 + i)}>
+            <span className="w-num w-muted">{i + 2}</span>
+            <div className="w-repo-canvas">
+              <RepoName key={repo.repo} name={repo.repo} accent={accent} />
+            </div>
+            <span className="w-num w-muted text-sm whitespace-nowrap">
+              {int(repo.sessions)} sessions · {total > 0 ? ((repo.sessions / total) * 100).toFixed(0) : 0}%
+            </span>
+          </li>
+        ))}
+      </ol>
     </>
   );
 };
 
 /* ---------------- hours ---------------- */
 
-const HoursStory = ({ data }: { data: SharePayload }) => {
+const HoursStory = ({ data, def }: BodyProps) => {
   const rows = data.hourlyBreakdown;
   const peak = rows.reduce((best, row) => (row.tokens > best.tokens ? row : best), rows[0]);
   const persona = codingStatus(peak?.hour ?? 12);
   const lateSessions = rows.filter((row) => row.hour < 6).reduce((sum, row) => sum + row.sessions, 0);
+  const seen = useStorySeen();
   return (
     <>
-      <p className="w-kicker w-reveal" style={stagger(0)}>
-        Your coding status
-      </p>
-      <h2 className="w-display w-display-xl w-halo mt-3">
-        <SplitText text={persona.label} fill="accent" />
-      </h2>
-      <p className="w-muted mt-4 text-lg w-reveal" style={stagger(3)}>
-        {persona.line}
-      </p>
+      <div className="w-hours-head">
+        <div className="w-hours-avatar w-reveal-scale" style={stagger(1)}>
+          {seen ? (
+            <Suspense fallback={null}>
+            <BotAvatar
+              className="h-full w-full"
+              stats={{
+                totalSessions: data.totalSessions,
+                totalTokens: data.totalTokens,
+                peakHour: peak?.hour ?? 12,
+                currentStreakDays: data.currentStreakDays,
+                hours: data.totalDurationMs / 3_600_000,
+              }}
+            />
+            </Suspense>
+          ) : null}
+        </div>
+        <div className="min-w-0">
+          <p className="w-kicker w-reveal" style={stagger(0)}>
+            Your coding status
+          </p>
+          <h2 className="w-display w-display-xl w-halo mt-3">
+            <SplitText text={def.spec.title ?? persona.label} fill="accent" />
+          </h2>
+          <p className="w-muted mt-4 text-lg w-reveal" style={stagger(3)}>
+            {def.spec.subtitle ?? persona.line}
+          </p>
+        </div>
+      </div>
       <div className="w-grid w-grid-2 mt-8">
         <div className="w-panel w-reveal" style={stagger(4)}>
           <Bars
@@ -880,7 +1071,13 @@ const HoursStory = ({ data }: { data: SharePayload }) => {
           </article>
           <article className="w-panel w-panel-tight w-reveal" style={stagger(6)}>
             <p className="w-label">After midnight</p>
-            <CountUp value={lateSessions} format={(v) => `${int(v)} sessions`} className="w-stat-value w-stat-value-sm" />
+            <FancyNumber
+              value={lateSessions}
+              format={(v) => `${int(v)} sessions`}
+              look={def.numbers}
+              colors={numberColors(def)}
+              className="w-stat-value w-stat-value-sm"
+            />
             <p className="w-stat-note">Between midnight and 6am</p>
           </article>
         </div>
@@ -926,7 +1123,10 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
           <ol className="mt-3 space-y-2">
             {agents.map((row, i) => (
               <li key={row.key} className="flex items-center gap-3">
-                <span className="w-num w-accent w-6 text-sm">{i + 1}</span>
+                <span className="w-num w-accent w-4 text-sm">{i + 1}</span>
+                <span className="w-summary-logo" style={{ color: row.color }}>
+                  <AgentLogo row={row} size="100%" />
+                </span>
                 <span className="flex-1 truncate text-base font-semibold" style={{ fontStretch: "115%" }}>
                   {row.label}
                 </span>
@@ -937,8 +1137,13 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
         </div>
         <div>
           <p className="w-label">Top model</p>
-          <p className="mt-3 truncate text-base font-semibold" style={{ fontStretch: "115%" }}>
-            {topModel?.model ?? "—"}
+          <p className="mt-3 flex items-center gap-2 text-base font-semibold" style={{ fontStretch: "115%" }}>
+            {topModel ? (
+              <span className="w-summary-logo">
+                <BrandLogo brand={brandForModel(topModel.model)} name={topModel.model} size="100%" />
+              </span>
+            ) : null}
+            <span className="truncate">{topModel?.model ?? "—"}</span>
           </p>
           <p className="w-label mt-5">Current streak</p>
           <p className="mt-2 text-base font-semibold w-num">
@@ -951,15 +1156,16 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
   );
 };
 
-const OutroStory = ({ data, outro }: { data: SharePayload; outro?: ReactNode }) => (
+const OutroStory = ({ data, def, outro }: BodyProps) => (
   <>
     <p className="w-kicker w-reveal" style={stagger(0)}>
       That's a wrap
     </p>
-    <h2 className="w-display w-display-lg mt-3 mb-8">
-      <SplitText fill="pearl" text={`Here's your ${periodWord(data.range)} at a glance.`} />
+    <h2 className="w-display w-display-lg mt-3 mb-2">
+      <SplitText fill="pearl" text={def.spec.title ?? `Here's your ${periodWord(data.range)} at a glance.`} />
     </h2>
-    <div className="w-grid w-grid-2 items-center">
+    <Subtitle def={def} i={2} className="mb-6" />
+    <div className="w-grid w-grid-2 mt-6 items-center">
       <SummaryCard data={data} />
       <div className="w-reveal" style={stagger(5)}>
         {outro}
@@ -970,7 +1176,7 @@ const OutroStory = ({ data, outro }: { data: SharePayload; outro?: ReactNode }) 
 
 /* ======================================================================= */
 
-const STORY_BODIES: Record<string, (props: { data: SharePayload; outro?: ReactNode }) => ReactNode> = {
+const STORY_BODIES: Record<string, (props: BodyProps) => ReactNode> = {
   intro: IntroStory,
   time: TimeStory,
   models: ModelsStory,
@@ -994,7 +1200,7 @@ const StoryNote = ({ author, text }: { author: string; text: string }) => (
   </aside>
 );
 
-const WrappedStories = ({ data, only, onActive, outro, instant, seen, layerRef }: WrappedStoriesProps) => {
+const WrappedStories = ({ data, only, onActive, outro, instant, seen, layerRef, repos }: WrappedStoriesProps) => {
   const defs = useMemo(() => storyDefs(data, only), [data, only]);
   const handleActive = useCallback((index: number) => onActive?.(index), [onActive]);
   return (
@@ -1012,13 +1218,8 @@ const WrappedStories = ({ data, only, onActive, outro, instant, seen, layerRef }
             seen={seen ? seen.has(index) : undefined}
             layerRef={layerRef?.(index)}
           >
-            <Body data={data} outro={outro} />
-            {data.notes?.stories[def.id as keyof NonNullable<SharePayload["notes"]>["stories"]] ? (
-              <StoryNote
-                author={data.notes.author}
-                text={data.notes.stories[def.id as keyof NonNullable<SharePayload["notes"]>["stories"]] as string}
-              />
-            ) : null}
+            <Body data={data} def={def} outro={outro} repos={repos} />
+            {def.spec.note && data.notes ? <StoryNote author={data.notes.author} text={def.spec.note} /> : null}
           </Story>
         );
       })}

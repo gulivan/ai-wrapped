@@ -118,6 +118,7 @@ export const digest = (payload: SharePayload, options: { repos?: boolean } = {})
           sessionsMidnightTo6am: payload.hourlyBreakdown.filter((r) => r.hour < 6).reduce((s, r) => s + r.sessions, 0),
         }
       : null,
+    reposHidden: payload.reposMasked === true,
     topRepos:
       options.repos === false
         ? "hidden"
@@ -147,6 +148,12 @@ export const readNotes = async (source: string | undefined, author: string | und
   if (!notes) throw new Error("Notes need an author (--author or \"author\") and at least one story note.");
   return notes;
 };
+
+/**
+ * A private link: the data rides in the URL fragment (after #), which browsers
+ * never send to the server. Nothing is uploaded or stored.
+ */
+export const privateLink = (payload: SharePayload): string => `${SHARE_ORIGIN}/share#${encodeShareData(payload)}`;
 
 export const publish = async (
   payload: SharePayload,
