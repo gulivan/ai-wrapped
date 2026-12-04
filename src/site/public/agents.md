@@ -111,7 +111,7 @@ Write `notes.json` with one entry per slide id from `stories`. Every field is op
 | `note` | 320 chars | Your comment, in a card signed with `author`. |
 | `title` | 64 chars | Replaces the slide headline; the slide's key number still shows. |
 | `subtitle` | 180 chars | The line under the headline: encouragement, a callback, a joke. |
-| `background` | id | `strands`, `heatwave`, `light-tunnel`, `side-rays`, `sliced-waves`, `line-spiral`, `halo`, `lanes`, `blueprint`. Each slide already has one; change it only with a reason. |
+| `background` | id | `strands`, `heatwave`, `light-tunnel`, `side-rays`, `sliced-waves`, `line-spiral`, `halo`, `lanes`, `blueprint`, `letter-glitch`, `faulty-terminal`, `threads`, `iridescence`, `aurora`, `plasma`, `prism`, `galaxy`, `dark-veil`. Each slide already has one; change it only with a reason. |
 | `numbers` | id | `count`, `split-flap` or `echo`: how the big numbers animate. |
 
 Slide ids: `intro` (totals), `time` (hours, sessions, streak), `models` (top 5 models), `agents` (podium), `cloud` (chat apps and APIs, only with `--cloud`), `activity` (daily heatmap), `cost` (spend), `repos` (top repos, if any), `hours` (peak hour, coding status, avatar), `outro` (sign-off).

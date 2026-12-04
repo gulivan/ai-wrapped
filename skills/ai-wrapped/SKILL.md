@@ -103,7 +103,7 @@ Per slide, any of:
 | `note` | 320 chars | Your comment, in a card signed with `author`. One or two sentences. |
 | `title` | 64 chars | Replaces the slide headline. The slide's own key number still shows. |
 | `subtitle` | 180 chars | The line under the headline: encouragement, a callback, a joke. |
-| `background` | id | One of `strands`, `heatwave`, `light-tunnel`, `side-rays`, `sliced-waves`, `line-spiral`, `halo`, `lanes`, `blueprint`. |
+| `background` | id | One of `strands`, `heatwave`, `light-tunnel`, `side-rays`, `sliced-waves`, `line-spiral`, `halo`, `lanes`, `blueprint`, `letter-glitch`, `faulty-terminal`, `threads`, `iridescence`, `aurora`, `plasma`, `prism`, `galaxy`, `dark-veil`. |
 | `numbers` | id | How the big numbers animate: `count` (counts up), `split-flap` (departure board), `echo` (lands with a trail). |
 
 Each slide already has a fitting background and number style, so only set `background` or `numbers` when you have a reason (a mood, a joke that needs a look). A plain string instead of an object is just a `note`.

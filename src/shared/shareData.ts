@@ -49,6 +49,15 @@ export const SCENE_BACKGROUNDS = [
   "halo",
   "lanes",
   "blueprint",
+  "letter-glitch",
+  "faulty-terminal",
+  "threads",
+  "iridescence",
+  "aurora",
+  "plasma",
+  "prism",
+  "galaxy",
+  "dark-veil",
 ] as const;
 export type SceneBackground = (typeof SCENE_BACKGROUNDS)[number];
 

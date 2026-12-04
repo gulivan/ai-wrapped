@@ -82,7 +82,7 @@ type BaseDef = Omit<StoryDef, "spec">;
 const BASE_DEFS: Record<string, BaseDef> = {
   intro: { id: "intro", theme: "prism", label: "Intro", background: "strands", numbers: "count" },
   time: { id: "time", theme: "lagoon", label: "Time", background: "heatwave", numbers: "split-flap" },
-  prompts: { id: "prompts", theme: "ember", label: "Prompts", background: "sliced-waves", numbers: "echo" },
+  prompts: { id: "prompts", theme: "ember", label: "Prompts", background: "letter-glitch", numbers: "echo" },
   models: { id: "models", theme: "violet", label: "Models", background: "light-tunnel", numbers: "count" },
   agents: { id: "agents", theme: "coral", label: "Agents", background: "side-rays", numbers: "count" },
   cloud: { id: "cloud", theme: "ice", label: "Beyond", background: "strands", numbers: "count" },

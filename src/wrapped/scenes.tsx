@@ -17,6 +17,15 @@ const SideRays = lazy(() => import("./rb/SideRays"));
 const SlicedWaves = lazy(() => import("./rb/SlicedWaves"));
 const LineSpiral = lazy(() => import("./rb/LineSpiral"));
 const CrystalizedBall = lazy(() => import("./rb/CrystalizedBall"));
+const LetterGlitch = lazy(() => import("./rb/LetterGlitch"));
+const FaultyTerminal = lazy(() => import("./rb/FaultyTerminal"));
+const Threads = lazy(() => import("./rb/Threads"));
+const Iridescence = lazy(() => import("./rb/Iridescence"));
+const Aurora = lazy(() => import("./rb/Aurora"));
+const Plasma = lazy(() => import("./rb/Plasma"));
+const Prism = lazy(() => import("./rb/Prism"));
+const Galaxy = lazy(() => import("./rb/Galaxy"));
+const DarkVeil = lazy(() => import("./rb/DarkVeil"));
 
 const BASE = "#0d0b10";
 
@@ -74,6 +83,25 @@ const render = (id: SceneBackground, p: ScenePalette, center?: SceneCenter): Rea
       return <ShaderScene id="lanes" palette={p} />;
     case "blueprint":
       return <Blueprint palette={p} />;
+    // Clicks and taps move between stories, so click effects stay off.
+    case "letter-glitch":
+      return <LetterGlitch glitchColors={[c0, c1, c2, p.accent]} baseColor={c3} backgroundColor={BASE} clickEffect="none" centerFade={0.35} />;
+    case "faulty-terminal":
+      return <FaultyTerminal tint={p.accent} glyphs="characters" scale={1.4} brightness={0.7} clickEffect="none" />;
+    case "threads":
+      return <Threads color={c3} accentColor={c1} amplitude={1.2} />;
+    case "iridescence":
+      return <Iridescence color={c2} brightness={0.9} clickSwirl={false} />;
+    case "aurora":
+      return <Aurora colorStops={[c0, c1, c2]} amplitude={1.1} />;
+    case "plasma":
+      return <Plasma color={c0} brightness={0.9} />;
+    case "prism":
+      return <Prism colors={[c0, c1, c2, c3]} animationType="rotate" glow={1} />;
+    case "galaxy":
+      return <Galaxy starColors={[c3, c1, p.accent]} backgroundColor={BASE} clickWarp={false} />;
+    case "dark-veil":
+      return <DarkVeil color={c0} />;
   }
 };
 
