@@ -110,7 +110,7 @@ async function main() {
     console.log("  Commands:");
     console.log("    (none)                 Open your wrapped in the browser (runs locally)");
     console.log("           [--no-open]     Only print the link");
-    console.log("           [--show-repos|--hide-repos]  Skip the question about repository names");
+    console.log("           [--hide-repos]  Show repository names as codes (sharing asks either way)");
     console.log("    stats [--range R]      Print a JSON summary (R: 2026, last7, last30, last90, last365)");
     console.log("          [--out file]     Also write the full wrapped data to a file");
     console.log("    view [--range R] [--notes file|-] [--no-open]");
@@ -149,7 +149,8 @@ async function main() {
     appDir: APP_DIR,
     open: !has("no-open"),
     scan: !has("no-scan"),
-    repoNames: has("show-repos") ? "show" : has("hide-repos") ? "hide" : "ask",
+    // Locally names are shown; sharing asks whether to hide them.
+    repoNames: has("hide-repos") ? "hide" : "show",
   });
 }
 

@@ -165,6 +165,11 @@ const en = {
   "share.outroTitle": "See your own year in AI.",
   "share.outroText": "Free and open source. Runs on your computer from your local agent logs; nothing leaves it unless you share.",
   "share.getApp": "Get AI Wrapped",
+  "share.ask.title": "Hide repository names?",
+  "share.ask.text": "In what you share, they'll show as codes like 7f3a-c21e.",
+  "share.ask.hide": "Hide names",
+  "share.ask.show": "Show names",
+  "share.ask.cancel": "Cancel",
 
   // ---- local app ----
   "app.range": "Range",

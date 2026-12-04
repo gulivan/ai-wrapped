@@ -44,7 +44,7 @@ const hasFinePointer = () =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches;
 
 /** Taps on these never turn the page. */
-const INTERACTIVE = "a, button, select, input, textarea, label, summary, [role='button'], [data-no-tap], .w-heat, .w-bars, svg";
+const INTERACTIVE = "a, button, select, input, textarea, label, summary, [role='button'], [data-no-tap], .w-heat, .w-bars";
 
 /**
  * Per-story backgrounds + top bar with story progress + the stories.
@@ -90,10 +90,14 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
     return () => root.classList.remove("w-deck-lock");
   }, [deck]);
 
+  const defsRef = useRef(defs);
+  const activeIdRef = useRef(defs[0]?.id ?? "intro");
   const onActive = useCallback((index: number) => {
     activeRef.current = index;
+    activeIdRef.current = defsRef.current[index]?.id ?? activeIdRef.current;
     setActive(index);
   }, []);
+
 
   const layerRef = useCallback(
     (index: number) => (node: HTMLElement | null) => {
@@ -303,20 +307,28 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
       event.preventDefault();
     };
 
-    // Touch: swipe up/left = next, down/right = back; tap the left third = back,
-    // elsewhere = next; press and hold = pause.
+    // Touch and mouse: tap/click the right half = next, the left half = back;
+    // press and hold = pause (while held). Touch also swipes: up/left = next.
+    const isInteractive = (target: EventTarget | null) => {
+      const el = target instanceof Element ? target : null;
+      return Boolean(el?.closest(INTERACTIVE) || el?.closest(".w-topbar, .w-gate, .w-menu, .w-toast, .w-dialog"));
+    };
+    const bySide = (x: number) => (x < window.innerWidth / 2 ? -1 : 1);
+    // Phones follow a tap with emulated mouse events; ignore those.
+    let lastTouch = 0;
     let touch: { x: number; y: number; t: number; interactive: boolean; timer: number } | null = null;
     const onTouchStart = (event: TouchEvent) => {
+      lastTouch = performance.now();
       if (event.touches.length !== 1) return;
       const t = event.touches[0];
-      const target = event.target instanceof Element ? event.target : null;
-      const interactive = Boolean(target?.closest(INTERACTIVE) || target?.closest(".w-topbar"));
+      const interactive = isInteractive(event.target);
       const timer = window.setTimeout(() => {
         holding.current = true;
       }, HOLD_MS);
       touch = { x: t.clientX, y: t.clientY, t: performance.now(), interactive, timer };
     };
     const onTouchEnd = (event: TouchEvent) => {
+      lastTouch = performance.now();
       const start = touch;
       touch = null;
       if (!start) return;
@@ -336,7 +348,29 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
         return;
       }
       if (wasHolding || start.interactive || Math.hypot(dx, dy) > 12) return;
-      go(currentIndex() + (t.clientX < window.innerWidth * 0.3 ? -1 : 1));
+      go(currentIndex() + bySide(t.clientX));
+    };
+
+    let mouse: { x: number; y: number; interactive: boolean; timer: number } | null = null;
+    const onMouseDown = (event: MouseEvent) => {
+      if (event.button !== 0 || performance.now() - lastTouch < 1000) return;
+      const interactive = isInteractive(event.target);
+      const timer = window.setTimeout(() => {
+        holding.current = true;
+      }, HOLD_MS);
+      mouse = { x: event.clientX, y: event.clientY, interactive, timer };
+    };
+    const onMouseUp = (event: MouseEvent) => {
+      const start = mouse;
+      mouse = null;
+      if (!start) return;
+      window.clearTimeout(start.timer);
+      const wasHolding = holding.current;
+      holding.current = false;
+      if (wasHolding || start.interactive || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) return;
+      // Don't turn the page when the click ends a text selection.
+      if (window.getSelection()?.toString()) return;
+      go(currentIndex() + bySide(event.clientX));
     };
     const onTouchCancel = () => {
       if (touch) window.clearTimeout(touch.timer);
@@ -354,6 +388,8 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
     window.addEventListener("touchstart", onTouchStart, { passive: true });
     window.addEventListener("touchend", onTouchEnd, { passive: true });
     window.addEventListener("touchcancel", onTouchCancel, { passive: true });
+    window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("mouseup", onMouseUp);
     window.addEventListener("resize", onResize);
     return () => {
       window.removeEventListener("wheel", onWheel);
@@ -361,10 +397,30 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchCancel);
+      window.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("mouseup", onMouseUp);
       window.removeEventListener("resize", onResize);
       if (tween.current) cancelAnimationFrame(tween.current.frame);
     };
   }, [deck, defs.length, go, currentIndex, render]);
+
+  // New data (e.g. another period): stay on the same story, no restart.
+  useLayoutEffect(() => {
+    if (defsRef.current === defs) return;
+    defsRef.current = defs;
+    const found = defs.findIndex((def) => def.id === activeIdRef.current);
+    const index = found >= 0 ? found : Math.min(activeRef.current, defs.length - 1);
+    if (tween.current) {
+      cancelAnimationFrame(tween.current.frame);
+      tween.current = null;
+    }
+    progressRef.current = index;
+    activeRef.current = index;
+    activeIdRef.current = defs[index]?.id ?? activeIdRef.current;
+    setActive(index);
+    if (!gateRef.current) setSeen(new Set([index]));
+    render();
+  }, [defs, render]);
 
   /* ---- deck: stories move on by themselves; the active bar fills ---- */
   useEffect(() => {

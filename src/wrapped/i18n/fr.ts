@@ -170,6 +170,11 @@ const fr: Messages = {
   "share.outroTitle": "Découvre ton année avec l’IA.",
   "share.outroText": "Gratuit et open source. Tout se passe sur ton ordinateur, à partir des journaux locaux de tes agents ; rien ne part sans ton accord.",
   "share.getApp": "Obtenir AI Wrapped",
+  "share.ask.title": "Masquer les noms des dépôts ?",
+  "share.ask.text": "Dans ce que tu partages, ils apparaîtront comme des codes, par ex. 7f3a-c21e.",
+  "share.ask.hide": "Masquer les noms",
+  "share.ask.show": "Afficher les noms",
+  "share.ask.cancel": "Annuler",
 
   // ---- application locale ----
   "app.range": "Période",

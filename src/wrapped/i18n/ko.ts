@@ -156,6 +156,11 @@ const ko: Messages = {
   "share.outroTitle": "나만의 AI 한 해를 확인해 보세요.",
   "share.outroText": "무료 오픈 소스예요. 내 컴퓨터의 에이전트 기록으로 실행되며, 직접 공유하지 않는 한 데이터는 밖으로 나가지 않아요.",
   "share.getApp": "AI Wrapped 받기",
+  "share.ask.title": "저장소 이름을 숨길까요?",
+  "share.ask.text": "공유할 때는 7f3a-c21e 같은 코드로 보여요.",
+  "share.ask.hide": "이름 숨기기",
+  "share.ask.show": "이름 보이기",
+  "share.ask.cancel": "취소",
 
   // ---- local app ----
   "app.range": "기간",

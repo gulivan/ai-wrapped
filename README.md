@@ -65,7 +65,7 @@ bunx ai-wrapped@latest
 
 Works with Node.js or Bun. The app runs on [Bun](https://bun.sh); if it isn't installed, `npx` fetches it for the run.
 
-It asks whether to hide repository names (hidden as codes by default). Flags: `--show-repos` / `--hide-repos` (skip that question), `--no-open` (only print the link), `--no-scan`, `--version`, `--uninstall`
+Repository names show locally; when you share a link or image, it asks whether to hide them (as codes like `7f3a-c21e`). Flags: `--hide-repos` (codes locally too), `--no-open` (only print the link), `--no-scan`, `--version`, `--uninstall`
 
 ## For agents: the AI Wrapped skill
 

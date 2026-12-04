@@ -162,7 +162,7 @@ export const StackedArea = ({ data, series, height = 260, formatValue, formatDat
       onMouseMove={n > 0 ? onMove : undefined}
       onMouseLeave={() => setHover(null)}
     >
-      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" width="100%" height="100%">
+      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" width="100%" height="100%" data-no-tap>
         <defs>
           <clipPath id={clipId}>
             <rect
@@ -283,7 +283,7 @@ export const Bars = ({ data, height = 240, labelEvery = 3 }: BarsProps) => {
   const max = Math.max(1, ...data.map((d) => d.value));
 
   return (
-    <div className="relative" style={{ height }}>
+    <div className="relative" style={{ height }} data-no-tap>
       <div className="flex h-[calc(100%-1.5rem)] items-end gap-[3px]">
         {data.map((d, i) => (
           <div

@@ -163,6 +163,11 @@ const tr: Messages = {
   "share.outroTitle": "Yapay zekâ yılını gör.",
   "share.outroText": "Ücretsiz ve açık kaynaklı. Yerel ajan günlüklerinden bilgisayarında çalışır; paylaşmadığın sürece hiçbir şey dışarı çıkmaz.",
   "share.getApp": "AI Wrapped'ı edin",
+  "share.ask.title": "Depo adları gizlensin mi?",
+  "share.ask.text": "Paylaştığın içerikte 7f3a-c21e gibi kodlar olarak görünür.",
+  "share.ask.hide": "Adları gizle",
+  "share.ask.show": "Adları göster",
+  "share.ask.cancel": "İptal",
 
   // ---- local app ----
   "app.range": "Tarih aralığı",
