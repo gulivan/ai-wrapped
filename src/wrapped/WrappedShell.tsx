@@ -223,6 +223,8 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
 
   const go = useCallback(
     (index: number) => {
+      // The start screen holds the deck on the first story until it's dismissed.
+      if (gateRef.current) return;
       const target = Math.max(0, Math.min(defs.length - 1, index));
       const from = progressRef.current;
       if (tween.current) cancelAnimationFrame(tween.current.frame);
@@ -295,6 +297,8 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
     };
 
     const onKey = (event: KeyboardEvent) => {
+      // Keys belong to the start screen's buttons while it's open.
+      if (gateRef.current) return;
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || event.metaKey || event.ctrlKey || event.altKey) return;
       const next = ["ArrowDown", "PageDown", "ArrowRight", " "].includes(event.key);

@@ -221,6 +221,41 @@ const buildClaudeEvents = (record: Record<string, unknown>, sessionId: string, i
   return events;
 };
 
+/**
+ * Claude Code writes one line per content block (thinking, text, tool call),
+ * and every line repeats the message's usage; output tokens grow as the
+ * message streams. Keep one usage per message (largest value of each field,
+ * on the first line) so a message counts once.
+ */
+const dedupeMessageUsage = (events: SessionEvent[], records: Record<string, unknown>[]) => {
+  const requestIds = new Map<string, string>();
+  for (const record of records) {
+    const id = getString(asRecord(record.message)?.id);
+    const requestId = getString(record.requestId);
+    if (id && requestId) requestIds.set(id, requestId);
+  }
+  const kept = new Map<string, SessionEvent>();
+  for (const event of events) {
+    if (!event.tokens || !event.messageId || event.kind === "tool_call" || event.kind === "tool_result") continue;
+    const key = `${event.messageId}:${requestIds.get(event.messageId) ?? ""}`;
+    const first = kept.get(key);
+    if (!first || !first.tokens) {
+      kept.set(key, event);
+      continue;
+    }
+    first.tokens = {
+      inputTokens: Math.max(first.tokens.inputTokens, event.tokens.inputTokens),
+      outputTokens: Math.max(first.tokens.outputTokens, event.tokens.outputTokens),
+      cacheReadTokens: Math.max(first.tokens.cacheReadTokens, event.tokens.cacheReadTokens),
+      cacheWriteTokens: Math.max(first.tokens.cacheWriteTokens, event.tokens.cacheWriteTokens),
+      reasoningTokens: Math.max(first.tokens.reasoningTokens, event.tokens.reasoningTokens),
+    };
+    if (typeof event.costUsd === "number") first.costUsd = Math.max(first.costUsd ?? 0, event.costUsd);
+    event.tokens = null;
+    event.costUsd = null;
+  }
+};
+
 export const claudeParser: SessionParser = {
   source: "claude",
   async parse(candidate: FileCandidate): Promise<RawParsedSession | null> {
@@ -271,6 +306,7 @@ export const claudeParser: SessionParser = {
       }
 
       if (events.length === 0) return null;
+      dedupeMessageUsage(events, records);
 
       return {
         sessionId,

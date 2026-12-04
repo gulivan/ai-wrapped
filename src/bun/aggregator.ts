@@ -277,12 +277,3 @@ export const aggregateSessionsByDate = (
   return sortDailyStore(daily);
 };
 
-export const mergeDailyAggregates = (existing: DailyStore, incoming: DailyStore): DailyStore => {
-  const merged: DailyStore = structuredClone(existing);
-
-  for (const [date, entry] of Object.entries(incoming)) {
-    merged[date] = structuredClone(entry);
-  }
-
-  return sortDailyStore(merged);
-};

@@ -1,4 +1,5 @@
-import { useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { t } from "./i18n";
 import { useStorySeen } from "./primitives";
 
@@ -18,6 +19,41 @@ interface DonutProps {
   activeKey?: string | null;
   onHover?: (key: string | null) => void;
 }
+
+/**
+ * Tooltip drawn on top of the page (a portal), so panels that clip their
+ * content can't cut it off. Sits above the point (x, y), given in pixels
+ * relative to `host`; flips below when there's no room and stays on screen.
+ */
+export const FloatTip = ({ host, x, y, children }: { host: HTMLElement | null; x: number; y: number; children: ReactNode }) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node || !host) return;
+    const box = host.getBoundingClientRect();
+    const w = node.offsetWidth;
+    const h = node.offsetHeight;
+    const margin = 8;
+    const ax = box.left + x;
+    const ay = box.top + y;
+    const left = Math.max(margin, Math.min(window.innerWidth - margin - w, ax - w / 2));
+    const above = ay - h - 10;
+    const top = above >= margin ? above : Math.min(window.innerHeight - margin - h, ay + 24);
+    setPos((current) => (current && current.left === left && current.top === top ? current : { left, top }));
+  });
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div
+      ref={ref}
+      className="w-tip w-tip-float"
+      style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, visibility: pos ? "visible" : "hidden" }}
+    >
+      {children}
+    </div>,
+    document.body,
+  );
+};
 
 export const Donut = ({ slices, size = 260, thickness = 34, center, activeKey, onHover }: DonutProps) => {
   const seen = useStorySeen();
@@ -234,10 +270,7 @@ export const StackedArea = ({ data, series, height = 260, formatValue, formatDat
         {formatValue(max)}
       </div>
       {hoverPoint && hover !== null ? (
-        <div
-          className="w-tip"
-          style={{ left: `${Math.min(88, Math.max(12, hoverLeft))}%`, top: y(totals[hover]) }}
-        >
+        <FloatTip host={hostRef.current} x={(hoverLeft / 100) * (hostRef.current?.clientWidth ?? 0)} y={y(totals[hover])}>
           <strong>{formatDate(hoverPoint.date)}</strong>
           <div className="w-tip-row">
             <span>{t("common.total")}</span>
@@ -256,7 +289,7 @@ export const StackedArea = ({ data, series, height = 260, formatValue, formatDat
                   </div>
                 ))
             : null}
-        </div>
+        </FloatTip>
       ) : null}
     </div>
   );
@@ -280,10 +313,11 @@ interface BarsProps {
 
 export const Bars = ({ data, height = 240, labelEvery = 3 }: BarsProps) => {
   const [hover, setHover] = useState<number | null>(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
   const max = Math.max(1, ...data.map((d) => d.value));
 
   return (
-    <div className="relative" style={{ height }} data-no-tap>
+    <div ref={hostRef} className="relative" style={{ height }} data-no-tap>
       <div className="flex h-[calc(100%-1.5rem)] items-end gap-[3px]">
         {data.map((d, i) => (
           <div
@@ -314,9 +348,9 @@ export const Bars = ({ data, height = 240, labelEvery = 3 }: BarsProps) => {
         ))}
       </div>
       {hover !== null && data[hover]?.tip ? (
-        <div className="w-tip" style={{ left: `${((hover + 0.5) / data.length) * 100}%`, top: 0 }}>
+        <FloatTip host={hostRef.current} x={((hover + 0.5) / data.length) * (hostRef.current?.clientWidth ?? 0)} y={0}>
           {data[hover].tip}
-        </div>
+        </FloatTip>
       ) : null}
     </div>
   );

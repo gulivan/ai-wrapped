@@ -730,6 +730,14 @@ html.w-snap-soft {
   white-space: nowrap;
 }
 
+/* Portal tooltips: placed in viewport pixels by FloatTip. */
+.w-tip-float {
+  position: fixed;
+  z-index: 60;
+  transform: none;
+  font-family: var(--w-font);
+}
+
 .w-tip strong {
   display: block;
   color: var(--w-text);

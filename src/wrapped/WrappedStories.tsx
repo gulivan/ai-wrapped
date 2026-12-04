@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { SESSION_SOURCES, type SessionSource } from "@shared/schema";
 import type { NumberStyle, SceneBackground, SharePayload, StoryNoteSpec } from "@shared/shareData";
 import { codingStatus } from "@shared/buildPayload";
-import { Bars, StackedArea, type AreaPoint, type AreaSeries } from "./charts";
+import { Bars, FloatTip, StackedArea, type AreaPoint, type AreaSeries } from "./charts";
 import { CountUp, SplitText, Story, stagger, useStorySeen } from "./primitives";
 import { THEMES, type ThemeId } from "./palettes";
 import { BRAND_COLORS, BrandLogo, brandForAgent, brandForModel } from "./brandIcons";
@@ -764,10 +764,7 @@ const Heatmap = ({ data }: { data: SharePayload }) => {
         )}
       </div>
       {hover ? (
-        <div
-          className="w-tip"
-          style={{ left: Math.max(90, Math.min(width - 90, hover.x)), top: hover.y }}
-        >
+        <FloatTip host={hostRef.current} x={hover.x} y={hover.y}>
           <strong>{formatDate(hover.cell.date)}</strong>
           <div className="w-tip-row">
             <span>{t("common.tokens")}</span>
@@ -787,7 +784,7 @@ const Heatmap = ({ data }: { data: SharePayload }) => {
               <span className="w-num">{formatTokens(entry.tokens)}</span>
             </div>
           ))}
-        </div>
+        </FloatTip>
       ) : null}
     </div>
   );

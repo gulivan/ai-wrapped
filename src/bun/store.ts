@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { SessionSource } from "../shared/schema";
 import type { AppSettings } from "../shared/types";
+import type { Session } from "./session-schema";
 
 export interface ScanStateEntry {
   source: SessionSource;
@@ -51,6 +52,7 @@ const SCAN_STATE_PATH = join(DATA_DIR, "scan-state.json");
 const DAILY_PATH = join(DATA_DIR, "daily.json");
 const AGGREGATION_META_PATH = join(DATA_DIR, "aggregation-meta.json");
 const SETTINGS_PATH = join(DATA_DIR, "settings.json");
+const SESSIONS_PATH = join(DATA_DIR, "sessions.json");
 const AGGREGATION_META_VERSION = 3;
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -443,6 +445,37 @@ export const writeAggregationMeta = async (timeZone: string): Promise<void> => {
     version: AGGREGATION_META_VERSION,
     timeZone: normalizedTimeZone,
   });
+};
+
+/**
+ * Parsed sessions per log file, so a scan re-reads only changed files and
+ * still rebuilds the daily totals from every session. Files that are gone
+ * (agents delete old logs) keep their sessions here. Bump the version when
+ * parsing changes what a session counts; the next scan re-reads everything.
+ */
+export const SESSION_CACHE_VERSION = 1;
+
+export interface SessionCacheEntry {
+  sessions: Session[];
+  /** Claude message ids with usage in this file, and those another file counts. */
+  ids?: string[];
+  skipped?: string[];
+}
+
+export interface SessionCache {
+  version: number;
+  files: Record<string, SessionCacheEntry>;
+}
+
+export const readSessionCache = async (): Promise<SessionCache | null> => {
+  const raw = await readJson<unknown>(SESSIONS_PATH, null);
+  if (!isRecord(raw) || raw.version !== SESSION_CACHE_VERSION || !isRecord(raw.files)) return null;
+  return { version: SESSION_CACHE_VERSION, files: raw.files as Record<string, SessionCacheEntry> };
+};
+
+export const writeSessionCache = async (files: Record<string, SessionCacheEntry>): Promise<void> => {
+  ensureDataDir();
+  await Bun.write(SESSIONS_PATH, JSON.stringify({ version: SESSION_CACHE_VERSION, files }));
 };
 
 export const getSettings = async (): Promise<AppSettings> => {
