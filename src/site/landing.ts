@@ -17,6 +17,11 @@ const applyLanguage = () => {
     const link = el.querySelector("a")?.outerHTML ?? "";
     el.innerHTML = esc(t(el.dataset.i18nLink as MessageKey)).replace("{link}", link);
   });
+  // Sentences with several links: anchors marked data-ph="name" fill {name}.
+  document.querySelectorAll<HTMLElement>("[data-i18n-links]").forEach((el) => {
+    const anchors = Object.fromEntries([...el.querySelectorAll<HTMLElement>("a[data-ph]")].map((a) => [a.dataset.ph, a.outerHTML]));
+    el.innerHTML = esc(t(el.dataset.i18nLinks as MessageKey)).replace(/\{(\w+)\}/g, (match, name: string) => anchors[name] ?? match);
+  });
   // Word-by-word animated headlines.
   document.querySelectorAll<HTMLElement>("[data-i18n-words]").forEach((el) => {
     const words = t(el.dataset.i18nWords as MessageKey).split(/\s+/).filter(Boolean);

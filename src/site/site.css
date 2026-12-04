@@ -82,3 +82,34 @@ html {
   font-weight: 600;
   color: #0c0b10;
 }
+
+/* FAQ */
+.w-faq-item {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(16, 14, 22, 0.7);
+  padding: 1rem 1.2rem;
+}
+
+.w-faq-item summary {
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.w-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.w-faq-item summary::after {
+  content: "+";
+  color: rgba(255, 255, 255, 0.5);
+  transition: transform 200ms ease;
+}
+
+.w-faq-item[open] summary::after {
+  transform: rotate(45deg);
+}
