@@ -290,7 +290,7 @@ const Ring = ({ percent }: { percent: number }) => {
   const r = 70;
   const c = 2 * Math.PI * r;
   return (
-    <svg viewBox="0 0 180 180" width="180" height="180" style={{ transform: "rotate(-90deg)" }}>
+    <svg viewBox="0 0 180 180" width="180" height="180" className="w-ring" style={{ transform: "rotate(-90deg)" }}>
       <circle cx="90" cy="90" r={r} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="16" />
       <circle
         cx="90"
@@ -334,7 +334,7 @@ const TimeStory = ({ data, def }: BodyProps) => {
         That's {(data.totalDurationMs / ONE_DAY_MS).toFixed(1)} full days.
       </Subtitle>
       <div className="w-grid w-grid-2 mt-8">
-        <div className="w-grid sm:grid-cols-2">
+        <div className="w-grid grid-cols-2">
           <StatPanel
             i={5}
             def={def}
@@ -351,7 +351,7 @@ const TimeStory = ({ data, def }: BodyProps) => {
             format={(v) => formatDuration(Math.round(v))}
             small
           />
-          <div className="sm:col-span-2">
+          <div className="col-span-2">
             <StatPanel
               def={def}
               i={7}
@@ -411,6 +411,7 @@ const ModelsStory = ({ data, def }: BodyProps) => {
       <div className="w-models-top w-reveal-scale" style={stagger(2)}>
         <span
           className="w-models-logo"
+          data-tunnel-anchor
           style={{ "--w-glow": topBrand ? BRAND_COLORS[topBrand] : "var(--w-accent)" } as CSSProperties}
         >
           <BrandLogo brand={topBrand} name={top.model} size="100%" />

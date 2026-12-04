@@ -39,7 +39,10 @@ const Blueprint = ({ palette }: { palette: ScenePalette }) => (
   />
 );
 
-const render = (id: SceneBackground, p: ScenePalette): ReactNode => {
+/** Where a background centres itself, in units of the screen's short side from the middle (y up). */
+export type SceneCenter = [x: number, y: number];
+
+const render = (id: SceneBackground, p: ScenePalette, center?: SceneCenter): ReactNode => {
   const [c0, c1, c2, c3] = p.colors;
   switch (id) {
     case "strands":
@@ -47,7 +50,9 @@ const render = (id: SceneBackground, p: ScenePalette): ReactNode => {
     case "heatwave":
       return <Heatwave colors={[c0, c2, c1, c3, p.accent]} backgroundColor={BASE} />;
     case "light-tunnel":
-      return <LightTunnel cableColor={c2} pulseColor={c3} tunnelColor={c0} />;
+      return (
+        <LightTunnel cableColor={c2} pulseColor={c3} tunnelColor={c0} centerX={center?.[0] ?? 0} centerY={center?.[1] ?? 0} />
+      );
     case "side-rays":
       return <SideRays rayColor1={c1} rayColor2={c0} />;
     case "sliced-waves":
@@ -64,9 +69,9 @@ const render = (id: SceneBackground, p: ScenePalette): ReactNode => {
 };
 
 /** One story's full-bleed background. */
-export const SceneBackdrop = ({ id, palette }: { id: SceneBackground; palette: ScenePalette }) => (
+export const SceneBackdrop = ({ id, palette, center }: { id: SceneBackground; palette: ScenePalette; center?: SceneCenter }) => (
   <div className="absolute inset-0" style={{ background: BASE }}>
-    <Suspense fallback={null}>{render(id, palette)}</Suspense>
+    <Suspense fallback={null}>{render(id, palette, center)}</Suspense>
   </div>
 );
 

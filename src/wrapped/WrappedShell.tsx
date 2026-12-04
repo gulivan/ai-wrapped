@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import type { SharePayload } from "@shared/shareData";
 import WrappedStories, { scenePalette, storyDefs, type RepoControls } from "./WrappedStories";
 import { LogoMark } from "./primitives";
-import { CrystalBall, SceneBackdrop } from "./scenes";
+import { CrystalBall, SceneBackdrop, type SceneCenter } from "./scenes";
 import { THEMES } from "./palettes";
 import { SoundButton } from "./music/SoundButton";
 
@@ -68,6 +68,9 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
   const activeRef = useRef(0);
   const progressRef = useRef(0);
   const holding = useRef(false);
+  // Where each story's focal element (e.g. the #1 model logo) rests on screen,
+  // so its background (the light tunnel) can centre on it.
+  const [anchors, setAnchors] = useState<Record<number, SceneCenter>>({});
 
   // The deck owns the screen: no page scrolling underneath it.
   useEffect(() => {
@@ -127,6 +130,24 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
       node.style.transform = `translate3d(0, ${shiftY}vh, 0) scale(${(scale * fit).toFixed(4)})`;
       node.style.pointerEvents = Math.abs(d) < 0.5 ? "auto" : "none";
       if (Math.abs(d) < 0.85) nextSeen.push(i);
+
+      // Resting position of the focal element: undo this frame's transition
+      // scale and shift (the fit scale stays, it applies at rest too).
+      const anchor = node.querySelector("[data-tunnel-anchor]");
+      if (anchor) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const r = anchor.getBoundingClientRect();
+        const restX = w / 2 + (r.left + r.width / 2 - w / 2) / scale;
+        const restY = h / 2 + (r.top + r.height / 2 - h / 2 - (shiftY / 100) * h) / scale;
+        const side = Math.min(w, h);
+        const next: SceneCenter = [(restX - w / 2) / side, (h / 2 - restY) / side];
+        setAnchors((all) => {
+          const prev = all[i];
+          if (prev && Math.abs(prev[0] - next[0]) < 0.004 && Math.abs(prev[1] - next[1]) < 0.004) return all;
+          return { ...all, [i]: next };
+        });
+      }
     });
 
     // Backgrounds: the one you leave flies past and fades, the next one comes up from behind.
@@ -400,7 +421,7 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
           >
             {(deck ? Math.abs(i - active) <= 1 : i === active) ? (
               <>
-                <SceneBackdrop id={def.background} palette={scenePalette(def.theme)} />
+                <SceneBackdrop id={def.background} palette={scenePalette(def.theme)} center={anchors[i]} />
                 {def.id === "outro" && def.background === "halo" ? (
                   <div className="w-scene-ball">
                     <CrystalBall color="#5ba1f2" />
