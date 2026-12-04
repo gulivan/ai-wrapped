@@ -1,0 +1,25 @@
+# Production stack for ai-wrapped.com (deployed with Coolify).
+# One service: the Bun server that serves the landing page, the share page
+# and the short-link API. Shares live in SQLite on the `shares` volume.
+services:
+  web:
+    build:
+      context: .
+      args:
+        # Public Umami site id (same one the old static landing used).
+        VITE_UMAMI_WEBSITE_ID: bab6e8e9-c616-4936-8c25-125ca9254fe6
+    environment:
+      PORT: "3000"
+      HOST: 0.0.0.0
+      DATA_DIR: /data
+      STATIC_DIR: /app/dist-site
+      PUBLIC_ORIGIN: https://ai-wrapped.com
+      RATE_LIMIT_PER_HOUR: "30"
+    volumes:
+      - shares:/data
+    expose:
+      - "3000"
+    restart: unless-stopped
+
+volumes:
+  shares:
