@@ -15,6 +15,7 @@ import {
   writeSessionCache,
 } from "./store";
 import { prefetchPricing } from "./pricing";
+import { fileKey, findT3Cache, readT3History, T3_KEY_PREFIX } from "./t3History";
 
 export interface ScanOptions {
   fullScan?: boolean;
@@ -29,6 +30,7 @@ export interface ScanResult {
 }
 
 type CacheEntry = SessionCacheEntry;
+const T3_STATE_KEY = "t3:usage-cache";
 type Candidate = Awaited<ReturnType<typeof discoverAll>>[number];
 
 /** Message ids that carry usage in a parsed Claude file. */
@@ -143,9 +145,38 @@ export const runScan = async (options: ScanOptions = {}): Promise<ScanResult> =>
     }
   }
 
+  // A file that moved (Codex archives old rollouts) is the same file: keep
+  // the copy we can still read.
+  const liveKeys = new Set(candidates.map((candidate) => fileKey(candidate.source, candidate.path)));
+  const livePaths = new Set(candidates.map((candidate) => candidate.path));
+  let moved = 0;
+  for (const [path, entry] of Object.entries(entries)) {
+    if (path.startsWith(T3_KEY_PREFIX) || livePaths.has(path)) continue;
+    const source = entry.sessions[0]?.source;
+    if (source && liveKeys.has(fileKey(source, path))) {
+      delete entries[path];
+      moved += 1;
+    }
+  }
+
+  // Older history from T3 Code's usage cache, for logs that are gone.
+  const t3 = await findT3Cache();
+  const t3State = scanState[T3_STATE_KEY];
+  const t3Changed = t3
+    ? !t3State || t3State.mtimeMs !== t3.mtimeMs || t3State.fileSize !== t3.size
+    : Object.keys(entries).some((path) => path.startsWith(T3_KEY_PREFIX));
+  const rebuild = shouldFullScan || changed.length > 0 || reassigned > 0 || moved > 0 || t3Changed;
+  if (rebuild) {
+    for (const path of Object.keys(entries)) if (path.startsWith(T3_KEY_PREFIX)) delete entries[path];
+    if (t3) Object.assign(entries, await readT3History(t3, entries, livePaths));
+    if (t3) {
+      scanState[T3_STATE_KEY] = { source: "claude", fileSize: t3.size, mtimeMs: t3.mtimeMs, parsedAt: new Date().toISOString() };
+    } else delete scanState[T3_STATE_KEY];
+  }
+
   await writeScanState(scanState);
 
-  if (shouldFullScan || changed.length > 0 || reassigned > 0) {
+  if (rebuild) {
     await writeSessionCache(entries);
     await writeDailyStore(
       aggregateSessionsByDate(

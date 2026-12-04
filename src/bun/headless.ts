@@ -16,7 +16,7 @@ import { getDailyTimelineFromStore, getDashboardSummaryFromStore } from "./queri
 import { runScan } from "./scan";
 import { createShareLink, SHARE_ORIGIN } from "./share";
 import { findLogGaps } from "./coverage";
-import { dailyStoreMissingActiveDimension, dailyStoreMissingHourDimension, dailyStoreMissingRepoDimension } from "./store";
+import { dailyStoreMissingActiveDimension, dailyStoreMissingHourDimension, dailyStoreMissingRepoDimension, readDailyStore } from "./store";
 
 export const parseRange = (value: string | undefined): WrappedRange => {
   if (!value) return `year:${new Date().getFullYear()}`;
@@ -29,7 +29,12 @@ export const parseRange = (value: string | undefined): WrappedRange => {
 
 export const loadPayload = async (range: WrappedRange, options: { scan?: boolean } = {}): Promise<SharePayload> => {
   const payload = await buildPayloadFromStore(range, options);
-  const gaps = await findLogGaps(payload);
+  const daily = await readDailyStore();
+  const claudeFrom =
+    Object.keys(daily)
+      .filter((day) => (daily[day]?.bySource.claude?.sessions ?? 0) > 0)
+      .sort()[0] ?? null;
+  const gaps = await findLogGaps(payload, new Date(), claudeFrom);
   return gaps.length > 0 ? { ...payload, gaps } : payload;
 };
 

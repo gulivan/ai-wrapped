@@ -16,7 +16,7 @@ console.log(JSON.stringify({ input: sum("inputTokens"), output: sum("outputToken
 
 const scanIn = async (home: string) => {
   const proc = Bun.spawn(["bun", "-e", SCRIPT], {
-    env: { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: "" },
+    env: { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: "", T3_HOME: "", CODEX_HOME: "" },
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -58,6 +58,27 @@ test("a message logged on several lines, and copied into a fork, counts once; la
     // Another session on the same day; the earlier ones must stay counted.
     write(join(project, "c-other.jsonl"), [user("u3", "2026-03-01T12:00:00Z", "hi"), assistant("msg_c", "2026-03-01T12:00:05Z", 500, 5, "text")]);
     expect(await scanIn(home)).toEqual({ input: 3500, output: 105, sessions: 3 });
+
+    // T3 Code remembers a deleted log: its copy of msg_a is already counted,
+    // msg_old is new. A row for a file we can still read is ignored.
+    const t3 = join(home, ".t3", "userdata");
+    mkdirSync(t3, { recursive: true });
+    const row = (at: string, input: number, output: number, id: string) => [Date.parse(at), 0, 0, input, 0, 0, output, 0, id, null, 0, null];
+    writeFileSync(
+      join(t3, "usage-scan-cache-v17.json"),
+      JSON.stringify({
+        version: 17,
+        models: ["claude-sonnet-4-5"],
+        files: {
+          [join(project, "b-original.jsonl")]: { p: "claude", r: [row("2026-03-01T10:00:07Z", 1000, 80, "msg_a:req-msg_a")] },
+          [join(project, "z-deleted.jsonl")]: {
+            p: "claude",
+            r: [row("2026-02-01T09:00:00Z", 1000, 80, "msg_a:req-msg_a"), row("2026-02-01T09:05:00Z", 700, 7, "msg_old:req-old")],
+          },
+        },
+      }),
+    );
+    expect(await scanIn(home)).toEqual({ input: 4200, output: 112, sessions: 4 });
   } finally {
     rmSync(home, { recursive: true, force: true });
   }

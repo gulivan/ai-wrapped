@@ -46,7 +46,7 @@ Built on top of [agent-sessions](https://github.com/jazzyalex/agent-sessions) se
 ## Supported Agents
 
 - **Claude Code** — `~/.claude/projects/` (also `~/.config/claude` and `$CLAUDE_CONFIG_DIR`) JSONL sessions + subagent logs
-- **OpenAI Codex** — Codex CLI session files
+- **OpenAI Codex** — Codex CLI session files (`~/.codex/sessions` and `archived_sessions`, or `$CODEX_HOME`)
 - **Google Gemini CLI** — Gemini session logs
 - **OpenCode** — OpenCode session data
 - **Droid** — Droid session files
@@ -65,12 +65,13 @@ Built on top of [agent-sessions](https://github.com/jazzyalex/agent-sessions) se
 - **Grok CLI** — `~/.grok/sessions/*/*/updates.jsonl`
 - **ZCode (Z.ai)** — `~/.zcode/cli/db/db.sqlite` (`model_usage` rows)
 - **Cursor CLI** — `~/.cursor/projects/*/agent-transcripts` (sessions, messages and tool calls; Cursor keeps token counts on its servers)
+- **T3 Code history** — `~/.t3/userdata/usage-scan-cache-v*.json`: if you use [T3 Code](https://t3.codes), its usage cache still holds Claude Code and Codex sessions whose logs were deleted. Those come back as tokens, models and times (no prompts or tool calls), and each message counts once next to the logs still on disk.
 
 The newer readers (agy, DeepSeek Harness, Grok, ZCode, Cursor) take numbers only: tokens, models, times and counts, never message text.
 
 Usage from chat apps and provider APIs (claude.ai, ChatGPT, Anthropic/OpenAI usage APIs, Cursor's dashboard) can be added as totals with `--cloud`; see [agents.md](https://ai-wrapped.com/agents.md). Missing a harness? Open an issue or a PR with a discoverer and parser in `src/bun/discovery/additional.ts` and `src/bun/parsers/additional.ts`.
 
-> **Older sessions may be gone.** Some agents delete old logs; Claude Code keeps 30 days unless you raise `cleanupPeriodDays` in `~/.claude/settings.json` (e.g. `3650`). The wrapped notes which agents are affected and from which day their numbers start.
+> **Older sessions may be gone.** Some agents delete old logs; Claude Code keeps 30 days unless you raise `cleanupPeriodDays` in `~/.claude/settings.json` (e.g. `3650`). AI Wrapped keeps what it has already read after the logs are deleted, and fills older Claude Code and Codex history from T3 Code's usage cache when it's there. Otherwise the wrapped notes which agents are affected and from which day their numbers start.
 
 ## What It Shows
 

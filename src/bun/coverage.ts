@@ -26,14 +26,21 @@ export const claudeRetentionDays = async (): Promise<number> => {
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
 /** Agents whose logs don't reach back to the start of the range. */
-export const findLogGaps = async (payload: SharePayload, now = new Date()): Promise<LogGap[]> => {
+export const findLogGaps = async (
+  payload: SharePayload,
+  now = new Date(),
+  /** First day with Claude Code data we still hold (kept from deleted logs or T3's history). */
+  claudeFrom?: string | null,
+): Promise<LogGap[]> => {
   const gaps: LogGap[] = [];
   const usesClaude = payload.agentBreakdown.some((row) => row.source === "claude" && (row.tokens > 0 || row.sessions > 0));
   if (usesClaude) {
     const days = await claudeRetentionDays();
     const cutoff = new Date(now.getTime() - days * 86_400_000);
     const since = isoDay(cutoff);
-    if (since > payload.dateFrom) gaps.push({ source: "claude", retentionDays: days, since });
+    // Data from before the cutoff means the deleted logs were kept elsewhere.
+    const kept = Boolean(claudeFrom && claudeFrom < since);
+    if (since > payload.dateFrom && !kept) gaps.push({ source: "claude", retentionDays: days, since });
   }
   return gaps;
 };
