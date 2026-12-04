@@ -168,6 +168,7 @@ export const buildSharePayload = (input: PayloadInput): SharePayload => {
     totalTokens,
     totalToolCalls: summary.totals.toolCalls,
     totalDurationMs: summary.totals.durationMs,
+    ...(summary.totals.activeTimeMs ? { activeTimeMs: summary.totals.activeTimeMs } : {}),
     averageSessionDurationMs: summary.totals.sessions > 0 ? summary.totals.durationMs / summary.totals.sessions : 0,
     longestSessionEstimateMs: timeline.reduce((max, p) => (p.sessions > 0 ? Math.max(max, p.durationMs / p.sessions) : max), 0),
     currentStreakDays: streak.days,

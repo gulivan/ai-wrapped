@@ -1,4 +1,5 @@
 import type { Session, SessionModelUsage } from "./session-schema";
+import { activeTimeFormatter, encodeActive, markActive } from "./activeMinutes";
 import {
   createEmptyDayStats,
   type DailyAggregateEntry,
@@ -176,6 +177,7 @@ const sortDailyStore = (daily: DailyStore): DailyStore => {
       byHour: sortedEntries(entry.byHour),
       byHourSource: sortedByHourSource,
       totals: { ...entry.totals },
+      ...(entry.active ? { active: entry.active } : {}),
     };
   }
 
@@ -207,8 +209,11 @@ export const aggregateSessionsByDate = (
   });
 
   const daily: DailyStore = {};
+  const activeFormatter = activeTimeFormatter(timeZone);
+  const activeDays = new Map<string, Uint8Array>();
 
   for (const session of sessions) {
+    markActive(activeDays, session.startTime, session.durationMs, activeFormatter);
     const date = toDayKey(session, dateFormatter);
     const entry = ensureDateEntry(daily, date);
     const repoKey = toRepoKey(session.repoName);
@@ -259,6 +264,8 @@ export const aggregateSessionsByDate = (
     }
     addStats(entry.totals, stats);
   }
+
+  for (const [date, bits] of activeDays) ensureDateEntry(daily, date).active = encodeActive(bits);
 
   return sortDailyStore(daily);
 };

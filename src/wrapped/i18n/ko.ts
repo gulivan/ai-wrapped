@@ -50,6 +50,7 @@ const ko: Messages = {
   "time.before": "AI와 함께",
   "time.after": "만드는 데 시간을 보냈어요.",
   "time.fullDays": "꼬박 {n}일이나 되는 시간이네요.",
+  "time.parallel": "세션을 모두 더하면 {total}: 보통 {n}개가 동시에 돌아갔어요.",
   "time.average": "평균 세션 시간",
   "time.longest": "가장 긴 세션",
   "time.streak": "현재 연속 기록",
@@ -90,7 +91,7 @@ const ko: Messages = {
   "activity.ofSessions": "전체 세션 중",
 
   // ---- spend ----
-  "cost.before": "AI에 투자한 금액은",
+  "cost.before": "토큰 비용은",
   "cost.dailyAverage": "하루 평균",
   "cost.mostExpensive": "가장 많이 쓴 날",
   "cost.noSpendYet": "아직 사용 금액이 없어요",

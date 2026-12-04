@@ -297,7 +297,11 @@ const Ring = ({ percent }: { percent: number }) => {
 };
 
 const TimeStory = ({ data, def }: BodyProps) => {
-  const hours = data.totalDurationMs / 3_600_000;
+  // Parallel sessions add up past the calendar; the headline uses wall-clock
+  // time (any session running) when it's known, and says how many ran at once.
+  const wallMs = data.activeTimeMs && data.activeTimeMs > 0 ? data.activeTimeMs : data.totalDurationMs;
+  const hours = wallMs / 3_600_000;
+  const parallel = data.activeTimeMs ? data.totalDurationMs / data.activeTimeMs : 1;
   const coverage = data.dateSpanDays > 0 ? Math.min(100, (data.activeDays / data.dateSpanDays) * 100) : 0;
   const hero = (
     <FancyNumber
@@ -316,7 +320,12 @@ const TimeStory = ({ data, def }: BodyProps) => {
         </h2>
       </Headline>
       <Subtitle def={def} i={4}>
-        {t("time.fullDays", { n: new Intl.NumberFormat(undefined, { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(data.totalDurationMs / ONE_DAY_MS) })}
+        {parallel >= 1.15
+          ? t("time.parallel", {
+              total: tp("n.hours", Math.round(data.totalDurationMs / 3_600_000)),
+              n: new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(parallel),
+            })
+          : t("time.fullDays", { n: new Intl.NumberFormat(undefined, { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(wallMs / ONE_DAY_MS) })}
       </Subtitle>
       <div className="w-grid w-grid-2 mt-8">
         <div className="w-grid grid-cols-2">

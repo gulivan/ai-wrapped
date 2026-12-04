@@ -18,6 +18,7 @@ bunx ai-wrapped@latest stats --range 2026
 - `--range`: a year (`2026`), `last7`, `last30`, `last90` or `last365`. Default: the current year.
 - The first run scans all logs and can take a minute. Add `--no-scan` to reuse cached numbers.
 - Repository names are hidden by default: they show as codes like `7f3a-c21e`, in the digest and on the shared page. Add `--show-repos` only if the user wants the real names public, or `--no-repos` to leave repositories out.
+- Time: `totals.hours` adds up session durations, so parallel sessions count several times; `totals.activeHours` is real time with any session running and `totals.parallelSessions` how many usually ran at once. Quote `activeHours` as time spent.
 - Output is a JSON digest: `totals`, `topModels`, `agents`, `spend`, `activity`, `hours`, `topRepos`, `logGaps` (agents whose older logs were deleted) and `stories` (the slide ids that will appear).
 
 Read it. Don't paste the raw JSON back to the user; tell them the highlights.

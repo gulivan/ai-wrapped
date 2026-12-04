@@ -65,6 +65,7 @@ const uk: Messages = {
   "time.before": "Ти провів",
   "time.after": "за розробкою з ШІ.",
   "time.fullDays": "Це {n} повних днів.",
+  "time.parallel": "Сесії загалом тривали {total}: зазвичай {n} йшло паралельно.",
   "time.average": "Середня сесія",
   "time.longest": "Найдовша сесія",
   "time.streak": "Поточна серія",
@@ -108,7 +109,7 @@ const uk: Messages = {
   "activity.ofSessions": "твоїх сесій",
 
   // ---- spend ----
-  "cost.before": "Ти вклав",
+  "cost.before": "Вартість токенів:",
   "cost.dailyAverage": "У середньому за день",
   "cost.mostExpensive": "Найдорожчий день",
   "cost.noSpendYet": "Витрат поки немає",

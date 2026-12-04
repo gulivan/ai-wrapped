@@ -106,6 +106,8 @@ export interface DashboardSummary {
     tokens: TokenUsage;
     costUsd: number;
     durationMs: number;
+    /** Wall-clock time with any session running (parallel sessions counted once). */
+    activeTimeMs?: number;
   };
   byAgent: Record<
     SessionSource,

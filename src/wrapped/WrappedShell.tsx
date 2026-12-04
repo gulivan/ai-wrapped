@@ -433,6 +433,9 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
       last = now;
       const index = activeRef.current;
       const def = defs[index];
+      // During a move the bars already show the story being moved to, so the
+      // one being left doesn't flash empty first.
+      const barIndex = tween.current?.target ?? index;
       const isLast = index >= defs.length - 1;
       const duration = STORY_MS[def?.id ?? ""] ?? DEFAULT_STORY_MS;
       const running =
@@ -440,7 +443,8 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
       if (running) elapsed.current += dt;
       bars.current.forEach((bar, i) => {
         if (!bar) return;
-        const fill = i < index ? 1 : i > index ? 0 : isLast ? 1 : Math.min(1, elapsed.current / duration);
+        const fill =
+          i < barIndex ? 1 : i > barIndex ? 0 : barIndex >= defs.length - 1 ? 1 : tween.current ? 0 : Math.min(1, elapsed.current / duration);
         bar.style.transform = `scaleX(${fill.toFixed(4)})`;
       });
       if (running && elapsed.current >= duration) {

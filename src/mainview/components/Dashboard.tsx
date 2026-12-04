@@ -73,8 +73,8 @@ const Dashboard = () => {
       return true;
     }
   });
-  // Share flow: which action waits for the "hide repository names?" answer.
-  const [asking, setAsking] = useState<ShareAction | null>(null);
+  // What gets shared hides repository names unless the user unticks it.
+  const [hideOnShare, setHideOnShare] = useState(true);
   const toggleRepos = useCallback(() => {
     setShowRepos((value) => {
       try {
@@ -115,7 +115,6 @@ const Dashboard = () => {
     async (action: ShareAction, hideNames: boolean) => {
       if (!data.payload || busy) return;
       setMenuOpen(false);
-      setAsking(null);
       setBusy(action);
       const shared = hideNames ? hideRepoNames(data.payload) : data.payload;
       try {
@@ -155,15 +154,20 @@ const Dashboard = () => {
     [busy, data.payload, showToast],
   );
 
-  /** Ask about repository names first when there are any. */
+  const hasRepos = Boolean(data.payload && data.payload.topRepos.length > 0);
   const requestShare = useCallback(
-    (action: ShareAction) => {
-      setMenuOpen(false);
-      if (data.payload && data.payload.topRepos.length > 0) setAsking(action);
-      else void runShare(action, false);
-    },
-    [data.payload, runShare],
+    (action: ShareAction) => void runShare(action, hasRepos && hideOnShare),
+    [runShare, hasRepos, hideOnShare],
   );
+  const hideToggle = hasRepos ? (
+    <label className="w-share-hide">
+      <input type="checkbox" checked={hideOnShare} onChange={(event) => setHideOnShare(event.target.checked)} />
+      <span>
+        <span className="w-menu-title">{t("app.hideRepoNames")}</span>
+        <span className="w-menu-desc">{t("share.ask.text")}</span>
+      </span>
+    </label>
+  ) : null;
 
   const actions: ReactNode = (
     <>
@@ -205,6 +209,7 @@ const Dashboard = () => {
         </button>
         {menuOpen ? (
           <div className="w-menu" role="menu">
+            {hideToggle}
             {shareItems().map((item) => (
               <button key={item.action} type="button" role="menuitem" onClick={() => requestShare(item.action)}>
                 <span className="w-menu-title">{item.title}</span>
@@ -230,6 +235,7 @@ const Dashboard = () => {
           {t("app.saveImage")}
         </button>
       </div>
+      {hideToggle}
       <div className="mt-4 flex gap-3 text-sm text-[var(--w-text-2)]">
         <button type="button" className="w-pill" onClick={() => open("https://github.com/gulivan/ai-wrapped")}>
           GitHub
@@ -240,26 +246,6 @@ const Dashboard = () => {
       </div>
     </div>
   );
-
-  const askNode = asking ? (
-    <div className="w-dialog-backdrop" onClick={() => setAsking(null)}>
-      <div className="w-dialog" role="dialog" aria-modal="true" aria-label={t("share.ask.title")} onClick={(event) => event.stopPropagation()}>
-        <p className="w-display w-display-sm">{t("share.ask.title")}</p>
-        <p className="w-muted mt-2 text-sm">{t("share.ask.text")}</p>
-        <div className="mt-5 flex flex-col gap-2">
-          <button type="button" className="w-pill w-pill-solid h-12 justify-center" autoFocus onClick={() => void runShare(asking, true)}>
-            {t("share.ask.hide")}
-          </button>
-          <button type="button" className="w-pill h-12 justify-center" onClick={() => void runShare(asking, false)}>
-            {t("share.ask.show")}
-          </button>
-          <button type="button" className="w-gate-quiet" onClick={() => setAsking(null)}>
-            {t("share.ask.cancel")}
-          </button>
-        </div>
-      </div>
-    </div>
-  ) : null;
 
   const toastNode = toast ? (
     <div className="w-toast" role="status">
@@ -300,7 +286,6 @@ const Dashboard = () => {
         outro={outro}
         repos={{ shown: showRepos, onToggle: toggleRepos }}
       />
-      {askNode}
       {toastNode}
     </>
   );

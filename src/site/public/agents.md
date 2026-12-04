@@ -26,6 +26,7 @@ bunx ai-wrapped@latest stats --range 2026
 
 - `--range`: a year (`2026`), `last7`, `last30`, `last90` or `last365`. Default: the current year.
 - The first run scans all local logs and can take a minute; later runs can add `--no-scan`.
+- Time: `totals.hours` adds up session durations, so parallel sessions count several times; `totals.activeHours` is real time with any session running and `totals.parallelSessions` how many usually ran at once. Quote `activeHours` as time spent.
 - Output is a JSON digest: `totals`, `topModels`, `agents`, `spend`, `activity`, `hours`, `topRepos`, `logGaps` (agents whose older logs were deleted) and `stories` (the slide ids that will appear).
 
 Tell the user the highlights in a few lines. Don't paste the raw JSON.

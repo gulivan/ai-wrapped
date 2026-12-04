@@ -60,6 +60,7 @@ const fr: Messages = {
   "time.before": "Tu as passé",
   "time.after": "à créer avec l’IA.",
   "time.fullDays": "Soit {n} jours entiers.",
+  "time.parallel": "Tes sessions totalisent {total} : en général {n} en parallèle.",
   "time.average": "Session moyenne",
   "time.longest": "Session la plus longue",
   "time.streak": "Série actuelle",
@@ -102,7 +103,7 @@ const fr: Messages = {
   "activity.ofSessions": "de tes sessions",
 
   // ---- dépenses ----
-  "cost.before": "Tu as investi",
+  "cost.before": "Coût des tokens :",
   "cost.dailyAverage": "Moyenne quotidienne",
   "cost.mostExpensive": "Journée la plus chère",
   "cost.noSpendYet": "Aucune dépense pour l’instant",

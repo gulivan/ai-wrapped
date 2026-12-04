@@ -229,6 +229,8 @@ export interface SharePayload {
   totalTokens: number;
   totalToolCalls: number;
   totalDurationMs: number;
+  /** Wall-clock time with any session running; sessions in parallel count once. */
+  activeTimeMs?: number;
   averageSessionDurationMs: number;
   longestSessionEstimateMs: number;
   currentStreakDays: number;
@@ -613,7 +615,7 @@ const normalizeSharePayload = (value: SharePayload): SharePayload => {
     })),
   }));
 
-  const { notes: rawNotes, reposMasked, cloud: rawCloud, gaps: rawGaps, ...rest } = value;
+  const { notes: rawNotes, reposMasked, cloud: rawCloud, gaps: rawGaps, activeTimeMs, ...rest } = value;
   const notes = sanitizeNotes(rawNotes);
   const cloud = sanitizeCloud(rawCloud);
   const gaps = sanitizeGaps(rawGaps);
@@ -622,6 +624,7 @@ const normalizeSharePayload = (value: SharePayload): SharePayload => {
     ...(notes ? { notes } : {}),
     ...(cloud ? { cloud } : {}),
     ...(gaps ? { gaps } : {}),
+    ...(isFiniteNumber(activeTimeMs) && activeTimeMs > 0 ? { activeTimeMs } : {}),
     ...(reposMasked === true ? { reposMasked: true } : {}),
     agentBreakdown: normalizedAgentBreakdown,
     timeline: value.timeline.map((entry) => normalizeTimelineRow(entry)),

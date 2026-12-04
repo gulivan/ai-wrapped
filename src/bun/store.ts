@@ -33,6 +33,8 @@ export interface DailyAggregateEntry {
   byHour: Record<string, DayStats>;
   byHourSource: Record<string, Record<string, DayStats>>;
   totals: DayStats;
+  /** Minutes with any session running (base64 1440-bit map; see activeMinutes.ts). */
+  active?: string;
 }
 
 export type DailyStore = Record<string, DailyAggregateEntry>;
@@ -180,6 +182,7 @@ const normalizeDailyStore = (value: unknown): DailyStore => {
       byHour,
       byHourSource,
       totals: normalizeDayStats(rawEntry.totals),
+      ...(typeof rawEntry.active === "string" ? { active: rawEntry.active } : {}),
     };
   }
 
@@ -389,6 +392,17 @@ export const rawAggregationMetaNeedsTimeZoneBackfill = (
   }
 
   return meta.timeZone !== normalizedCurrent;
+};
+
+/** True when days with session time were stored before busy minutes were tracked. */
+export const dailyStoreMissingActiveDimension = async (): Promise<boolean> => {
+  const raw = await readJson<unknown>(DAILY_PATH, {});
+  if (!isRecord(raw)) return false;
+  return Object.values(raw).some((entry) => {
+    if (!isRecord(entry) || !isRecord(entry.totals)) return false;
+    const duration = entry.totals.durationMs;
+    return typeof duration === "number" && duration > 0 && typeof entry.active !== "string";
+  });
 };
 
 export const dailyStoreMissingHourDimension = async (): Promise<boolean> => {

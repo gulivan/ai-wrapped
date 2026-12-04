@@ -57,6 +57,7 @@ const en = {
   "time.before": "You spent",
   "time.after": "building with AI.",
   "time.fullDays": "That's {n} full days.",
+  "time.parallel": "Your sessions added up to {total}: usually {n} running at once.",
   "time.average": "Average session",
   "time.longest": "Longest session",
   "time.streak": "Current streak",
@@ -98,7 +99,7 @@ const en = {
   "activity.ofSessions": "of your sessions",
 
   // ---- spend ----
-  "cost.before": "You invested",
+  "cost.before": "Token cost:",
   "cost.dailyAverage": "Daily average",
   "cost.mostExpensive": "Most expensive day",
   "cost.noSpendYet": "No spend yet",

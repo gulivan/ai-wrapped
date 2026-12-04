@@ -16,7 +16,7 @@ import { getDailyTimelineFromStore, getDashboardSummaryFromStore } from "./queri
 import { runScan } from "./scan";
 import { createShareLink, SHARE_ORIGIN } from "./share";
 import { findLogGaps } from "./coverage";
-import { dailyStoreMissingHourDimension, dailyStoreMissingRepoDimension } from "./store";
+import { dailyStoreMissingActiveDimension, dailyStoreMissingHourDimension, dailyStoreMissingRepoDimension } from "./store";
 
 export const parseRange = (value: string | undefined): WrappedRange => {
   if (!value) return `year:${new Date().getFullYear()}`;
@@ -35,7 +35,10 @@ export const loadPayload = async (range: WrappedRange, options: { scan?: boolean
 
 const buildPayloadFromStore = async (range: WrappedRange, options: { scan?: boolean }): Promise<SharePayload> => {
   if (options.scan !== false) {
-    const fullScan = (await dailyStoreMissingRepoDimension()) || (await dailyStoreMissingHourDimension());
+    const fullScan =
+    (await dailyStoreMissingRepoDimension()) ||
+    (await dailyStoreMissingHourDimension()) ||
+    (await dailyStoreMissingActiveDimension());
     await runScan({ fullScan, timeZone: resolveAggregationTimeZone() });
   }
   const { dateFrom, dateTo } = resolveDateRange(range);
@@ -86,7 +89,11 @@ export const digest = (payload: SharePayload, options: { repos?: boolean } = {})
       tokens: payload.totalTokens,
       costUsd: round(payload.totalCostUsd),
       toolCalls: payload.totalToolCalls,
+      // Sum of session durations (parallel sessions add up) …
       hours: round(payload.totalDurationMs / 3_600_000, 1),
+      // … and wall-clock time with any session running; sum / wall-clock = usual parallelism.
+      activeHours: payload.activeTimeMs ? round(payload.activeTimeMs / 3_600_000, 1) : null,
+      parallelSessions: payload.activeTimeMs ? round(payload.totalDurationMs / payload.activeTimeMs, 1) : null,
       activeDays: payload.activeDays,
       daysInRange: payload.dateSpanDays,
       currentStreakDays: payload.currentStreakDays,

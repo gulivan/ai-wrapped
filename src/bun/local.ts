@@ -13,7 +13,7 @@ import { resolveAggregationTimeZone } from "./aggregator";
 import { loadPayload } from "./headless";
 import { runScan } from "./scan";
 import { createShareLink } from "./share";
-import { dailyStoreMissingHourDimension, dailyStoreMissingRepoDimension } from "./store";
+import { dailyStoreMissingActiveDimension, dailyStoreMissingHourDimension, dailyStoreMissingRepoDimension } from "./store";
 
 const PORTS = [4747, 4748, 4749, 4750, 4751, 0];
 const MAX_BODY = 4_000_000;
@@ -70,7 +70,10 @@ export const runLocal = async (options: LocalOptions) => {
   }
 
   const scan = async () => {
-    const fullScan = (await dailyStoreMissingRepoDimension()) || (await dailyStoreMissingHourDimension());
+    const fullScan =
+    (await dailyStoreMissingRepoDimension()) ||
+    (await dailyStoreMissingHourDimension()) ||
+    (await dailyStoreMissingActiveDimension());
     await runScan({ fullScan, timeZone: resolveAggregationTimeZone() });
   };
 

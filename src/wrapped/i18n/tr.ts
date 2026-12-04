@@ -55,6 +55,7 @@ const tr: Messages = {
   "time.before": "Yapay zekâyla",
   "time.after": "geçirdin.",
   "time.fullDays": "Bu, tam {n} gün eder.",
+  "time.parallel": "Oturumlarının toplamı {total}: genelde aynı anda {n} tane çalışıyordu.",
   "time.average": "Ortalama oturum",
   "time.longest": "En uzun oturum",
   "time.streak": "Mevcut seri",
@@ -96,7 +97,7 @@ const tr: Messages = {
   "activity.ofSessions": "oturumlarının",
 
   // ---- spend ----
-  "cost.before": "Yatırımın:",
+  "cost.before": "Token maliyeti:",
   "cost.dailyAverage": "Günlük ortalama",
   "cost.mostExpensive": "En pahalı gün",
   "cost.noSpendYet": "Henüz harcama yok",
