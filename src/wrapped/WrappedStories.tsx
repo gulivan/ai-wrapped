@@ -75,10 +75,10 @@ const shortDate = (value: string): string => {
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(parsed);
 };
 
-export const heroCopy = (range: string): { lines: [string, string]; kicker: string } => {
+export const heroCopy = (range: string): { lines: [string, string] } => {
   if (range.startsWith("year:")) {
     const year = range.slice(5);
-    return { lines: [year, "Wrapped"], kicker: `Your ${year} in AI coding` };
+    return { lines: [year, "Wrapped"] };
   }
   const map: Record<string, [string, string]> = {
     last7: ["Your week", "in AI"],
@@ -86,7 +86,7 @@ export const heroCopy = (range: string): { lines: [string, string]; kicker: stri
     last90: ["Your quarter", "in AI"],
     last365: ["Your year", "in AI"],
   };
-  return { lines: map[range] ?? ["Your AI", "Wrapped"], kicker: "AI Wrapped" };
+  return { lines: map[range] ?? ["Your AI", "Wrapped"] };
 };
 
 const periodWord = (range: string): string => {
@@ -218,12 +218,9 @@ const Headline = ({
     <>{children}</>
   );
 
-const StoryHead = ({ kicker, title, aside, def }: { kicker: string; title: string; aside?: ReactNode; def: StoryDef }) => (
+const StoryHead = ({ title, aside, def }: { title: string; aside?: ReactNode; def: StoryDef }) => (
   <header className="w-story-head">
     <div>
-      <p className="w-kicker w-reveal" style={stagger(0)}>
-        {kicker}
-      </p>
       <h2 className="w-display w-display-lg mt-3">
         <SplitText text={def.spec.title ?? title} fill="accent" />
       </h2>
@@ -249,9 +246,6 @@ const IntroStory = ({ data, def }: BodyProps) => {
   const copy = heroCopy(data.range);
   return (
     <>
-      <p className="w-kicker w-reveal" style={stagger(0)}>
-        {copy.kicker}
-      </p>
       <h1 className="w-display w-display-xl w-halo mt-4 text-white">
         {def.spec.title ? (
           <SplitText text={def.spec.title} fill="accent" />
@@ -321,9 +315,6 @@ const TimeStory = ({ data, def }: BodyProps) => {
   );
   return (
     <>
-      <p className="w-kicker w-reveal" style={stagger(0)}>
-        Time with your agents
-      </p>
       <Headline def={def} hero={hero}>
         <h2 className="w-display w-display-lg mt-3 max-w-[18ch]">
           <SplitText fill="pearl" text="You spent" /> <span className="w-fill">{hero}</span>{" "}
@@ -392,7 +383,7 @@ const ModelsStory = ({ data, def }: BodyProps) => {
   if (!top) {
     return (
       <>
-        <StoryHead def={def} kicker="Ranked by tokens" title="Your top models" />
+        <StoryHead def={def} title="Your top models" />
         <Empty>No model activity in this range.</Empty>
       </>
     );
@@ -400,9 +391,6 @@ const ModelsStory = ({ data, def }: BodyProps) => {
   const topBrand = brandForModel(top.model);
   return (
     <div className="w-models">
-      <p className="w-kicker w-reveal" style={stagger(0)}>
-        Ranked by tokens
-      </p>
       <h2 className="w-display w-display-md mt-2">
         <SplitText text={def.spec.title ?? "Your top models"} fill="pearl" />
       </h2>
@@ -515,7 +503,7 @@ const AgentsStory = ({ data, def }: BodyProps) => {
   const total = rows.reduce((sum, row) => sum + row.tokens, 0);
   return (
     <div className="w-agents">
-      <StoryHead def={def} kicker="Token share by agent" title="Your agent lineup" />
+      <StoryHead def={def} title="Your agent lineup" />
       {rows.length === 0 ? (
         <Empty>No agent activity in this range.</Empty>
       ) : (
@@ -703,9 +691,6 @@ const ActivityStory = ({ data, def }: BodyProps) => {
   );
   return (
   <>
-    <p className="w-kicker w-reveal" style={stagger(0)}>
-      Daily activity
-    </p>
     <Headline def={def} hero={hero}>
       <h2 className="w-display w-display-lg mt-3">
         <SplitText fill="pearl" text="You showed up" /> <span className="w-fill">{hero}</span>
@@ -821,9 +806,6 @@ const CostStory = ({ data, def }: BodyProps) => {
   return (
     <>
       <div className="w-centered">
-        <p className="w-kicker w-reveal" style={stagger(0)}>
-          Your spend
-        </p>
         <Headline
           def={def}
           hero={<FancyNumber value={total} format={usd} look={def.numbers} colors={numberColors(def)} />}
@@ -953,7 +935,7 @@ const ReposStory = ({ data, def, repos }: BodyProps) => {
     <>
       <StoryHead
         def={def}
-        kicker="Where the work happened"
+       
         title="Your top repos"
         aside={
           hidden || repos ? (
@@ -1025,9 +1007,6 @@ const HoursStory = ({ data, def }: BodyProps) => {
           ) : null}
         </div>
         <div className="min-w-0">
-          <p className="w-kicker w-reveal" style={stagger(0)}>
-            Your coding status
-          </p>
           <h2 className="w-display w-display-xl w-halo mt-3">
             <SplitText text={def.spec.title ?? persona.label} fill="accent" />
           </h2>
@@ -1159,9 +1138,6 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
 
 const OutroStory = ({ data, def, outro }: BodyProps) => (
   <>
-    <p className="w-kicker w-reveal" style={stagger(0)}>
-      That's a wrap
-    </p>
     <h2 className="w-display w-display-lg mt-3 mb-2">
       <SplitText fill="pearl" text={def.spec.title ?? `Here's your ${periodWord(data.range)} at a glance.`} />
     </h2>
