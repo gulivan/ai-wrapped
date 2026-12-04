@@ -1681,4 +1681,71 @@ html.w-deck-lock body {
   margin-top: 0;
 }
 
+
+/* ---------- start screen (sound needs a tap on phones) ---------- */
+
+.w-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: rgba(8, 7, 11, 0.5);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: w-gate-in 500ms var(--w-ease) both;
+}
+
+.w-gate-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  width: min(22rem, 100%);
+  text-align: center;
+}
+
+.w-gate-card .w-pill-solid {
+  gap: 0.6rem;
+}
+
+.w-gate-card .w-sound-bars i {
+  animation: w-sound-bar 900ms ease-in-out infinite alternate;
+  opacity: 1;
+}
+
+.w-gate-card .w-sound-bars i:nth-child(2) {
+  animation-duration: 700ms;
+  animation-delay: -300ms;
+}
+
+.w-gate-card .w-sound-bars i:nth-child(3) {
+  animation-duration: 1100ms;
+  animation-delay: -550ms;
+}
+
+.w-gate-quiet {
+  background: none;
+  border: 0;
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--w-text-2);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.25);
+  text-underline-offset: 4px;
+}
+
+.w-gate-quiet:hover {
+  color: var(--w-text);
+}
+
+@keyframes w-gate-in {
+  from {
+    opacity: 0;
+  }
+}
+
 } /* @layer components */

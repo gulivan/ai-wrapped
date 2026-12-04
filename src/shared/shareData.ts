@@ -72,6 +72,8 @@ export interface StoryNoteSpec {
 export interface ShareNotes {
   /** Who wrote it, e.g. "Claude Code" or "Codex (gpt-5)". */
   author: string;
+  /** Language the notes are written in (BCP 47, e.g. "ru", "pt-BR"); the wrapped shows in it. */
+  lang?: string;
   stories: Partial<Record<NoteStoryId, StoryNoteSpec>>;
 }
 
@@ -85,7 +87,7 @@ const cleanText = (value: unknown, max: number): string | null => {
 
 export const sanitizeNotes = (value: unknown): ShareNotes | undefined => {
   if (typeof value !== "object" || value === null) return undefined;
-  const raw = value as { author?: unknown; stories?: unknown };
+  const raw = value as { author?: unknown; stories?: unknown; lang?: unknown };
   const author = cleanText(raw.author, NOTE_AUTHOR_MAX_CHARS);
   if (!author || typeof raw.stories !== "object" || raw.stories === null) return undefined;
   const stories: ShareNotes["stories"] = {};
@@ -93,7 +95,9 @@ export const sanitizeNotes = (value: unknown): ShareNotes | undefined => {
     const spec = sanitizeStorySpec((raw.stories as Record<string, unknown>)[id]);
     if (spec) stories[id] = spec;
   }
-  return Object.keys(stories).length > 0 ? { author, stories } : undefined;
+  if (Object.keys(stories).length === 0) return undefined;
+  const lang = typeof raw.lang === "string" && /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/i.test(raw.lang.trim()) ? raw.lang.trim() : undefined;
+  return lang ? { author, lang, stories } : { author, stories };
 };
 
 const pick = <T extends string>(allowed: readonly T[], value: unknown): T | undefined =>

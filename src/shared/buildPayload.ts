@@ -216,10 +216,13 @@ export const buildSharePayload = (input: PayloadInput): SharePayload => {
 };
 
 /** Coding "status" from the busiest hour, used by the hours story and the CLI. */
-export const codingStatus = (peakHour: number): { label: string; line: string } => {
-  if (peakHour >= 22 || peakHour <= 3) return { label: "Night Owl", line: "Your best work happens while the world sleeps." };
-  if (peakHour <= 8) return { label: "Early Bird", line: "You ship before most people find their coffee." };
-  if (peakHour <= 11) return { label: "Morning Grinder", line: "Mornings are when you hit your stride." };
-  if (peakHour <= 17) return { label: "Afternoon Builder", line: "Your focus peaks after lunch." };
-  return { label: "Evening Hacker", line: "Sunset sessions are your thing." };
+export type CodingStatusId = "nightOwl" | "earlyBird" | "morning" | "afternoon" | "evening";
+
+/** English label and line (for the agent digest); the UI translates by `id`. */
+export const codingStatus = (peakHour: number): { id: CodingStatusId; label: string; line: string } => {
+  if (peakHour >= 22 || peakHour <= 3) return { id: "nightOwl", label: "Night Owl", line: "Your best work happens while the world sleeps." };
+  if (peakHour <= 8) return { id: "earlyBird", label: "Early Bird", line: "You ship before most people find their coffee." };
+  if (peakHour <= 11) return { id: "morning", label: "Morning Grinder", line: "Mornings are when you hit your stride." };
+  if (peakHour <= 17) return { id: "afternoon", label: "Afternoon Builder", line: "Your focus peaks after lunch." };
+  return { id: "evening", label: "Evening Hacker", line: "Sunset sessions are your thing." };
 };

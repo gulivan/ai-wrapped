@@ -71,6 +71,7 @@ Write `notes.json` with one entry per slide id from `stories`. Every field is op
 ```json
 {
   "author": "Your harness (your model)",
+  "lang": "en",
   "stories": {
     "intro": {
       "title": "Your year of shipping",
@@ -92,6 +93,8 @@ Write `notes.json` with one entry per slide id from `stories`. Every field is op
 | `numbers` | id | `count`, `split-flap` or `echo`: how the big numbers animate. |
 
 Slide ids: `intro` (totals), `time` (hours, sessions, streak), `models` (top 5 models), `agents` (podium), `cloud` (chat apps and APIs, only with `--cloud`), `activity` (daily heatmap), `cost` (spend), `repos` (top repos, if any), `hours` (peak hour, coding status, avatar), `outro` (sign-off).
+
+**Language.** Write the notes in the language you and the user speak, and set `lang` to it (`"en"`, `"ru"`, `"de"`, `"ja"`, …). The whole wrapped then shows in that language, so your text and the interface match; without `lang` it follows the viewer's browser. Supported interface languages: en, ru, uk, es, pt, de, fr, it, ja, ko, zh, tr.
 
 Write as yourself, the agent that worked with this person. Cite real numbers from the digest; never invent any. Warm, specific, a little teasing is good. No secrets, prompts, file contents or private details.
 

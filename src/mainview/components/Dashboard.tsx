@@ -5,6 +5,7 @@ import { LogoMark } from "../../wrapped/primitives";
 import { IdleBackdrop } from "../../wrapped/scenes";
 import { canvasToPreviewJpegBase64, renderSummaryCanvas } from "../../wrapped/shareImage";
 import { createShareLink } from "../api";
+import { t, type MessageKey } from "../../wrapped/i18n";
 import { useDashboardData, type DashboardDateRange } from "../hooks/useDashboardData";
 
 const MAX_SHARE_HASH_LENGTH = 60_000;
@@ -18,9 +19,9 @@ interface Toast {
   url?: string;
 }
 
-const SHARE_ITEMS: Array<{ action: ShareAction; title: string; desc: string }> = [
-  { action: "link", title: "Copy share link", desc: "Anyone with the link can view it" },
-  { action: "image", title: "Save image", desc: "A PNG for socials" },
+const shareItems = (): Array<{ action: ShareAction; title: string; desc: string }> => [
+  { action: "link", title: t("app.copyLink"), desc: t("app.copyLinkDesc") },
+  { action: "image", title: t("app.saveImage"), desc: t("app.saveImageDesc") },
 ];
 
 const copyText = async (text: string) => {
@@ -106,9 +107,9 @@ const Dashboard = () => {
         if (action === "image") {
           const canvas = await renderSummaryCanvas(payload);
           const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-          if (!blob) throw new Error("Couldn't make the image.");
+          if (!blob) throw new Error(t("app.imageFailed"));
           download(blob, `ai-wrapped-${new Date().toISOString().slice(0, 10)}.png`);
-          showToast({ text: "Image saved to your downloads" });
+          showToast({ text: t("app.imageSaved") });
           return;
         }
 
@@ -129,10 +130,10 @@ const Dashboard = () => {
           if (encoded.length > MAX_SHARE_HASH_LENGTH) throw new Error(created.error);
           url = `https://ai-wrapped.com/share#${encoded}`;
         }
-        showToast({ text: (await copyText(url)) ? "Link copied" : "Your link is ready", url });
+        showToast({ text: (await copyText(url)) ? t("app.linkCopied") : t("app.linkReady"), url });
       } catch (caught) {
         console.error("Share failed", caught);
-        showToast({ text: caught instanceof Error ? caught.message : "Something went wrong. Try again." });
+        showToast({ text: caught instanceof Error ? caught.message : t("app.error") });
       } finally {
         setBusy(null);
       }
@@ -143,14 +144,14 @@ const Dashboard = () => {
   const actions: ReactNode = (
     <>
       {data.isScanning ? (
-        <span className="hidden items-center gap-2 px-2 text-xs text-[var(--w-text-2)] sm:inline-flex" title="Looking for new sessions">
+        <span className="hidden items-center gap-2 px-2 text-xs text-[var(--w-text-2)] sm:inline-flex" title={t("app.lookingForSessions")}>
           <span className="w-dot" />
-          Updating
+          {t("app.updating")}
         </span>
       ) : null}
       <select
         className="w-select"
-        aria-label="Range"
+        aria-label={t("app.range")}
         value={data.selectedRange}
         onChange={(event) => {
           const next = event.target.value as DashboardDateRange;
@@ -159,7 +160,11 @@ const Dashboard = () => {
       >
         {data.rangeOptions.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {option.value.startsWith("year:")
+              ? option.label.includes("(")
+                ? t("range.thisYear", { year: option.value.slice(5) })
+                : option.value.slice(5)
+              : t(`range.${option.value}` as MessageKey)}
           </option>
         ))}
       </select>
@@ -172,11 +177,11 @@ const Dashboard = () => {
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((value) => !value)}
         >
-          {busy ? "Preparing…" : "Share"}
+          {busy ? t("app.preparing") : t("app.share")}
         </button>
         {menuOpen ? (
           <div className="w-menu" role="menu">
-            {SHARE_ITEMS.map((item) => (
+            {shareItems().map((item) => (
               <button key={item.action} type="button" role="menuitem" onClick={() => void runShare(item.action)}>
                 <span className="w-menu-title">{item.title}</span>
                 <span className="w-menu-desc">{item.desc}</span>
@@ -184,8 +189,8 @@ const Dashboard = () => {
             ))}
             {payload && payload.topRepos.length > 0 ? (
               <button type="button" role="menuitemcheckbox" aria-checked={showRepos} onClick={toggleRepos}>
-                <span className="w-menu-title">{showRepos ? "Hide repo names" : "Show repo names"}</span>
-                <span className="w-menu-desc">{showRepos ? "Names are visible to anyone with the link" : "Shown as codes for now"}</span>
+                <span className="w-menu-title">{showRepos ? t("app.hideRepoNames") : t("app.showRepoNames")}</span>
+                <span className="w-menu-desc">{showRepos ? t("app.namesVisible") : t("app.namesAsCodes")}</span>
               </button>
             ) : null}
           </div>
@@ -197,14 +202,14 @@ const Dashboard = () => {
   const outro = (
     <div className="flex flex-col gap-3">
       <button type="button" className="w-pill w-pill-solid h-14 justify-center text-base" disabled={busy !== null} onClick={() => void runShare("link")}>
-        {busy === "link" ? "Creating link…" : "Copy share link"}
+        {busy === "link" ? t("app.creatingLink") : t("app.copyLink")}
       </button>
       <div className="grid grid-cols-2 gap-3">
         <button type="button" className="w-pill justify-center" disabled={busy !== null || !payload?.topRepos.length} onClick={toggleRepos}>
-          {showRepos ? "Hide repos" : "Show repos"}
+          {showRepos ? t("app.hideRepos") : t("app.showRepos")}
         </button>
         <button type="button" className="w-pill justify-center" disabled={busy !== null} onClick={() => void runShare("image")}>
-          Save image
+          {t("app.saveImage")}
         </button>
       </div>
       <div className="mt-4 flex gap-3 text-sm text-[var(--w-text-2)]">
@@ -212,7 +217,7 @@ const Dashboard = () => {
           GitHub
         </button>
         <button type="button" className="w-pill" onClick={() => open("https://x.com/gulivan_dev")}>
-          Follow on X
+          {t("app.followX")}
         </button>
       </div>
     </div>
@@ -223,7 +228,7 @@ const Dashboard = () => {
       <span className="min-w-0">{toast.text}</span>
       {toast.url ? (
         <button type="button" className="w-pill" onClick={() => open(toast.url as string)}>
-          Open
+          {t("app.open")}
         </button>
       ) : null}
     </div>
@@ -235,13 +240,13 @@ const Dashboard = () => {
         <IdleBackdrop />
         <main className="w-page flex min-h-screen flex-col items-center justify-center gap-6 px-6 text-center">
           <LogoMark className="h-14 w-14" />
-          <h1 className="w-display w-display-md">{data.error ? "Couldn't load your stats" : "Wrapping up your year…"}</h1>
+          <h1 className="w-display w-display-md">{data.error ? t("app.errorTitle") : t("app.loadingTitle")}</h1>
           <p className="w-muted max-w-md">
-            {data.error ? data.error : "Reading your agent sessions. The first run can take a minute."}
+            {data.error ? data.error : t("app.loadingText")}
           </p>
           {data.error ? (
             <button type="button" className="w-pill w-pill-solid" onClick={() => void data.refresh()}>
-              Try again
+              {t("app.tryAgain")}
             </button>
           ) : null}
         </main>

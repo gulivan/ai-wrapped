@@ -45,9 +45,9 @@
           <span>AI Wrapped</span>
         </a>
         <nav class="flex items-center gap-2">
-          <a class="w-pill hidden sm:inline-flex" href="/demo">Demo</a>
+          <a class="w-pill hidden sm:inline-flex" href="/demo" data-i18n="landing.nav.demo">Demo</a>
           <a class="w-pill hidden sm:inline-flex" href="https://github.com/gulivan/ai-wrapped" target="_blank" rel="noopener">GitHub</a>
-          <a class="w-pill w-pill-solid" href="#get">Get it</a>
+          <a class="w-pill w-pill-solid" href="#get" data-i18n="landing.nav.get">Get it</a>
         </nav>
       </div>
     </header>
@@ -55,18 +55,18 @@
     <main class="w-page">
       <!-- Hero -->
       <section data-shader class="relative flex min-h-[100svh] flex-col items-center justify-center px-5 pb-16 pt-28 text-center" data-seen="false" data-reveal>
-        <h1 class="w-display w-display-xl w-halo mt-5 max-w-[12ch]" style="--w-accent:#ffffff;--w-c0:#ff6b5e;--w-c1:#9d8bff;--w-c2:#39c6c9;--w-c3:#c9f7f3">
+        <h1 class="w-display w-display-xl w-halo mt-5 max-w-[12ch]" data-i18n-words="landing.hero.title" data-start="1" data-accent-last style="--w-accent:#ffffff;--w-c0:#ff6b5e;--w-c1:#9d8bff;--w-c2:#39c6c9;--w-c3:#c9f7f3">
           <span class="w-word"><span class="w-fill-pearl" style="--i: 1">Your</span></span>
           <span class="w-word"><span class="w-fill-pearl" style="--i: 2">agents,</span></span>
           <span class="w-word w-italic"><span class="w-fill" style="--i: 3">wrapped.</span></span>
         </h1>
-        <p class="w-muted mx-auto mt-6 max-w-xl text-lg w-reveal" style="--i: 5">
+        <p class="w-muted mx-auto mt-6 max-w-xl text-lg w-reveal" style="--i: 5" data-i18n="landing.hero.text">
           Tokens, spend, models, streaks and late nights from every coding agent you use. Built from the logs already on your machine.
         </p>
 
         <div class="mt-10 grid w-[min(54rem,calc(100vw-2.5rem))] gap-4 text-left md:grid-cols-2 w-reveal" style="--i: 6" id="get">
           <div class="w-cta-card">
-            <p class="w-label">Run it</p>
+            <p class="w-label" data-i18n="landing.run.label">Run it</p>
             <div class="w-segment mt-3" role="group" aria-label="Package manager">
               <button type="button" aria-pressed="true" data-pkg="npx ai-wrapped@latest">npx</button>
               <button type="button" aria-pressed="false" data-pkg="bunx ai-wrapped@latest">bunx</button>
@@ -74,28 +74,28 @@
             </div>
             <button type="button" id="copy" class="w-copy mt-3" aria-label="Copy install command">
               <span class="truncate"><span class="text-white/40">$ </span><span id="cmd">npx ai-wrapped@latest</span></span>
-              <span id="copy-label" class="w-copy-label">Copy</span>
+              <span id="copy-label" class="w-copy-label" data-i18n="landing.copy">Copy</span>
             </button>
-            <p class="mt-3 text-sm text-white/55">Opens your wrapped in the browser. Runs on your computer.</p>
+            <p class="mt-3 text-sm text-white/55" data-i18n="landing.run.note">Opens your wrapped in the browser. Runs on your computer.</p>
           </div>
           <div class="w-cta-card">
-            <p class="w-label">Or ask your agent</p>
+            <p class="w-label" data-i18n="landing.ask.label">Or ask your agent</p>
             <button type="button" id="copy-prompt" class="w-copy w-copy-prompt mt-3" aria-label="Copy prompt for your agent">
-              <span id="agent-prompt">Go to ai-wrapped.com and make my AI Wrapped.</span>
-              <span id="copy-prompt-label" class="w-copy-label">Copy</span>
+              <span id="agent-prompt" data-i18n="landing.ask.prompt">Go to ai-wrapped.com and make my AI Wrapped.</span>
+              <span id="copy-prompt-label" class="w-copy-label" data-i18n="landing.copy">Copy</span>
             </button>
             <p class="mt-3 text-sm text-white/55">
-              Claude Code, Codex, Gemini CLI or any agent with a shell. It reads your logs locally and shares nothing unless you say so.
-              Agents: start at <a class="underline decoration-white/30 underline-offset-4 hover:text-white" href="/agents.md">ai-wrapped.com/agents.md</a>.
+              <span data-i18n="landing.ask.note">Claude Code, Codex, agy or any agent with a shell. It reads your logs locally and shares nothing unless you say so.</span>
+              <span data-i18n-link="landing.ask.agents">Agents: start at <a class="underline decoration-white/30 underline-offset-4 hover:text-white" href="/agents.md">ai-wrapped.com/agents.md</a>.</span>
             </p>
           </div>
         </div>
         <div class="mt-6 flex flex-wrap items-center justify-center gap-3 w-reveal" style="--i: 7">
-          <a class="w-pill w-pill-solid h-12 px-6" href="/demo">See a demo</a>
+          <a class="w-pill w-pill-solid h-12 px-6" href="/demo" data-i18n="landing.demo">See a demo</a>
           <a class="w-pill h-12 px-6" href="https://github.com/gulivan/ai-wrapped" target="_blank" rel="noopener">GitHub</a>
         </div>
 
-        <a href="#stories" class="absolute bottom-6 left-1/2 -translate-x-1/2 text-xs uppercase tracking-[0.2em] text-white/50 hover:text-white" style="animation: w-float 2.4s ease-in-out infinite">Scroll</a>
+        <a href="#stories" class="absolute bottom-6 left-1/2 -translate-x-1/2 text-xs uppercase tracking-[0.2em] text-white/50 hover:text-white" style="animation: w-float 2.4s ease-in-out infinite" data-i18n="landing.scroll">Scroll</a>
       </section>
 
       <!-- Agents marquee -->
@@ -109,7 +109,7 @@
       <!-- Stories showcase -->
       <section id="stories" class="relative bg-[#0c0b10] px-5 py-28" data-seen="false" data-reveal>
         <div class="mx-auto max-w-6xl">
-          <h2 class="w-display w-display-lg mt-3 max-w-[16ch]">
+          <h2 class="w-display w-display-lg mt-3 max-w-[16ch]" data-i18n-words="landing.stories.title" data-start="1">
             <span class="w-word"><span class="w-fill-pearl" style="--i: 1">One</span></span>
             <span class="w-word"><span class="w-fill-pearl" style="--i: 2">year.</span></span>
             <span class="w-word"><span class="w-fill-pearl" style="--i: 3">Nine</span></span>
@@ -119,14 +119,14 @@
           <div class="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             <!-- Time -->
             <article class="story-card w-grain w-reveal-scale" style="--i: 3; --w-accent: #7fe3df; --bg: radial-gradient(70% 50% at 10% 0%, #2fc3c4cc, transparent 65%), radial-gradient(60% 50% at 100% 100%, #9b8cffaa, transparent 60%), radial-gradient(50% 40% at 0% 100%, #c6e84b88, transparent 60%), #0c0b10">
-              <p class="w-label">Time with your agents</p>
-              <p class="w-display mt-auto text-[2.1rem]">You spent <span class="w-accent" data-count="412">412</span> <span class="w-accent">hours</span> building with AI.</p>
-              <p class="mt-3 text-sm text-white/60">That's 17.2 full days.</p>
+              <p class="w-label" data-i18n="landing.card.time.label">Time with your agents</p>
+              <p class="w-display mt-auto text-[2.1rem]" data-i18n-card="time" data-n="412">You spent <span class="w-accent"><span data-count="412">412</span> hours</span> building with AI.</p>
+              <p class="mt-3 text-sm text-white/60" data-i18n-card="fullDays" data-n="17.2">That's 17.2 full days.</p>
             </article>
 
             <!-- Models -->
             <article class="story-card w-grain w-reveal-scale" style="--i: 4; --w-accent: #a9a2ff; --bg: radial-gradient(70% 45% at 90% 0%, #8a7dffcc, transparent 65%), radial-gradient(60% 45% at 0% 100%, #ff7ac8aa, transparent 60%), #0c0b10">
-              <p class="w-label">Your top models</p>
+              <p class="w-label" data-i18n="landing.card.models.label">Your top models</p>
               <ol class="mt-auto w-rank text-left">
                 <li class="w-rank-row !py-3"><span class="w-rank-index">1</span><span class="w-rank-name !text-xl">Opus</span><span class="w-rank-value">58%</span></li>
                 <li class="w-rank-row !py-3"><span class="w-rank-index">2</span><span class="w-rank-name !text-xl">GPT</span><span class="w-rank-value">27%</span></li>
@@ -137,17 +137,17 @@
 
             <!-- Activity -->
             <article class="story-card w-grain w-reveal-scale" style="--i: 5; --w-accent: #6fe0c8; --bg: radial-gradient(70% 45% at 0% 0%, #1fb5a3cc, transparent 65%), radial-gradient(55% 45% at 100% 100%, #ff6b5eaa, transparent 60%), #0c0b10">
-              <p class="w-label">Daily activity</p>
+              <p class="w-label" data-i18n="landing.card.activity.label">Daily activity</p>
               <div class="mt-auto">
                 <div class="w-heat" id="mini-heat" style="--w-cell: 9px; --w-gap: 3px"></div>
-                <p class="w-display mt-5 text-[1.9rem]">You showed up <span class="w-accent">281 days</span></p>
+                <p class="w-display mt-5 text-[1.9rem]" data-i18n-card="activity" data-n="281">You showed up <span class="w-accent">281 days</span></p>
               </div>
             </article>
 
             <!-- Status -->
             <article class="story-card w-grain w-reveal-scale" style="--i: 6; --w-accent: #b6a8ff; --bg: radial-gradient(70% 50% at 100% 0%, #5b4bffcc, transparent 65%), radial-gradient(55% 45% at 0% 100%, #ff5fa2aa, transparent 60%), #0c0b10">
-              <p class="w-label">Your coding status</p>
-              <p class="w-display w-italic mt-auto text-[2.6rem] w-accent">Night Owl</p>
+              <p class="w-label" data-i18n="landing.card.status.label">Your coding status</p>
+              <p class="w-display w-italic mt-auto text-[2.6rem] w-accent" data-i18n="status.nightOwl.label">Night Owl</p>
               <div class="mt-4 flex h-16 items-end gap-[3px]" id="mini-bars"></div>
             </article>
           </div>
@@ -158,16 +158,16 @@
       <section class="relative bg-[#0c0b10] px-5 pb-28" data-seen="false" data-reveal>
         <div class="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">
           <article class="w-panel w-reveal" style="--i: 0">
-            <p class="w-display w-display-sm" style="color: #ff8a6e">15 agents, one view</p>
-            <p class="w-muted mt-3 text-sm leading-relaxed">Claude Code, Codex, Gemini, Copilot, OpenCode and more, merged into one timeline.</p>
+            <p class="w-display w-display-sm" style="color: #ff8a6e" data-i18n="landing.feature.agents.title">15 agents, one view</p>
+            <p class="w-muted mt-3 text-sm leading-relaxed" data-i18n="landing.feature.agents.text">Claude Code, Codex, agy, OpenCode and more, merged into one timeline.</p>
           </article>
           <article class="w-panel w-reveal" style="--i: 1">
-            <p class="w-display w-display-sm" style="color: #c5e85a">Every dollar counted</p>
-            <p class="w-muted mt-3 text-sm leading-relaxed">Spend per day, per agent and per model, with your most expensive day called out.</p>
+            <p class="w-display w-display-sm" style="color: #c5e85a" data-i18n="landing.feature.spend.title">Every dollar counted</p>
+            <p class="w-muted mt-3 text-sm leading-relaxed" data-i18n="landing.feature.spend.text">Spend per day, per agent and per model, with your most expensive day called out.</p>
           </article>
           <article class="w-panel w-reveal" style="--i: 2">
-            <p class="w-display w-display-sm" style="color: #7fe3df">Stays on your machine</p>
-            <p class="w-muted mt-3 text-sm leading-relaxed">Reads the session logs on disk. No API keys, no account. Data leaves only when you share it.</p>
+            <p class="w-display w-display-sm" style="color: #7fe3df" data-i18n="landing.feature.local.title">Stays on your machine</p>
+            <p class="w-muted mt-3 text-sm leading-relaxed" data-i18n="landing.feature.local.text">Reads the session logs on disk. No API keys, no account. Data leaves only when you share it.</p>
           </article>
         </div>
       </section>
@@ -176,18 +176,18 @@
       <section class="relative overflow-hidden px-5 py-32" data-seen="false" data-reveal data-shader>
         <div class="relative mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
           <div>
-            <h2 class="w-display w-display-lg mt-3">
+            <h2 class="w-display w-display-lg mt-3" data-i18n-words="landing.share.title" data-start="1">
               <span class="w-word"><span class="w-fill-pearl" style="--i: 1">One</span></span>
               <span class="w-word"><span class="w-fill-pearl" style="--i: 2">link.</span></span>
               <span class="w-word"><span class="w-fill-pearl" style="--i: 3">Every</span></span>
               <span class="w-word"><span class="w-fill-pearl" style="--i: 4">story.</span></span>
             </h2>
-            <p class="w-muted mt-5 max-w-md text-lg w-reveal" style="--i: 5">Send a short link with a rich preview, save an image for socials, or export a PDF. Repo names stay hidden unless you choose to show them.</p>
+            <p class="w-muted mt-5 max-w-md text-lg w-reveal" style="--i: 5" data-i18n="landing.share.text">Send a short link with a rich preview, or save an image for socials. Repo names stay hidden unless you choose to show them.</p>
           </div>
           <div class="w-panel w-reveal-scale" style="--i: 4; padding: 0">
             <img src="/og.jpg" alt="Example AI Wrapped share image" width="1200" height="630" loading="lazy" decoding="async" class="block w-full rounded-t-[28px]" />
             <div class="px-5 py-4">
-              <p class="text-sm font-semibold">My 2026 Wrapped</p>
+              <p class="text-sm font-semibold" data-i18n="landing.share.example">My 2026 Wrapped</p>
               <p class="text-xs text-white/50">ai-wrapped.com/s/k3x9Qa</p>
             </div>
           </div>
@@ -196,14 +196,14 @@
 
       <!-- CTA -->
       <section class="relative bg-[#0c0b10] px-5 py-28 text-center" data-seen="false" data-reveal>
-        <h2 class="w-display w-display-xl mx-auto max-w-[12ch]">
+        <h2 class="w-display w-display-xl mx-auto max-w-[12ch]" data-i18n-words="landing.cta.title" data-start="0" data-accent-last>
           <span class="w-word"><span class="w-fill-pearl" style="--i: 0">Get</span></span>
           <span class="w-word w-italic"><span class="w-fill" style="--i: 1; --w-accent:#ffffff">yours.</span></span>
         </h2>
         <div class="mt-10 flex flex-wrap justify-center gap-3 w-reveal" style="--i: 3">
-          <a class="w-pill w-pill-solid h-12 px-6" href="#get">Install with one command</a>
-          <a class="w-pill h-12 px-6" href="/demo">See a demo</a>
-          <a class="w-pill h-12 px-6" href="https://github.com/gulivan/ai-wrapped" target="_blank" rel="noopener">Star on GitHub</a>
+          <a class="w-pill w-pill-solid h-12 px-6" href="#get" data-i18n="landing.cta.install">Install with one command</a>
+          <a class="w-pill h-12 px-6" href="/demo" data-i18n="landing.demo">See a demo</a>
+          <a class="w-pill h-12 px-6" href="https://github.com/gulivan/ai-wrapped" target="_blank" rel="noopener" data-i18n="landing.cta.star">Star on GitHub</a>
         </div>
       </section>
 

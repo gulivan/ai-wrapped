@@ -4,7 +4,8 @@ import WrappedStories, { scenePalette, storyDefs, type RepoControls } from "./Wr
 import { LogoMark } from "./primitives";
 import { CrystalBall, SceneBackdrop, type SceneCenter } from "./scenes";
 import { THEMES } from "./palettes";
-import { SoundButton } from "./music/SoundButton";
+import { requestSound, SoundButton } from "./music/SoundButton";
+import { resolveLocale, setLocale, t } from "./i18n";
 
 const GlowCursor = lazy(() => import("./rb/GlowCursor"));
 
@@ -56,10 +57,18 @@ const INTERACTIVE = "a, button, select, input, textarea, label, summary, [role='
  * Flow mode (print, reduced motion): a plain scrolling page.
  */
 const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: WrappedShellProps) => {
-  const defs = useMemo(() => storyDefs(data, only), [data, only]);
+  // Language first, so every story renders in it: the agent's (its notes are
+  // written in it), else the browser's.
+  const locale = resolveLocale(data.notes?.lang);
+  setLocale(locale);
+  const defs = useMemo(() => storyDefs(data, only), [data, only, locale]);
+  // Start screen: one tap turns the sound on (phones need it) and starts the stories.
+  const [gate, setGate] = useState(() => !instant);
+  const gateRef = useRef(gate);
+  gateRef.current = gate;
   const [deck] = useState(() => wantsDeck(instant));
   const [active, setActive] = useState(0);
-  const [seen, setSeen] = useState<ReadonlySet<number>>(() => new Set([0]));
+  const [seen, setSeen] = useState<ReadonlySet<number>>(() => new Set(instant ? [0] : []));
   const [autoplay, setAutoplay] = useState(true);
   const layers = useRef<Array<HTMLElement | null>>([]);
   const scenes = useRef<Array<HTMLElement | null>>([]);
@@ -170,7 +179,8 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
 
     const nearest = Math.round(progress);
     if (nearest !== activeRef.current) onActive(nearest);
-    if (nextSeen.length > 0) {
+    // Nothing animates in behind the start screen.
+    if (nextSeen.length > 0 && !gateRef.current) {
       setSeen((current) => (nextSeen.every((i) => current.has(i)) ? current : new Set([...current, ...nextSeen])));
     }
   }, [defs.length, onActive]);
@@ -368,7 +378,8 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
       const def = defs[index];
       const isLast = index >= defs.length - 1;
       const duration = STORY_MS[def?.id ?? ""] ?? DEFAULT_STORY_MS;
-      const running = autoplay && !isLast && !tween.current && !holding.current && document.visibilityState === "visible";
+      const running =
+        autoplay && !gateRef.current && !isLast && !tween.current && !holding.current && document.visibilityState === "visible";
       if (running) elapsed.current += dt;
       bars.current.forEach((bar, i) => {
         if (!bar) return;
@@ -394,6 +405,14 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
     window.addEventListener("pointerdown", onPointer, { capture: true });
     return () => window.removeEventListener("pointerdown", onPointer, { capture: true });
   }, [deck]);
+
+  const begin = (withSound: boolean) => {
+    requestSound(withSound);
+    elapsed.current = 0;
+    setGate(false);
+    gateRef.current = false;
+    setSeen((current) => (current.has(activeRef.current) ? current : new Set([...current, activeRef.current])));
+  };
 
   const jump = (index: number) => {
     if (deck) {
@@ -443,6 +462,31 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
           />
         </Suspense>
       ) : null}
+      {gate ? (
+        <div className="w-gate" data-sound-gate role="dialog" aria-modal="true" aria-label={t("start.title")}>
+          <div className="w-gate-card">
+            <LogoMark className="h-14 w-14" />
+            <p className="w-display w-display-md">{t("start.title")}</p>
+            <button
+              type="button"
+              className="w-pill w-pill-solid h-14 w-full justify-center text-base"
+              autoFocus
+              onClick={() => begin(true)}
+            >
+              <span className="w-sound-bars" aria-hidden="true" data-on="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+              {t("start.withSound")}
+            </button>
+            <button type="button" className="w-gate-quiet" onClick={() => begin(false)}>
+              {t("start.withoutSound")}
+            </button>
+          </div>
+        </div>
+      ) : null}
       <header className="w-topbar">
         <div className="w-topbar-inner">
           <a
@@ -464,8 +508,8 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
                 type="button"
                 className="w-pill w-autoplay"
                 aria-pressed={autoplay}
-                aria-label={autoplay ? "Pause stories" : "Play stories"}
-                title={autoplay ? "Pause stories" : "Play stories"}
+                aria-label={autoplay ? t("player.pause") : t("player.play")}
+                title={autoplay ? t("player.pause") : t("player.play")}
                 onClick={() => {
                   elapsed.current = autoplay ? elapsed.current : 0;
                   setAutoplay((value) => !value);
@@ -487,7 +531,7 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
             {actions}
           </div>
         </div>
-        <nav className="w-progress" aria-label="Stories">
+        <nav className="w-progress" aria-label={t("player.stories")}>
           {defs.map((def, i) => (
             <button
               key={def.id}

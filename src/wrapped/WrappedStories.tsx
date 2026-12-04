@@ -9,8 +9,9 @@ import { BRAND_COLORS, BrandLogo, brandForAgent, brandForModel } from "./brandIc
 import { FancyNumber } from "./numbers";
 import type { ScenePalette } from "./scenes";
 import { SOURCE_COLORS, SOURCE_LABELS } from "./lib/constants";
-import { formatDate, formatDuration, formatNumber, formatTokens, formatUsd } from "./lib/formatters";
-import { formatHourLabel, hasHourlyActivity } from "./lib/hourly";
+import { formatDate, formatDuration, formatNumber, formatTokens, hourLabel, shortDate, usd, weekdayName } from "./lib/formatters";
+import { hasHourlyActivity } from "./lib/hourly";
+import { t, tp, type MessageKey } from "./i18n";
 
 export type CostGroupBy = "none" | "by-agent" | "by-model";
 export type CostAgentFilter = "all" | SessionSource;
@@ -49,50 +50,25 @@ interface WrappedStoriesProps {
 
 const ONE_DAY_MS = 86_400_000;
 
-const usd = (value: number): string => {
-  const safe = Math.max(0, value);
-  if (safe >= 10_000) {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      notation: "compact",
-      maximumFractionDigits: 1,
-    }).format(safe);
-  }
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: safe >= 100 ? 0 : 2,
-    maximumFractionDigits: safe >= 100 ? 0 : 2,
-  }).format(safe);
-};
-
 const int = (value: number) => formatNumber(Math.max(0, Math.round(value)));
 
-const shortDate = (value: string): string => {
-  const parsed = Date.parse(`${value}T00:00:00Z`);
-  if (Number.isNaN(parsed)) return value;
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(parsed);
-};
-
 export const heroCopy = (range: string): { lines: [string, string] } => {
-  if (range.startsWith("year:")) {
-    const year = range.slice(5);
-    return { lines: [year, "Wrapped"] };
-  }
-  const map: Record<string, [string, string]> = {
-    last7: ["Your week", "in AI"],
-    last30: ["Your month", "in AI"],
-    last90: ["Your quarter", "in AI"],
-    last365: ["Your year", "in AI"],
-  };
-  return { lines: map[range] ?? ["Your AI", "Wrapped"] };
+  if (range.startsWith("year:")) return { lines: [range.slice(5), t("hero.year.second")] };
+  const key = ["last7", "last30", "last90", "last365"].includes(range) ? range : "other";
+  return { lines: [t(`hero.${key}.first` as MessageKey), t(`hero.${key}.second` as MessageKey)] };
 };
 
-const periodWord = (range: string): string => {
-  if (range.startsWith("year:")) return range.slice(5);
-  return ({ last7: "week", last30: "month", last90: "quarter", last365: "year" } as Record<string, string>)[range] ?? "year";
+const outroTitle = (range: string): string => {
+  if (range.startsWith("year:")) return t("outro.title.year", { year: range.slice(5) });
+  const key = ["last7", "last30", "last90", "last365"].includes(range) ? range : "last365";
+  return t(`outro.title.${key}` as MessageKey);
 };
+
+/** Story name for the progress bar. */
+export const storyLabel = (id: string): string => t(`story.${id}` as MessageKey);
+
+const dateRange = (from: string, to: string, format: (value: string) => string = formatDate) =>
+  t("date.range", { from: format(from), to: format(to) });
 
 const MODEL_COLORS = ["#ff6b5e", "#9d8bff", "#39c6c9", "#c6e84b", "#ffb347", "#ff7ac8", "#7fe3df", "#d9d4ff"];
 
@@ -122,7 +98,13 @@ export const storyDefs = (data: SharePayload, only?: string[]): StoryDef[] => {
   const defs = ids.map((id): StoryDef => {
     const spec = data.notes?.stories[id as keyof NonNullable<SharePayload["notes"]>["stories"]] ?? {};
     const base = BASE_DEFS[id];
-    return { ...base, background: spec.background ?? base.background, numbers: spec.numbers ?? base.numbers, spec };
+    return {
+      ...base,
+      label: storyLabel(id),
+      background: spec.background ?? base.background,
+      numbers: spec.numbers ?? base.numbers,
+      spec,
+    };
   });
   return only ? defs.filter((def) => only.includes(def.id)) : defs;
 };
@@ -263,18 +245,18 @@ const IntroStory = ({ data, def }: BodyProps) => {
         )}
       </h1>
       <Subtitle def={def} className="text-base">
-        {formatDate(data.dateFrom)} – {formatDate(data.dateTo)}
+        {dateRange(data.dateFrom, data.dateTo)}
       </Subtitle>
       {def.spec.subtitle ? (
         <p className="w-label mt-3 w-reveal" style={stagger(3)}>
-          {formatDate(data.dateFrom)} – {formatDate(data.dateTo)}
+          {dateRange(data.dateFrom, data.dateTo)}
         </p>
       ) : null}
       <div className="w-grid w-grid-4 mt-10">
-        <StatPanel i={4} def={def} label="Sessions" value={data.totalSessions} format={int} />
-        <StatPanel i={5} def={def} label="Tokens" value={data.totalTokens} format={formatTokens} />
-        <StatPanel i={6} def={def} label="Spend" value={data.totalCostUsd} format={usd} />
-        <StatPanel i={7} def={def} label="Tool calls" value={data.totalToolCalls} format={int} />
+        <StatPanel i={4} def={def} label={t("common.sessions")} value={data.totalSessions} format={int} />
+        <StatPanel i={5} def={def} label={t("common.tokens")} value={data.totalTokens} format={formatTokens} />
+        <StatPanel i={6} def={def} label={t("common.spend")} value={data.totalCostUsd} format={usd} />
+        <StatPanel i={7} def={def} label={t("common.toolCalls")} value={data.totalToolCalls} format={int} />
       </div>
     </>
   );
@@ -311,7 +293,7 @@ const TimeStory = ({ data, def }: BodyProps) => {
   const hero = (
     <FancyNumber
       value={hours}
-      format={(v) => `${formatNumber(Math.round(v))} hours`}
+      format={(v) => tp("n.hours", Math.round(v))}
       look={def.numbers}
       colors={numberColors(def)}
     />
@@ -320,19 +302,19 @@ const TimeStory = ({ data, def }: BodyProps) => {
     <>
       <Headline def={def} hero={hero}>
         <h2 className="w-display w-display-lg mt-3 max-w-[18ch]">
-          <SplitText fill="pearl" text="You spent" /> <span className="w-fill">{hero}</span>{" "}
-          <SplitText fill="pearl" text="building with AI." delay={3} />
+          <SplitText fill="pearl" text={t("time.before")} /> <span className="w-fill">{hero}</span>{" "}
+          {t("time.after") ? <SplitText fill="pearl" text={t("time.after")} delay={3} /> : null}
         </h2>
       </Headline>
       <Subtitle def={def} i={4}>
-        That's {(data.totalDurationMs / ONE_DAY_MS).toFixed(1)} full days.
+        {t("time.fullDays", { n: new Intl.NumberFormat(undefined, { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(data.totalDurationMs / ONE_DAY_MS) })}
       </Subtitle>
       <div className="w-grid w-grid-2 mt-8">
         <div className="w-grid grid-cols-2">
           <StatPanel
             i={5}
             def={def}
-            label="Average session"
+            label={t("time.average")}
             value={data.averageSessionDurationMs}
             format={(v) => formatDuration(Math.round(v))}
             small
@@ -340,7 +322,7 @@ const TimeStory = ({ data, def }: BodyProps) => {
           <StatPanel
             i={6}
             def={def}
-            label="Longest session"
+            label={t("time.longest")}
             value={data.longestSessionEstimateMs}
             format={(v) => formatDuration(Math.round(v))}
             small
@@ -349,11 +331,11 @@ const TimeStory = ({ data, def }: BodyProps) => {
             <StatPanel
               def={def}
               i={7}
-              label="Current streak"
+              label={t("time.streak")}
               value={data.currentStreakDays}
-              format={(v) => `${int(v)} ${Math.round(v) === 1 ? "day" : "days"}`}
+              format={(v) => tp("n.days", Math.round(v))}
               note={
-                data.currentStreakStartDate ? `Since ${formatDate(data.currentStreakStartDate)}` : "Start a new one today"
+                data.currentStreakStartDate ? t("time.since", { date: formatDate(data.currentStreakStartDate) }) : t("time.startNew")
               }
               small
             />
@@ -366,9 +348,9 @@ const TimeStory = ({ data, def }: BodyProps) => {
               <CountUp value={coverage} format={(v) => `${v.toFixed(0)}%`} className="w-stat-value mt-0" />
             </div>
           </div>
-          <p className="w-label mt-4">Days with activity</p>
+          <p className="w-label mt-4">{t("time.daysWithActivity")}</p>
           <p className="w-stat-note">
-            {int(data.activeDays)} of {int(data.dateSpanDays)} days
+            {t("time.daysOf", { a: int(data.activeDays), b: int(data.dateSpanDays) })}
           </p>
         </article>
       </div>
@@ -386,8 +368,8 @@ const ModelsStory = ({ data, def }: BodyProps) => {
   if (!top) {
     return (
       <>
-        <StoryHead def={def} title="Your top models" />
-        <Empty>No model activity in this range.</Empty>
+        <StoryHead def={def} title={t("models.title")} />
+        <Empty>{t("models.empty")}</Empty>
       </>
     );
   }
@@ -395,7 +377,7 @@ const ModelsStory = ({ data, def }: BodyProps) => {
   return (
     <div className="w-models">
       <h2 className="w-display w-display-md mt-2">
-        <SplitText text={def.spec.title ?? "Your top models"} fill="pearl" />
+        <SplitText text={def.spec.title ?? t("models.title")} fill="pearl" />
       </h2>
       {def.spec.subtitle ? <Subtitle def={def} i={1} /> : null}
       {/* #1 sits in the middle of the light tunnel. */}
@@ -407,13 +389,13 @@ const ModelsStory = ({ data, def }: BodyProps) => {
         >
           <BrandLogo brand={topBrand} name={top.model} size="100%" />
         </span>
-        <p className="w-label mt-5">Your #1 model</p>
+        <p className="w-label mt-5">{t("models.first")}</p>
         <p className="w-display w-display-md mt-2 break-words">
           <span className="w-fill">{top.model}</span>
         </p>
         <p className="w-muted mt-2 w-num">
           <FancyNumber value={share(top.tokens)} format={(v) => `${v.toFixed(0)}%`} look={def.numbers} colors={numberColors(def)} />{" "}
-          of your tokens · {formatTokens(top.tokens)} · {usd(top.costUsd)}
+          {t("models.ofTokens")} · {formatTokens(top.tokens)} · {usd(top.costUsd)}
         </p>
       </div>
       {rest.length > 0 ? (
@@ -441,7 +423,7 @@ const ModelsStory = ({ data, def }: BodyProps) => {
       ) : null}
       {rows.length > 5 ? (
         <p className="w-label mt-4 w-reveal" style={stagger(9)}>
-          {rows.length} models used in total
+          {tp("models.count", rows.length)}
         </p>
       ) : null}
     </div>
@@ -483,7 +465,7 @@ const agentRowsFrom = (data: SharePayload): AgentRow[] => {
     {
       key: "other",
       source: "other",
-      label: "Others",
+      label: t("common.others"),
       tokens: minor.reduce((s, r) => s + r.tokens, 0),
       sessions: minor.reduce((s, r) => s + r.sessions, 0),
       costUsd: minor.reduce((s, r) => s + r.costUsd, 0),
@@ -506,9 +488,9 @@ const AgentsStory = ({ data, def }: BodyProps) => {
   const total = rows.reduce((sum, row) => sum + row.tokens, 0);
   return (
     <div className="w-agents">
-      <StoryHead def={def} title="Your agent lineup" />
+      <StoryHead def={def} title={t("agents.title")} />
       {rows.length === 0 ? (
-        <Empty>No agent activity in this range.</Empty>
+        <Empty>{t("agents.empty")}</Empty>
       ) : (
         <>
           <div className="w-podium">
@@ -536,7 +518,7 @@ const AgentsStory = ({ data, def }: BodyProps) => {
                   <div className="w-podium-step">
                     <span className="w-podium-place w-num">{place + 1}</span>
                     <span className="w-podium-meta w-num">
-                      {formatTokens(row.tokens)} · {int(row.sessions)} sessions
+                      {formatTokens(row.tokens)} · {tp("n.sessions", row.sessions)}
                     </span>
                   </div>
                 </div>
@@ -564,7 +546,7 @@ const AgentsStory = ({ data, def }: BodyProps) => {
             </div>
           ) : null}
           <p className="w-label mt-5 w-reveal" style={stagger(9)}>
-            {formatTokens(total)} tokens across {rows.length} {rows.length === 1 ? "agent" : "agents"}
+            {t("agents.total", { tokens: formatTokens(total), agents: tp("n.agents", rows.length) })}
           </p>
         </>
       )}
@@ -580,10 +562,9 @@ const CloudStory = ({ data, def }: BodyProps) => {
   const estimated = rows.some((row) => row.estimated);
   return (
     <>
-      <StoryHead def={def} title="Beyond the terminal" />
+      <StoryHead def={def} title={t("cloud.title")} />
       <Subtitle def={def} i={1}>
-        {estimated ? "About " : ""}
-        {formatTokens(total)} more tokens in chats and APIs, on top of your coding agents.
+        {t(estimated ? "cloud.subtitleAbout" : "cloud.subtitle", { tokens: formatTokens(total) })}
       </Subtitle>
       <div className="w-cloud">
         {rows.map((row, i) => {
@@ -596,8 +577,8 @@ const CloudStory = ({ data, def }: BodyProps) => {
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{row.label}</span>
                 <span className="w-stat-note">
-                  {row.kind === "api" ? "API" : "Chat"}
-                  {row.conversations !== undefined ? ` · ${int(row.conversations)} conversations` : ""}
+                  {row.kind === "api" ? t("cloud.api") : t("cloud.chat")}
+                  {row.conversations !== undefined ? ` · ${tp("n.conversations", row.conversations)}` : ""}
                   {row.costUsd ? ` · ${usd(row.costUsd)}` : ""}
                 </span>
               </span>
@@ -709,15 +690,15 @@ const Heatmap = ({ data }: { data: SharePayload }) => {
         >
           <strong>{formatDate(hover.cell.date)}</strong>
           <div className="w-tip-row">
-            <span>Tokens</span>
+            <span>{t("common.tokens")}</span>
             <span className="w-num">{formatTokens(hover.cell.tokens)}</span>
           </div>
           <div className="w-tip-row">
-            <span>Sessions</span>
+            <span>{t("common.sessions")}</span>
             <span className="w-num">{int(hover.cell.sessions)}</span>
           </div>
           <div className="w-tip-row">
-            <span>Spend</span>
+            <span>{t("common.spend")}</span>
             <span className="w-num">{usd(hover.cell.costUsd)}</span>
           </div>
           {agentsFor(hover.cell.date).map((entry) => (
@@ -734,13 +715,13 @@ const Heatmap = ({ data }: { data: SharePayload }) => {
 
 const ActivityStory = ({ data, def }: BodyProps) => {
   const hero = (
-    <FancyNumber value={data.activeDays} format={(v) => `${int(v)} days`} look={def.numbers} colors={numberColors(def)} />
+    <FancyNumber value={data.activeDays} format={(v) => tp("n.days", Math.round(v))} look={def.numbers} colors={numberColors(def)} />
   );
   return (
   <>
     <Headline def={def} hero={hero}>
       <h2 className="w-display w-display-lg mt-3">
-        <SplitText fill="pearl" text="You showed up" /> <span className="w-fill">{hero}</span>
+        <SplitText fill="pearl" text={t("activity.before")} /> <span className="w-fill">{hero}</span>
       </h2>
     </Headline>
     <Subtitle def={def} i={2} />
@@ -748,10 +729,10 @@ const ActivityStory = ({ data, def }: BodyProps) => {
       <Heatmap data={data} />
       <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs text-[var(--w-text-3)]">
         <span>
-          {shortDate(data.dateFrom)} – {shortDate(data.dateTo)}
+          {dateRange(data.dateFrom, data.dateTo, shortDate)}
         </span>
         <span className="flex items-center gap-1.5">
-          Less
+          {t("activity.less")}
           {[0.15, 0.4, 0.7, 1].map((v) => (
             <i
               key={v}
@@ -759,27 +740,27 @@ const ActivityStory = ({ data, def }: BodyProps) => {
               style={{ background: `color-mix(in srgb, var(--w-accent) ${v * 100}%, rgba(255,255,255,0.07))` }}
             />
           ))}
-          More
+          {t("activity.more")}
         </span>
       </div>
     </div>
     <div className="w-grid w-grid-3 mt-4">
       <article className="w-panel w-panel-tight w-reveal" style={stagger(5)}>
-        <p className="w-label">Biggest day</p>
+        <p className="w-label">{t("activity.biggestDay")}</p>
         <p className="w-display w-display-sm mt-2">
           {data.busiestSingleDay ? shortDate(data.busiestSingleDay.date) : "—"}
         </p>
         <p className="w-stat-note">
-          {data.busiestSingleDay ? `${formatTokens(data.busiestSingleDay.tokens)} tokens` : "No activity yet"}
+          {data.busiestSingleDay ? t("n.tokens", { n: formatTokens(data.busiestSingleDay.tokens) }) : t("activity.noActivity")}
         </p>
       </article>
       <article className="w-panel w-panel-tight w-reveal" style={stagger(6)}>
-        <p className="w-label">Power day</p>
-        <p className="w-display w-display-sm mt-2">{data.busiestDayOfWeek ? `${data.busiestDayOfWeek}s` : "—"}</p>
-        <p className="w-stat-note">Your busiest day of the week</p>
+        <p className="w-label">{t("activity.powerDay")}</p>
+        <p className="w-display w-display-sm mt-2">{data.busiestDayOfWeek ? t("activity.powerDayValue", { day: weekdayName(data.busiestDayOfWeek) }) : "—"}</p>
+        <p className="w-stat-note">{t("activity.powerDayNote")}</p>
       </article>
       <article className="w-panel w-panel-tight w-reveal" style={stagger(7)}>
-        <p className="w-label">Weekends</p>
+        <p className="w-label">{t("activity.weekends")}</p>
         <FancyNumber
           value={data.weekendSessionPercent}
           format={(v) => `${v.toFixed(0)}%`}
@@ -787,7 +768,7 @@ const ActivityStory = ({ data, def }: BodyProps) => {
           colors={numberColors(def)}
           className="w-display w-display-sm mt-2 block"
         />
-        <p className="w-stat-note">of your sessions</p>
+        <p className="w-stat-note">{t("activity.ofSessions")}</p>
       </article>
     </div>
   </>
@@ -822,7 +803,7 @@ const CostStory = ({ data, def }: BodyProps) => {
       const top = [...data.modelBreakdown].sort((a, b) => b.costUsd - a.costUsd).slice(0, 6);
       series = top.map((row, i) => ({ key: row.model, label: row.model, color: MODEL_COLORS[i % MODEL_COLORS.length] }));
       const hasOthers = data.modelBreakdown.length > top.length;
-      if (hasOthers) series.push({ key: "__others", label: "Others", color: "#8f8a9e" });
+      if (hasOthers) series.push({ key: "__others", label: t("common.others"), color: "#8f8a9e" });
       points = data.timeline.map((point) => {
         const row: AreaPoint = { date: point.date };
         let sum = 0;
@@ -835,7 +816,7 @@ const CostStory = ({ data, def }: BodyProps) => {
         return row;
       });
     } else {
-      series = [{ key: "cost", label: "Spend", color: "var(--w-accent)" }];
+      series = [{ key: "cost", label: t("common.spend"), color: "var(--w-accent)" }];
       points = data.timeline.map((point) => ({ date: point.date, cost: filteredCost(point.date, point.costUsd) }));
     }
 
@@ -858,7 +839,7 @@ const CostStory = ({ data, def }: BodyProps) => {
           hero={<FancyNumber value={total} format={usd} look={def.numbers} colors={numberColors(def)} />}
         >
           <h2 className="w-display w-display-lg mt-3">
-            <SplitText fill="pearl" text="You invested" />{" "}
+            <SplitText fill="pearl" text={t("cost.before")} />{" "}
             <span className="w-fill">
               <FancyNumber value={total} format={usd} look={def.numbers} colors={numberColors(def)} />
             </span>
@@ -867,16 +848,16 @@ const CostStory = ({ data, def }: BodyProps) => {
         <Subtitle def={def} i={2} />
       </div>
       <div className="w-grid w-grid-3 mt-8 w-centered">
-        <StatPanel i={3} def={def} label="Daily average" value={dailyAverage} format={usd} small />
+        <StatPanel i={3} def={def} label={t("cost.dailyAverage")} value={dailyAverage} format={usd} small />
         <article className="w-panel w-panel-hover w-reveal" style={stagger(4)}>
-          <p className="w-label">Most expensive day</p>
+          <p className="w-label">{t("cost.mostExpensive")}</p>
           <p className="w-stat-value w-stat-value-sm">{peak ? shortDate(peak.date) : "—"}</p>
-          <p className="w-stat-note">{peak ? usd(peak.cost) : "No spend yet"}</p>
+          <p className="w-stat-note">{peak ? usd(peak.cost) : t("cost.noSpendYet")}</p>
         </article>
         <StatPanel
           i={5}
           def={def}
-          label="Per session"
+          label={t("cost.perSession")}
           value={data.totalSessions > 0 ? data.totalCostUsd / data.totalSessions : 0}
           format={usd}
           small
@@ -884,12 +865,12 @@ const CostStory = ({ data, def }: BodyProps) => {
       </div>
       <div className="w-panel mt-4 w-reveal" style={stagger(6)}>
         <div className="mb-5 flex flex-wrap items-center justify-center gap-3 w-no-print">
-          <div className="w-segment" role="group" aria-label="Group spend">
+          <div className="w-segment" role="group" aria-label={t("cost.group")}>
             {(
               [
-                ["none", "Total"],
-                ["by-agent", "By agent"],
-                ["by-model", "By model"],
+                ["none", t("common.total")],
+                ["by-agent", t("cost.byAgent")],
+                ["by-model", t("cost.byModel")],
               ] as const
             ).map(([value, label]) => (
               <button
@@ -910,10 +891,10 @@ const CostStory = ({ data, def }: BodyProps) => {
               className="w-select"
               value={agent}
               disabled={groupBy === "by-model"}
-              aria-label="Agent"
+              aria-label={t("cost.agent")}
               onChange={(event) => setAgent(event.target.value as CostAgentFilter)}
             >
-              <option value="all">All agents</option>
+              <option value="all">{t("cost.allAgents")}</option>
               {usedAgents.map((source) => (
                 <option key={source} value={source}>
                   {SOURCE_LABELS[source]}
@@ -923,7 +904,7 @@ const CostStory = ({ data, def }: BodyProps) => {
           ) : null}
         </div>
         {points.length === 0 ? (
-          <p className="w-muted">No spend in this range.</p>
+          <p className="w-muted">{t("cost.noSpend")}</p>
         ) : (
           <StackedArea data={points} series={series} formatValue={usd} formatDate={shortDate} />
         )}
@@ -982,15 +963,14 @@ const ReposStory = ({ data, def, repos }: BodyProps) => {
     <>
       <StoryHead
         def={def}
-       
-        title="Your top repos"
+        title={t("repos.title")}
         aside={
           hidden || repos ? (
             <div className="flex flex-wrap items-center gap-2 w-no-print">
-              {hidden ? <span className="w-chip">Names hidden</span> : null}
+              {hidden ? <span className="w-chip">{t("repos.hidden")}</span> : null}
               {repos ? (
                 <button type="button" className="w-pill" onClick={repos.onToggle}>
-                  {repos.shown ? "Hide names" : "Show names"}
+                  {repos.shown ? t("repos.hide") : t("repos.show")}
                 </button>
               ) : null}
             </div>
@@ -999,12 +979,12 @@ const ReposStory = ({ data, def, repos }: BodyProps) => {
       />
       {first ? (
         <article className="w-panel w-reveal-scale w-repo-top" style={stagger(2)}>
-          <p className="w-label">Your #1 repo</p>
+          <p className="w-label">{t("repos.first")}</p>
           <div className="w-repo-canvas w-repo-canvas-big">
             <RepoName key={first.repo} name={first.repo} accent={accent} big />
           </div>
           <p className="w-stat-note w-num">
-            {int(first.sessions)} sessions · {formatTokens(first.tokens)} tokens · {formatDuration(first.durationMs)} ·{" "}
+            {tp("n.sessions", first.sessions)} · {t("n.tokens", { n: formatTokens(first.tokens) })} · {formatDuration(first.durationMs)} ·{" "}
             {usd(first.costUsd)}
           </p>
         </article>
@@ -1017,7 +997,7 @@ const ReposStory = ({ data, def, repos }: BodyProps) => {
               <RepoName key={repo.repo} name={repo.repo} accent={accent} />
             </div>
             <span className="w-num w-muted text-sm whitespace-nowrap">
-              {int(repo.sessions)} sessions · {total > 0 ? ((repo.sessions / total) * 100).toFixed(0) : 0}%
+              {tp("n.sessions", repo.sessions)} · {total > 0 ? ((repo.sessions / total) * 100).toFixed(0) : 0}%
             </span>
           </li>
         ))}
@@ -1055,10 +1035,10 @@ const HoursStory = ({ data, def }: BodyProps) => {
         </div>
         <div className="min-w-0">
           <h2 className="w-display w-display-xl w-halo mt-3">
-            <SplitText text={def.spec.title ?? persona.label} fill="accent" />
+            <SplitText text={def.spec.title ?? t(`status.${persona.id}.label` as MessageKey)} fill="accent" />
           </h2>
           <p className="w-muted mt-4 text-lg w-reveal" style={stagger(3)}>
-            {def.spec.subtitle ?? persona.line}
+            {def.spec.subtitle ?? t(`status.${persona.id}.line` as MessageKey)}
           </p>
         </div>
       </div>
@@ -1067,22 +1047,22 @@ const HoursStory = ({ data, def }: BodyProps) => {
           <Bars
             data={rows.map((row) => ({
               key: String(row.hour),
-              label: formatHourLabel(row.hour),
+              label: hourLabel(row.hour),
               value: row.tokens,
               highlight: row.hour === peak?.hour,
               tip: (
                 <>
-                  <strong>{formatHourLabel(row.hour)}</strong>
+                  <strong>{hourLabel(row.hour)}</strong>
                   <div className="w-tip-row">
-                    <span>Tokens</span>
+                    <span>{t("common.tokens")}</span>
                     <span className="w-num">{formatTokens(row.tokens)}</span>
                   </div>
                   <div className="w-tip-row">
-                    <span>Sessions</span>
+                    <span>{t("common.sessions")}</span>
                     <span className="w-num">{int(row.sessions)}</span>
                   </div>
                   <div className="w-tip-row">
-                    <span>Spend</span>
+                    <span>{t("common.spend")}</span>
                     <span className="w-num">{usd(row.costUsd)}</span>
                   </div>
                 </>
@@ -1092,20 +1072,20 @@ const HoursStory = ({ data, def }: BodyProps) => {
         </div>
         <div className="grid gap-3">
           <article className="w-panel w-panel-tight w-reveal" style={stagger(5)}>
-            <p className="w-label">Peak hour</p>
-            <p className="w-stat-value">{peak ? formatHourLabel(peak.hour) : "—"}</p>
-            <p className="w-stat-note">{peak ? `${formatTokens(peak.tokens)} tokens at this hour` : ""}</p>
+            <p className="w-label">{t("hours.peak")}</p>
+            <p className="w-stat-value">{peak ? hourLabel(peak.hour) : "—"}</p>
+            <p className="w-stat-note">{peak ? t("hours.atThisHour", { tokens: formatTokens(peak.tokens) }) : ""}</p>
           </article>
           <article className="w-panel w-panel-tight w-reveal" style={stagger(6)}>
-            <p className="w-label">After midnight</p>
+            <p className="w-label">{t("hours.afterMidnight")}</p>
             <FancyNumber
               value={lateSessions}
-              format={(v) => `${int(v)} sessions`}
+              format={(v) => tp("n.sessions", Math.round(v))}
               look={def.numbers}
               colors={numberColors(def)}
               className="w-stat-value w-stat-value-sm"
             />
-            <p className="w-stat-note">Between midnight and 6am</p>
+            <p className="w-stat-note">{t("hours.midnightTo6")}</p>
           </article>
         </div>
       </div>
@@ -1126,16 +1106,16 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
           {copy.lines[0]} <span className="w-italic w-accent">{copy.lines[1]}</span>
         </p>
         <p className="w-label whitespace-nowrap pt-2">
-          {shortDate(data.dateFrom)} – {shortDate(data.dateTo)}
+          {dateRange(data.dateFrom, data.dateTo, shortDate)}
         </p>
       </div>
       <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5">
         {(
           [
-            ["Sessions", int(data.totalSessions)],
-            ["Tokens", formatTokens(data.totalTokens)],
-            ["Spend", usd(data.totalCostUsd)],
-            ["Active days", int(data.activeDays)],
+            [t("common.sessions"), int(data.totalSessions)],
+            [t("common.tokens"), formatTokens(data.totalTokens)],
+            [t("common.spend"), usd(data.totalCostUsd)],
+            [t("common.activeDays"), int(data.activeDays)],
           ] as const
         ).map(([label, value]) => (
           <div key={label}>
@@ -1146,7 +1126,7 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
       </div>
       <div className="mt-8 grid gap-6 sm:grid-cols-2">
         <div>
-          <p className="w-label">Top agents</p>
+          <p className="w-label">{t("summary.topAgents")}</p>
           <ol className="mt-3 space-y-2">
             {agents.map((row, i) => (
               <li key={row.key} className="flex items-center gap-3">
@@ -1163,7 +1143,7 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
           </ol>
         </div>
         <div>
-          <p className="w-label">Top model</p>
+          <p className="w-label">{t("summary.topModel")}</p>
           <p className="mt-3 flex items-center gap-2 text-base font-semibold" style={{ fontStretch: "115%" }}>
             {topModel ? (
               <span className="w-summary-logo">
@@ -1172,9 +1152,9 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
             ) : null}
             <span className="truncate">{topModel?.model ?? "—"}</span>
           </p>
-          <p className="w-label mt-5">Current streak</p>
+          <p className="w-label mt-5">{t("time.streak")}</p>
           <p className="mt-2 text-base font-semibold w-num">
-            {int(data.currentStreakDays)} {data.currentStreakDays === 1 ? "day" : "days"}
+            {tp("n.days", data.currentStreakDays)}
           </p>
         </div>
       </div>
@@ -1186,7 +1166,7 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
 const OutroStory = ({ data, def, outro }: BodyProps) => (
   <>
     <h2 className="w-display w-display-lg mt-3 mb-2">
-      <SplitText fill="pearl" text={def.spec.title ?? `Here's your ${periodWord(data.range)} at a glance.`} />
+      <SplitText fill="pearl" text={def.spec.title ?? outroTitle(data.range)} />
     </h2>
     <Subtitle def={def} i={2} className="mb-6" />
     <div className="w-grid w-grid-2 mt-6 items-center">

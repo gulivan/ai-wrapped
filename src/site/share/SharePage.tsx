@@ -8,6 +8,7 @@ import {
 import WrappedShell from "../../wrapped/WrappedShell";
 import { LogoMark } from "../../wrapped/primitives";
 import { IdleBackdrop } from "../../wrapped/scenes";
+import { browserLocale, resolveLocale, setLocale, t } from "../../wrapped/i18n";
 
 declare global {
   interface Window {
@@ -118,6 +119,8 @@ const SharePage = () => {
 
   const printing = new URLSearchParams(window.location.search).get("download") === "pdf";
 
+  setLocale(view.kind === "full" ? resolveLocale(view.payload.notes?.lang) : browserLocale());
+
   if (view.kind !== "full") {
     return (
       <>
@@ -125,13 +128,13 @@ const SharePage = () => {
         <main className="w-page flex min-h-screen flex-col items-center justify-center gap-6 px-6 text-center">
           <LogoMark className="h-14 w-14" />
           <h1 className="w-display w-display-md">
-            {view.kind === "loading" ? "Unwrapping…" : "This wrapped isn't here"}
+            {view.kind === "loading" ? t("share.loading") : t("share.missing")}
           </h1>
           {view.kind === "missing" ? (
             <>
-              <p className="w-muted max-w-md">The link may be incomplete or the share was removed.</p>
+              <p className="w-muted max-w-md">{t("share.missingText")}</p>
               <a className="w-pill w-pill-solid" href="/">
-                Make your own
+                {t("share.makeOwn")}
               </a>
             </>
           ) : null}
@@ -148,18 +151,18 @@ const SharePage = () => {
       logoHref="/"
       actions={
         <a className="w-pill w-pill-solid" href="/">
-          Get yours
+          {t("share.getYours")}
         </a>
       }
       outro={
         <div className="flex flex-col gap-4">
-          <p className="w-display w-display-sm">See your own year in AI.</p>
-          <p className="w-muted">Free and open source. Runs on your computer from your local agent logs; nothing leaves it unless you share.</p>
+          <p className="w-display w-display-sm">{t("share.outroTitle")}</p>
+          <p className="w-muted">{t("share.outroText")}</p>
           <div className="mt-2 rounded-[18px] border border-[var(--w-line-strong)] bg-[rgba(12,11,16,0.7)] px-4 py-3 font-mono text-sm">
             <span className="text-[var(--w-text-3)]">$ </span>npx ai-wrapped@latest
           </div>
           <a className="w-pill w-pill-solid h-12 justify-center" href="/">
-            Get AI Wrapped
+            {t("share.getApp")}
           </a>
         </div>
       }

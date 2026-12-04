@@ -99,6 +99,7 @@ Save the notes as JSON:
 ```json
 {
   "author": "Claude Code (Opus 5.5)",
+  "lang": "en",
   "stories": {
     "intro": {
       "title": "Your year of shipping",
@@ -110,6 +111,8 @@ Save the notes as JSON:
   }
 }
 ```
+
+**Language.** Write the notes in the language you and the user speak, and set `lang` to it (`"en"`, `"ru"`, `"de"`, `"ja"`, …). The whole wrapped then shows in that language, so your text and the interface match; without `lang` it follows the viewer's browser. Supported interface languages: en, ru, uk, es, pt, de, fr, it, ja, ko, zh, tr.
 
 `author` is your harness and model, as you want it shown on the slides.
 

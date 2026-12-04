@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { t } from "./i18n";
 import { useStorySeen } from "./primitives";
 
 /* ---------------- donut ---------------- */
@@ -239,7 +240,7 @@ export const StackedArea = ({ data, series, height = 260, formatValue, formatDat
         >
           <strong>{formatDate(hoverPoint.date)}</strong>
           <div className="w-tip-row">
-            <span>Total</span>
+            <span>{t("common.total")}</span>
             <span className="w-num">{formatValue(totals[hover])}</span>
           </div>
           {series.length > 1

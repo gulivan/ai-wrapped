@@ -1,5 +1,60 @@
 import "./site.css";
 import { THEMES } from "../wrapped/palettes";
+import { browserLocale, intlTag, setLocale, t, tp, type MessageKey } from "../wrapped/i18n";
+
+/* Language: the page ships in English; other languages load their strings
+   first (a separate file), then replace the marked texts. */
+const esc = (text: string) =>
+  text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
+
+const applyLanguage = () => {
+  document.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.dataset.i18n as MessageKey);
+  });
+  // A sentence with a link: keep the existing <a>, translate around it.
+  document.querySelectorAll<HTMLElement>("[data-i18n-link]").forEach((el) => {
+    const link = el.querySelector("a")?.outerHTML ?? "";
+    el.innerHTML = esc(t(el.dataset.i18nLink as MessageKey)).replace("{link}", link);
+  });
+  // Word-by-word animated headlines.
+  document.querySelectorAll<HTMLElement>("[data-i18n-words]").forEach((el) => {
+    const words = t(el.dataset.i18nWords as MessageKey).split(/\s+/).filter(Boolean);
+    const start = Number(el.dataset.start ?? 0);
+    const accentLast = el.hasAttribute("data-accent-last");
+    el.innerHTML = words
+      .map((word, i) => {
+        const last = accentLast && i === words.length - 1 && words.length > 1;
+        return `<span class="w-word${last ? " w-italic" : ""}"><span class="${last ? "w-fill" : "w-fill-pearl"}" style="--i: ${start + i}${last ? "; --w-accent:#ffffff" : ""}">${esc(word)}</span></span>`;
+      })
+      .join(" ");
+  });
+  // Example story cards with highlighted numbers.
+  const number = (value: number, digits = 0) =>
+    new Intl.NumberFormat(intlTag(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+  document.querySelectorAll<HTMLElement>("[data-i18n-card]").forEach((el) => {
+    const n = Number(el.dataset.n ?? 0);
+    const kind = el.dataset.i18nCard;
+    if (kind === "time") {
+      const hours = esc(tp("n.hours", n)).replace(number(n), `<span data-count="${n}">${number(n)}</span>`);
+      el.innerHTML = esc(t("landing.card.time.text")).replace("{hours}", `<span class="w-accent">${hours}</span>`);
+    } else if (kind === "fullDays") {
+      el.textContent = t("landing.card.time.note", { n: number(n, 1) });
+    } else if (kind === "activity") {
+      el.innerHTML = esc(t("landing.card.activity.text")).replace("{days}", `<span class="w-accent">${esc(tp("n.days", n))}</span>`);
+    }
+  });
+};
+
+const locale = browserLocale();
+if (locale !== "en") {
+  try {
+    await import("../wrapped/i18n/locales");
+    setLocale(locale);
+    applyLanguage();
+  } catch {
+    // Stay in English.
+  }
+}
 
 /* Hero background: the same Strands as the first story, loaded after first paint. */
 const backdrop = document.getElementById("hero-backdrop");
@@ -70,11 +125,11 @@ const copyButton = (buttonId: string, textId: string, labelId: string, event: st
   document.getElementById(buttonId)?.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(document.getElementById(textId)?.textContent ?? "");
-      if (label) label.textContent = "Copied";
+      if (label) label.textContent = t("landing.copied");
     } catch {
       if (label) label.textContent = "Select it";
     }
-    window.setTimeout(() => label && (label.textContent = "Copy"), 1800);
+    window.setTimeout(() => label && (label.textContent = t("landing.copy")), 1800);
     (window as { umami?: { track: (name: string) => void } }).umami?.track(event);
   });
 };

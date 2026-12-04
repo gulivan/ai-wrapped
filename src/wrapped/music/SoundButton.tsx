@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SharePayload } from "@shared/shareData";
 import { createSoundtrack, songFromPayload, type Soundtrack } from "./soundtrack";
+import { t } from "../i18n";
 
 const PREF_KEY = "aiw-sound";
 
@@ -21,6 +22,34 @@ const writePref = (on: boolean) => {
   }
 };
 
+/** Ask the soundtrack to start or stop from a click elsewhere (the start screen). */
+export const requestSound = (on: boolean) => window.dispatchEvent(new CustomEvent("aiw:sound", { detail: { on } }));
+
+// A short silent WAV. Playing it from the tap moves iOS into "playback" audio,
+// so Web Audio isn't muted by the ringer switch.
+const SILENT_WAV =
+  "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
+let unlocked = false;
+const unlockPlayback = () => {
+  if (unlocked) return;
+  unlocked = true;
+  try {
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = "playback";
+  } catch {
+    // Not supported.
+  }
+  try {
+    const element = new Audio(SILENT_WAV);
+    element.loop = true;
+    element.volume = 0;
+    element.setAttribute("playsinline", "");
+    void element.play().catch(() => undefined);
+  } catch {
+    // Not needed elsewhere.
+  }
+};
+
 /**
  * Music toggle for the top bar. Music is on by default, but browsers only allow
  * sound after a click or key press, so it starts on the first one.
@@ -37,12 +66,13 @@ export const SoundButton = ({ data, storyId }: { data: SharePayload; storyId: st
     return track.current;
   }, [song]);
 
-  const start = useCallback(async () => {
-    const t = ensure();
-    if (!t) return;
-    t.setSection(storyRef.current);
+  const start = useCallback(async (fromGesture = false) => {
+    if (fromGesture) unlockPlayback();
+    const track = ensure();
+    if (!track) return;
+    track.setSection(storyRef.current);
     try {
-      await t.play();
+      await track.play();
       setPlaying(true);
     } catch {
       setPlaying(false);
@@ -66,8 +96,8 @@ export const SoundButton = ({ data, storyId }: { data: SharePayload; storyId: st
   useEffect(() => {
     if (!wanted || playing) return;
     const onGesture = (event: Event) => {
-      if (event.target instanceof Element && event.target.closest("[data-sound-button]")) return;
-      void start();
+      if (event.target instanceof Element && event.target.closest("[data-sound-button], [data-sound-gate]")) return;
+      void start(true);
     };
     window.addEventListener("pointerdown", onGesture, { capture: true });
     window.addEventListener("keydown", onGesture, { capture: true });
@@ -76,6 +106,25 @@ export const SoundButton = ({ data, storyId }: { data: SharePayload; storyId: st
       window.removeEventListener("keydown", onGesture, { capture: true });
     };
   }, [wanted, playing, start]);
+
+  // The start screen turns sound on or off from its own buttons.
+  useEffect(() => {
+    const onRequest = (event: Event) => {
+      const on = (event as CustomEvent<{ on: boolean }>).detail?.on;
+      if (on) {
+        setWanted(true);
+        writePref(true);
+        void start(true);
+      } else {
+        track.current?.pause();
+        setPlaying(false);
+        setWanted(false);
+        writePref(false);
+      }
+    };
+    window.addEventListener("aiw:sound", onRequest);
+    return () => window.removeEventListener("aiw:sound", onRequest);
+  }, [start]);
 
   useEffect(
     () => () => {
@@ -94,7 +143,7 @@ export const SoundButton = ({ data, storyId }: { data: SharePayload; storyId: st
     } else {
       setWanted(true);
       writePref(true);
-      void start();
+      void start(true);
     }
   };
 
@@ -105,8 +154,8 @@ export const SoundButton = ({ data, storyId }: { data: SharePayload; storyId: st
       className="w-pill w-sound"
       data-playing={playing ? "true" : wanted ? "waiting" : "false"}
       aria-pressed={playing}
-      aria-label={playing ? "Mute music" : "Play music"}
-      title={playing ? "Mute music" : "Play music"}
+      aria-label={playing ? t("player.mute") : t("player.unmute")}
+      title={playing ? t("player.mute") : t("player.unmute")}
       onClick={toggle}
     >
       <span className="w-sound-bars" aria-hidden="true">

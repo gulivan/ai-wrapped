@@ -160,7 +160,7 @@ export const readNotes = async (source: string | undefined, author: string | und
   const object = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
   // Accept both { author, stories: {...} } and a flat { intro: "...", ... }.
   const stories = typeof object.stories === "object" && object.stories !== null ? object.stories : object;
-  const notes = sanitizeNotes({ author: author ?? object.author, stories });
+  const notes = sanitizeNotes({ author: author ?? object.author, lang: object.lang, stories });
   if (!notes) throw new Error("Notes need an author (--author or \"author\") and at least one story note.");
   return notes;
 };
