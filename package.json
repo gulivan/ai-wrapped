@@ -1,14 +1,23 @@
 {
   "name": "ai-wrapped",
   "version": "0.0.1",
-  "description": "Your year in AI — a Spotify Wrapped-style dashboard for AI coding agents",
+  "description": "Your year in AI \u2014 a Spotify Wrapped-style dashboard for AI coding agents",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/gulivan/ai-wrapped.git"
   },
   "homepage": "https://ai-wrapped.com",
-  "keywords": ["ai", "wrapped", "claude", "codex", "gemini", "copilot", "stats", "dashboard"],
+  "keywords": [
+    "ai",
+    "wrapped",
+    "claude",
+    "codex",
+    "gemini",
+    "copilot",
+    "stats",
+    "dashboard"
+  ],
   "bin": {
     "ai-wrapped": "bin/cli.ts"
   },
@@ -28,18 +37,20 @@
     "LICENSE"
   ],
   "scripts": {
-    "dev": "bun run build && electrobun dev --console",
+    "dev": "bunx electrobun sync && bun run build && electrobun dev --console",
     "dev:hmr": "bun run build && concurrently \"vite --port 5173\" \"electrobun dev --console\"",
-    "build": "vite build && electrobun build",
-    "build:share": "vite build --config vite.share.config.ts",
-    "build:prod": "vite build && electrobun build --env=stable",
+    "build": "bunx electrobun sync && vite build && electrobun build",
+    "build:prod": "bunx electrobun sync && vite build && electrobun build --env=stable",
     "prepack": "vite build",
     "typecheck": "tsc -p tsconfig.typecheck.json --noEmit",
-    "clean": "rm -rf dist build .electrobun"
+    "clean": "rm -rf dist build .electrobun",
+    "build:site": "vite build --config vite.site.config.ts",
+    "dev:site": "vite --config vite.site.config.ts --port 5174",
+    "server": "bun server/index.ts"
   },
   "dependencies": {
-    "electrobun": "latest",
-    "lz-string": "^1.5.0"
+    "lz-string": "^1.5.0",
+    "electrobun": "^2.0.8"
   },
   "devDependencies": {
     "@tailwindcss/vite": "latest",
@@ -51,7 +62,6 @@
     "concurrently": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "recharts": "latest",
     "tailwindcss": "latest",
     "typescript": "latest",
     "vite": "latest"

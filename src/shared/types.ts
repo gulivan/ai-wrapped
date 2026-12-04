@@ -35,6 +35,19 @@ export type AIStatsRPC = {
         params: {};
         response: AppSettings;
       };
+      createShareLink: {
+        /** `payload` is the compressed share payload; `imageJpegBase64` is the 1200x630 link preview. */
+        params: { payload: string; imageJpegBase64?: string };
+        response: { url: string } | { error: string };
+      };
+      copyText: {
+        params: { text: string };
+        response: boolean;
+      };
+      saveShareImage: {
+        params: { pngBase64: string };
+        response: { path: string };
+      };
       exportFullSharePdf: {
         params: { url: string };
         response: { path: string; browser: string };

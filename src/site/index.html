@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0c0b10" />
+    <title>AI Wrapped — your year in AI coding</title>
+    <meta
+      name="description"
+      content="A Wrapped for your AI coding agents. Tokens, spend, models and streaks across Claude Code, Codex, Gemini, Copilot and more. Runs locally."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="AI Wrapped" />
+    <meta property="og:description" content="Your year in AI coding, wrapped. Runs locally." />
+    <meta property="og:image" content="https://ai-wrapped.com/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://ai-wrapped.com/og.jpg" />
+    <link rel="icon" href="/icon.png" type="image/png" />
+    <style>
+      html,body{background:#0c0b10;margin:0}
+    </style>
+  </head>
+  <body>
+    <div class="w-backdrop" id="hero-backdrop" aria-hidden="true"><canvas id="hero-canvas"></canvas></div>
+
+    <header class="w-topbar">
+      <div class="w-topbar-inner">
+        <a class="w-logo" href="/">
+          <svg viewBox="0 0 32 32" class="w-logo-mark" aria-hidden="true">
+            <defs>
+              <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ff6b5e" /><stop offset=".5" stop-color="#9d8bff" /><stop offset="1" stop-color="#39c6c9" />
+              </linearGradient>
+            </defs>
+            <circle cx="16" cy="16" r="15" fill="url(#lg)" />
+            <path d="M16 6.5c.9 5.2 4.3 8.6 9.5 9.5-5.2.9-8.6 4.3-9.5 9.5-.9-5.2-4.3-8.6-9.5-9.5 5.2-.9 8.6-4.3 9.5-9.5Z" fill="#0c0b10" />
+          </svg>
+          <span>AI Wrapped</span>
+        </a>
+        <nav class="flex items-center gap-2">
+          <a class="w-pill hidden sm:inline-flex" href="#stories">Stories</a>
+          <a class="w-pill hidden sm:inline-flex" href="https://github.com/gulivan/ai-wrapped" target="_blank" rel="noopener">GitHub</a>
+          <a class="w-pill w-pill-solid" href="#get">Get it</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="w-page">
+      <!-- Hero -->
+      <section data-shader class="relative flex min-h-[100svh] flex-col items-center justify-center px-5 pb-16 pt-28 text-center" data-seen="false" data-reveal>
+        <p class="w-kicker w-reveal" style="--i: 0">Your year in AI coding</p>
+        <h1 class="w-display w-display-xl mt-5 max-w-[12ch]">
+          <span class="w-word"><span style="--i: 1">Your</span></span>
+          <span class="w-word"><span style="--i: 2">agents,</span></span>
+          <span class="w-word w-italic"><span style="--i: 3">wrapped.</span></span>
+        </h1>
+        <p class="w-muted mx-auto mt-6 max-w-xl text-lg w-reveal" style="--i: 5">
+          Tokens, spend, models, streaks and late nights from every coding agent you use. Built from the logs already on your machine.
+        </p>
+
+        <div class="mt-9 w-reveal" style="--i: 6" id="get">
+          <div class="w-segment mb-3" role="group" aria-label="Package manager">
+            <button type="button" aria-pressed="true" data-pkg="npx ai-wrapped@latest">npx</button>
+            <button type="button" aria-pressed="false" data-pkg="bunx ai-wrapped@latest">bunx</button>
+            <button type="button" aria-pressed="false" data-pkg="pnpm dlx ai-wrapped@latest">pnpm</button>
+          </div>
+          <button type="button" id="copy" class="flex w-[min(26rem,calc(100vw-2.5rem))] items-center justify-between gap-4 rounded-full border border-white/20 bg-[rgba(12,11,16,0.82)] py-3 pl-6 pr-3 font-mono text-[0.95rem] text-white transition hover:border-white/50" aria-label="Copy install command">
+            <span><span class="text-white/40">$ </span><span id="cmd">npx ai-wrapped@latest</span></span>
+            <span id="copy-label" class="rounded-full bg-white px-3 py-1 font-sans text-xs font-semibold text-[#0c0b10]">Copy</span>
+          </button>
+          <p class="mt-4 text-sm text-white/55">
+            Free and open source · macOS, Linux, Windows ·
+            <a class="underline decoration-white/30 underline-offset-4 hover:text-white" href="https://github.com/gulivan/ai-wrapped/releases/latest" target="_blank" rel="noopener">Download the app</a>
+          </p>
+        </div>
+
+        <a href="#stories" class="absolute bottom-6 left-1/2 -translate-x-1/2 text-xs uppercase tracking-[0.2em] text-white/50 hover:text-white" style="animation: w-float 2.4s ease-in-out infinite">Scroll</a>
+      </section>
+
+      <!-- Agents marquee -->
+      <div class="relative overflow-hidden border-y border-white/10 bg-[#0c0b10] py-5" aria-label="Supported agents">
+        <div class="w-marquee gap-12 whitespace-nowrap text-2xl font-extrabold text-white/80" style="font-stretch: 125%">
+          <span>Claude Code</span><span class="text-[#ff8a6e]">✦</span><span>Codex</span><span class="text-[#a9a2ff]">✦</span><span>Gemini CLI</span><span class="text-[#7fe3df]">✦</span><span>GitHub Copilot</span><span class="text-[#c5e85a]">✦</span><span>OpenCode</span><span class="text-[#ff8a6e]">✦</span><span>Droid</span><span class="text-[#a9a2ff]">✦</span><span>Amp</span><span class="text-[#7fe3df]">✦</span><span>Goose</span><span class="text-[#c5e85a]">✦</span><span>Kimi Code</span><span class="text-[#ff8a6e]">✦</span><span>Qwen Code</span><span class="text-[#a9a2ff]">✦</span><span>Kilo</span><span class="text-[#7fe3df]">✦</span><span>Codebuff</span><span class="text-[#c5e85a]">✦</span><span>Hermes</span><span class="text-[#ff8a6e]">✦</span><span>OpenClaw</span><span class="text-[#a9a2ff]">✦</span><span>pi</span><span class="text-[#7fe3df]">✦</span>
+          <span aria-hidden="true">Claude Code</span><span aria-hidden="true" class="text-[#ff8a6e]">✦</span><span aria-hidden="true">Codex</span><span aria-hidden="true" class="text-[#a9a2ff]">✦</span><span aria-hidden="true">Gemini CLI</span><span aria-hidden="true" class="text-[#7fe3df]">✦</span><span aria-hidden="true">GitHub Copilot</span><span aria-hidden="true" class="text-[#c5e85a]">✦</span><span aria-hidden="true">OpenCode</span><span aria-hidden="true" class="text-[#ff8a6e]">✦</span><span aria-hidden="true">Droid</span><span aria-hidden="true" class="text-[#a9a2ff]">✦</span><span aria-hidden="true">Amp</span><span aria-hidden="true" class="text-[#7fe3df]">✦</span><span aria-hidden="true">Goose</span><span aria-hidden="true" class="text-[#c5e85a]">✦</span><span aria-hidden="true">Kimi Code</span><span aria-hidden="true" class="text-[#ff8a6e]">✦</span><span aria-hidden="true">Qwen Code</span><span aria-hidden="true" class="text-[#a9a2ff]">✦</span><span aria-hidden="true">Kilo</span><span aria-hidden="true" class="text-[#7fe3df]">✦</span><span aria-hidden="true">Codebuff</span><span aria-hidden="true" class="text-[#c5e85a]">✦</span><span aria-hidden="true">Hermes</span><span aria-hidden="true" class="text-[#ff8a6e]">✦</span><span aria-hidden="true">OpenClaw</span><span aria-hidden="true" class="text-[#a9a2ff]">✦</span><span aria-hidden="true">pi</span><span aria-hidden="true" class="text-[#7fe3df]">✦</span>
+        </div>
+      </div>
+
+      <!-- Stories showcase -->
+      <section id="stories" class="relative bg-[#0c0b10] px-5 py-28" data-seen="false" data-reveal>
+        <div class="mx-auto max-w-6xl">
+          <p class="w-kicker w-reveal" style="--i: 0; --w-accent: #a9a2ff">Stories</p>
+          <h2 class="w-display w-display-lg mt-3 max-w-[16ch]">
+            <span class="w-word"><span style="--i: 1">One</span></span>
+            <span class="w-word"><span style="--i: 2">year.</span></span>
+            <span class="w-word"><span style="--i: 3">Nine</span></span>
+            <span class="w-word"><span style="--i: 4">stories.</span></span>
+          </h2>
+
+          <div class="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            <!-- Time -->
+            <article class="story-card w-grain w-reveal-scale" style="--i: 3; --w-accent: #7fe3df; --bg: radial-gradient(70% 50% at 10% 0%, #2fc3c4cc, transparent 65%), radial-gradient(60% 50% at 100% 100%, #9b8cffaa, transparent 60%), radial-gradient(50% 40% at 0% 100%, #c6e84b88, transparent 60%), #0c0b10">
+              <p class="w-label">Time with your agents</p>
+              <p class="w-display mt-auto text-[2.1rem]">You spent <span class="w-accent" data-count="412">412</span> <span class="w-accent">hours</span> building with AI.</p>
+              <p class="mt-3 text-sm text-white/60">That's 17.2 full days.</p>
+            </article>
+
+            <!-- Models -->
+            <article class="story-card w-grain w-reveal-scale" style="--i: 4; --w-accent: #a9a2ff; --bg: radial-gradient(70% 45% at 90% 0%, #8a7dffcc, transparent 65%), radial-gradient(60% 45% at 0% 100%, #ff7ac8aa, transparent 60%), #0c0b10">
+              <p class="w-label">Your top models</p>
+              <ol class="mt-auto w-rank text-left">
+                <li class="w-rank-row !py-3"><span class="w-rank-index">1</span><span class="w-rank-name !text-xl">Opus</span><span class="w-rank-value">58%</span></li>
+                <li class="w-rank-row !py-3"><span class="w-rank-index">2</span><span class="w-rank-name !text-xl">GPT</span><span class="w-rank-value">27%</span></li>
+                <li class="w-rank-row !py-3"><span class="w-rank-index">3</span><span class="w-rank-name !text-xl">Gemini</span><span class="w-rank-value">9%</span></li>
+                <li class="w-rank-row !py-3"><span class="w-rank-index">4</span><span class="w-rank-name !text-xl">Sonnet</span><span class="w-rank-value">6%</span></li>
+              </ol>
+            </article>
+
+            <!-- Activity -->
+            <article class="story-card w-grain w-reveal-scale" style="--i: 5; --w-accent: #6fe0c8; --bg: radial-gradient(70% 45% at 0% 0%, #1fb5a3cc, transparent 65%), radial-gradient(55% 45% at 100% 100%, #ff6b5eaa, transparent 60%), #0c0b10">
+              <p class="w-label">Daily activity</p>
+              <div class="mt-auto">
+                <div class="w-heat" id="mini-heat" style="--w-cell: 9px; --w-gap: 3px"></div>
+                <p class="w-display mt-5 text-[1.9rem]">You showed up <span class="w-accent">281 days</span></p>
+              </div>
+            </article>
+
+            <!-- Status -->
+            <article class="story-card w-grain w-reveal-scale" style="--i: 6; --w-accent: #b6a8ff; --bg: radial-gradient(70% 50% at 100% 0%, #5b4bffcc, transparent 65%), radial-gradient(55% 45% at 0% 100%, #ff5fa2aa, transparent 60%), #0c0b10">
+              <p class="w-label">Your coding status</p>
+              <p class="w-display w-italic mt-auto text-[2.6rem] w-accent">Night Owl</p>
+              <div class="mt-4 flex h-16 items-end gap-[3px]" id="mini-bars"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section class="relative bg-[#0c0b10] px-5 pb-28" data-seen="false" data-reveal>
+        <div class="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">
+          <article class="w-panel w-reveal" style="--i: 0">
+            <p class="w-display w-display-sm" style="color: #ff8a6e">15 agents, one view</p>
+            <p class="w-muted mt-3 text-sm leading-relaxed">Claude Code, Codex, Gemini, Copilot, OpenCode and more, merged into one timeline.</p>
+          </article>
+          <article class="w-panel w-reveal" style="--i: 1">
+            <p class="w-display w-display-sm" style="color: #c5e85a">Every dollar counted</p>
+            <p class="w-muted mt-3 text-sm leading-relaxed">Spend per day, per agent and per model, with your most expensive day called out.</p>
+          </article>
+          <article class="w-panel w-reveal" style="--i: 2">
+            <p class="w-display w-display-sm" style="color: #7fe3df">Stays on your machine</p>
+            <p class="w-muted mt-3 text-sm leading-relaxed">Reads the session logs on disk. No API keys, no account. Data leaves only when you share it.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Share -->
+      <section class="relative overflow-hidden px-5 py-32" data-seen="false" data-reveal data-shader>
+        <div class="relative mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
+          <div>
+            <p class="w-kicker w-reveal" style="--i: 0">Share</p>
+            <h2 class="w-display w-display-lg mt-3">
+              <span class="w-word"><span style="--i: 1">One</span></span>
+              <span class="w-word"><span style="--i: 2">link.</span></span>
+              <span class="w-word"><span style="--i: 3">Every</span></span>
+              <span class="w-word"><span style="--i: 4">story.</span></span>
+            </h2>
+            <p class="w-muted mt-5 max-w-md text-lg w-reveal" style="--i: 5">Send a short link with a rich preview, save an image for socials, or export a PDF. Hide repo names with one click.</p>
+          </div>
+          <div class="w-panel w-reveal-scale" style="--i: 4; padding: 0">
+            <img src="/og.jpg" alt="Example AI Wrapped share image" width="1200" height="630" loading="lazy" decoding="async" class="block w-full rounded-t-[28px]" />
+            <div class="px-5 py-4">
+              <p class="text-sm font-semibold">My 2026 Wrapped</p>
+              <p class="text-xs text-white/50">ai-wrapped.com/s/k3x9Qa</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CTA -->
+      <section class="relative bg-[#0c0b10] px-5 py-28 text-center" data-seen="false" data-reveal>
+        <h2 class="w-display w-display-xl mx-auto max-w-[12ch]">
+          <span class="w-word"><span style="--i: 0">Get</span></span>
+          <span class="w-word w-italic"><span style="--i: 1">yours.</span></span>
+        </h2>
+        <div class="mt-10 flex flex-wrap justify-center gap-3 w-reveal" style="--i: 3">
+          <a class="w-pill w-pill-solid h-12 px-6" href="#get">Install with one command</a>
+          <a class="w-pill h-12 px-6" href="https://github.com/gulivan/ai-wrapped/releases/latest" target="_blank" rel="noopener">Download</a>
+          <a class="w-pill h-12 px-6" href="https://github.com/gulivan/ai-wrapped" target="_blank" rel="noopener">Star on GitHub</a>
+        </div>
+      </section>
+
+      <footer class="border-t border-white/10 bg-[#0c0b10] px-5 py-8 text-sm text-white/45">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+          <span>AI Wrapped · MIT</span>
+          <span class="flex gap-4">
+            <a class="hover:text-white" href="https://github.com/gulivan/ai-wrapped" target="_blank" rel="noopener">GitHub</a>
+            <a class="hover:text-white" href="https://www.npmjs.com/package/ai-wrapped" target="_blank" rel="noopener">npm</a>
+            <a class="hover:text-white" href="https://x.com/gulivan_dev" target="_blank" rel="noopener">X</a>
+          </span>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="./landing.ts"></script>
+  </body>
+</html>

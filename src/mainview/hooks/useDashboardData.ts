@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DashboardSummary, DailyAggregate, SessionSource, TokenUsage } from "@shared/schema";
 import { SESSION_SOURCES } from "@shared/schema";
-import { SOURCE_LABELS } from "../lib/constants";
-import { formatHourLabel } from "../lib/hourly";
+import { SOURCE_LABELS } from "../../wrapped/lib/constants";
+import { formatHourLabel } from "../../wrapped/lib/hourly";
 import { collectModelKeys } from "./modelKeys";
 import { rpcRequest, useRPC } from "./useRPC";
 

@@ -45,6 +45,15 @@ jobs:
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
+      - name: Locate app bundle
+        run: |
+          # Electrobun 2 names the bundle without spaces; normalise it.
+          APP=$(find "build/stable-macos-${{ matrix.arch }}" -maxdepth 2 -name "*.app" -type d | head -1)
+          if [ -z "$APP" ]; then echo "::error::No .app found"; ls -R build | head -50; exit 1; fi
+          if [ "$APP" != "build/stable-macos-${{ matrix.arch }}/AI Wrapped.app" ]; then
+            mv "$APP" "build/stable-macos-${{ matrix.arch }}/AI Wrapped.app"
+          fi
+
       - name: Create zip
         run: |
           cd "build/stable-macos-${{ matrix.arch }}"
@@ -113,7 +122,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
 
       - name: Build app
         run: bun run build:prod
@@ -129,7 +138,10 @@ jobs:
         id: build-dir
         run: |
           # Electrobun may name the dir stable-linux-x64 or stable-linux-x86_64
-          DIR=$(ls -d build/stable-linux-* 2>/dev/null | head -1)
+          ROOT=$(ls -d build/stable-linux-* 2>/dev/null | head -1)
+          # Electrobun 2 nests the app in a folder; use the one holding bin/launcher.
+          LAUNCHER=$(find "$ROOT" -path "*/bin/launcher" -type f 2>/dev/null | head -1)
+          DIR=${LAUNCHER:+$(dirname "$(dirname "$LAUNCHER")")}
           if [ -z "$DIR" ]; then
             echo "::error::No Linux build output found in build/"
             ls -la build/ || true
@@ -161,7 +173,7 @@ jobs:
           # Create launcher script
           cat > "${PKG}/usr/bin/ai-wrapped" <<'LAUNCHER'
           #!/bin/sh
-          exec /usr/lib/ai-wrapped/launcher "$@"
+          exec /usr/lib/ai-wrapped/bin/launcher "$@"
           LAUNCHER
           chmod 755 "${PKG}/usr/bin/ai-wrapped"
 
@@ -188,12 +200,12 @@ jobs:
           Section: utils
           Priority: optional
           Architecture: amd64
-          Depends: libgtk-3-0, libwebkit2gtk-4.1-0
+          Depends: libgtk-3-0, libwebkit2gtk-4.1-0, libayatana-appindicator3-1, librsvg2-2
           Maintainer: gulivan <gulivan@users.noreply.github.com>
           Description: Your year in AI
            A Spotify Wrapped-style dashboard for AI coding agents.
            Tracks sessions, tokens, costs, and activity across Claude Code,
-           Codex, Gemini, OpenCode, Droid, and Copilot.
+           Codex, Gemini, Copilot, OpenCode and more.
           CONTROL
 
           dpkg-deb --build "${PKG}"
@@ -255,6 +267,11 @@ jobs:
             exit 0
           }
 
+          # Electrobun 2 layout: find the launcher instead of assuming a name.
+          $exe = Get-ChildItem -Path $buildDir.FullName -Recurse -Filter "launcher.exe" | Select-Object -First 1
+          if (-not $exe) { $exe = Get-ChildItem -Path $buildDir.FullName -Recurse -Filter "*.exe" | Where-Object { $_.Name -notmatch "helper|bun|uninstall" } | Select-Object -First 1 }
+          $exeRel = $exe.FullName.Substring($buildDir.FullName.Length + 1)
+
           # Write NSIS script
           $nsis = @"
           !include "MUI2.nsh"
@@ -272,9 +289,9 @@ jobs:
             SetOutPath "`$INSTDIR"
             File /r "$($buildDir.FullName)\*"
 
-            CreateShortcut "`$DESKTOP\AI Wrapped.lnk" "`$INSTDIR\AI Wrapped.exe"
+            CreateShortcut "`$DESKTOP\AI Wrapped.lnk" "`$INSTDIR\$exeRel"
             CreateDirectory "`$SMPROGRAMS\AI Wrapped"
-            CreateShortcut "`$SMPROGRAMS\AI Wrapped\AI Wrapped.lnk" "`$INSTDIR\AI Wrapped.exe"
+            CreateShortcut "`$SMPROGRAMS\AI Wrapped\AI Wrapped.lnk" "`$INSTDIR\$exeRel"
             CreateShortcut "`$SMPROGRAMS\AI Wrapped\Uninstall.lnk" "`$INSTDIR\uninstall.exe"
 
             WriteUninstaller "`$INSTDIR\uninstall.exe"

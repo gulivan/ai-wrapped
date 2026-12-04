@@ -1,0 +1,37 @@
+@import "tailwindcss";
+@source "../wrapped/**/*.{ts,tsx}";
+@source "./**/*.{ts,tsx,html}";
+@import "../wrapped/wrapped.css";
+
+@layer components {
+.story-card {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 9 / 14;
+  padding: 1.5rem;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--bg);
+  overflow: hidden;
+  transition:
+    transform 600ms var(--w-ease),
+    opacity 700ms var(--w-ease);
+}
+
+.story-card:hover {
+  transform: translateY(-6px) rotate(-0.6deg);
+}
+
+[data-seen="true"] .story-card:nth-child(odd) {
+  animation: w-float 7s ease-in-out 1.2s infinite;
+}
+
+[data-seen="true"] .story-card:nth-child(even) {
+  animation: w-float 8s ease-in-out 1.6s infinite reverse;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+}

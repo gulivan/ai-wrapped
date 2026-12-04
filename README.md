@@ -43,7 +43,7 @@ Built on top of [agent-sessions](https://github.com/jazzyalex/agent-sessions) se
 - Time spent — total hours, average session duration, longest session, current streak, active day coverage ring
 - Top repositories with sessions, tokens, cost, and duration
 - Coding hours — 24-hour activity breakdown by agent
-- Shareable dashboard links via [ai-wrapped.com/share](https://ai-wrapped.com/share)
+- Short share links (`ai-wrapped.com/s/…`) with a rich link preview, plus image and PDF export
 - System tray with today's stats at a glance
 
 ## Quick start
@@ -59,10 +59,20 @@ Flags: `--version`, `--rebuild`, `--uninstall`
 ## Stack
 
 - **Runtime**: [Bun](https://bun.sh)
-- **Desktop**: [Electrobun](https://electrobun.dev) (native webview, no Chromium bundling on macOS)
-- **Frontend**: React + Tailwind CSS + Recharts
+- **Desktop**: [Electrobun 2](https://electrobun.dev) (native webview, no Chromium bundling on macOS). The SDK is projected into `.hutch/devkit` by `bunx electrobun sync`.
+- **Frontend**: React + Tailwind CSS, with a WebGL shader backdrop and hand-rolled SVG charts (`src/wrapped/`, shared by the app, share page and landing page)
 - **Build**: Vite (frontend) + Electrobun CLI (app bundle)
 - **Storage**: JSON files in `~/.ai-wrapped/`
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/bun/` | Electrobun main process: session discovery, parsing, aggregation, tray, share upload |
+| `src/mainview/` | Desktop app view |
+| `src/wrapped/` | Design system: shader, palettes, stories, charts, share image |
+| `src/site/` | Landing page (`/`) and share page (`/share`, `/s/:id`) |
+| `server/` | Bun server for the site and short share links (SQLite) |
 
 ## Getting Started
 
@@ -87,6 +97,18 @@ bun run dev:hmr
 ```bash
 bun run build:prod
 ```
+
+### Website and share server
+
+```bash
+bun run build:site          # builds dist-site/
+bun run server              # serves dist-site and the share API on :3000
+```
+
+Environment: `PORT`, `HOST`, `STATIC_DIR`, `DATA_DIR` (SQLite location), `PUBLIC_ORIGIN` (e.g. `https://ai-wrapped.com`), `RATE_LIMIT_PER_HOUR`.
+A `Dockerfile` builds the site and runs the server; mount a volume at `/data`.
+
+The desktop app posts shares to `https://ai-wrapped.com/api/share` (override with `AI_WRAPPED_SHARE_ORIGIN`). If the server can't be reached it falls back to a self-contained `/share#…` link.
 
 ## How It Works
 

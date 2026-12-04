@@ -72,25 +72,47 @@ async function buildApp(): Promise<string> {
     throw new Error(`Build failed with exit code ${exitCode}`);
   }
 
-  // Find the built .app
-  // Electrobun outputs to build/dev-{platform}-{arch}/ by default
+  // Electrobun outputs to build/dev-{platform}-{arch}/. The bundle name inside
+  // changed between major versions ("AI Wrapped-dev.app" vs "AIWrapped-dev"),
+  // so locate it instead of hardcoding.
   const platformLabel =
     platform === "darwin" ? "macos" : platform === "win32" ? "win" : "linux";
   const buildDir = join(PKG_ROOT, "build", `dev-${platformLabel}-${arch}`);
 
   if (platform === "darwin") {
-    const appPath = join(buildDir, "AI Wrapped-dev.app");
-    const exists = await Bun.file(join(appPath, "Contents", "Info.plist")).exists();
-    if (!exists) {
-      throw new Error(
-        `Build completed but app not found at ${appPath}. Check build output.`,
-      );
+    const appPath = await findFirst(buildDir, (name) => name.endsWith(".app"), 2);
+    if (!appPath || !(await Bun.file(join(appPath, "Contents", "Info.plist")).exists())) {
+      throw new Error(`Build completed but no .app bundle was found in ${buildDir}.`);
     }
     return appPath;
   }
 
   // Linux/Windows: return the build directory
   return buildDir;
+}
+
+async function findFirst(
+  dir: string,
+  match: (name: string) => boolean,
+  depth: number,
+): Promise<string | null> {
+  const { readdir } = await import("node:fs/promises");
+  let entries: Array<{ name: string; isDirectory(): boolean }>;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return null;
+  }
+  for (const entry of entries) {
+    if (match(entry.name)) return join(dir, entry.name);
+  }
+  if (depth <= 0) return null;
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name.endsWith(".app")) continue;
+    const found = await findFirst(join(dir, entry.name), match, depth - 1);
+    if (found) return found;
+  }
+  return null;
 }
 
 async function installToCache(builtPath: string): Promise<void> {
@@ -123,17 +145,25 @@ async function launch(): Promise<void> {
     console.log("  Launching AI Wrapped...");
     await Bun.$`open ${appPath}`.quiet();
   } else if (platform === "linux") {
+    const launcher = await findFirst(`${CACHE_DIR}/app-files`, (name) => name === "launcher", 3);
+    if (!launcher) {
+      throw new Error("App launcher not found. Try running with --rebuild.");
+    }
     console.log("  Launching AI Wrapped...");
-    Bun.spawn(["sh", "-c", `"${CACHE_DIR}/app-files/launcher" &`], {
+    Bun.spawn([launcher], {
+      stdin: "ignore",
       stdout: "ignore",
       stderr: "ignore",
-    });
+    }).unref();
   } else if (platform === "win32") {
+    const exe =
+      (await findFirst(`${CACHE_DIR}/app-files`, (name) => name.toLowerCase() === "launcher.exe", 3)) ??
+      (await findFirst(`${CACHE_DIR}/app-files`, (name) => name.toLowerCase().endsWith(".exe") && !name.toLowerCase().includes("helper"), 3));
+    if (!exe) {
+      throw new Error("App executable not found. Try running with --rebuild.");
+    }
     console.log("  Launching AI Wrapped...");
-    Bun.spawn(
-      ["cmd", "/c", "start", "", `${CACHE_DIR}\\app-files\\AI Wrapped.exe`],
-      { stdout: "ignore", stderr: "ignore" },
-    );
+    Bun.spawn(["cmd", "/c", "start", "", exe], { stdout: "ignore", stderr: "ignore" });
   }
 }
 

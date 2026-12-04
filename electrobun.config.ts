@@ -10,6 +10,7 @@ export default {
     exitOnLastWindowClosed: false,
   },
   build: {
+    mainProcess: "bun",
     bun: {
       entrypoint: "src/bun/index.ts",
     },

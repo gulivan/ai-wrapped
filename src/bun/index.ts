@@ -9,6 +9,7 @@ import Electrobun, {
   PATHS,
   Tray,
   Utils,
+  type ApplicationMenuItemConfig,
 } from "electrobun/bun";
 import {
   EMPTY_TOKEN_USAGE,
@@ -22,6 +23,7 @@ import {
 } from "../shared/schema";
 import type { AppSettings, AIStatsRPC } from "../shared/types";
 import { runScan } from "./scan";
+import { createShareLink, saveShareImage } from "./share";
 import { resolveAggregationTimeZone } from "./aggregator";
 import {
   createEmptyDayStats,
@@ -537,7 +539,8 @@ const exportFullSharePdf = async (
   }
 
   const parsed = new URL(resolvedUrl);
-  const isSharePath = parsed.pathname === "/share" || parsed.pathname === "/share/";
+  const isSharePath =
+    parsed.pathname === "/share" || parsed.pathname === "/share/" || /^\/s\/[A-Za-z0-9_-]+$/.test(parsed.pathname);
   if (!isSharePath) {
     throw new Error("PDF export only supports ai-wrapped.com/share URLs.");
   }
@@ -887,9 +890,7 @@ const refreshApplicationMenu = async () => {
     return;
   }
 
-  const settings = await getSettings();
-
-  ApplicationMenu.setApplicationMenu([
+  const menu: ApplicationMenuItemConfig[] = [
     ...(isMac
       ? [
           {
@@ -906,7 +907,7 @@ const refreshApplicationMenu = async () => {
                 data: { source: "application-menu" },
                 enabled: !isScanning,
               },
-              { type: "separator" },
+              { type: "separator" as const },
               {
                 role: "quit",
               },
@@ -923,36 +924,15 @@ const refreshApplicationMenu = async () => {
           data: { source: "application-menu" },
           enabled: !isScanning,
         },
-        { type: "separator" },
+        { type: "separator" as const },
         {
           role: "quit",
         },
       ],
     },
-    {
-      label: "View",
-      submenu: [
-        {
-          label: "Toggle Dark Mode",
-          type: "checkbox",
-          action: "toggle-dark-mode",
-          data: { source: "application-menu" },
-          checked: settings.theme === "dark",
-        },
-      ],
-    },
-  ]);
-};
+  ];
 
-const toggleDarkMode = async () => {
-  const current = await getSettings();
-  const nextTheme: AppSettings["theme"] = current.theme === "dark" ? "light" : "dark";
-  const next = await updateSettings({ theme: nextTheme });
-
-  dispatchToWebview(() => {
-    rpc.send.themeChanged({ theme: next.theme });
-  });
-  void refreshApplicationMenu();
+  ApplicationMenu.setApplicationMenu(menu);
 };
 
 const createTray = () => {
@@ -1029,6 +1009,12 @@ const rpc = BrowserView.defineRPC<AIStatsRPC>({
       }),
       getTrayStats: () => getTrayStatsFromStore(),
       getSettings: () => getSettings(),
+      createShareLink: ({ payload, imageJpegBase64 }) => createShareLink(payload, imageJpegBase64),
+      saveShareImage: ({ pngBase64 }) => saveShareImage(pngBase64),
+      copyText: ({ text }) => {
+        Utils.clipboardWriteText(String(text).slice(0, 100_000));
+        return true;
+      },
       exportFullSharePdf: async ({ url }) => {
         const resolved = tryResolveAllowedExternalUrl(url);
         if (!resolved) {
@@ -1092,9 +1078,6 @@ ApplicationMenu.on("application-menu-clicked", (event: unknown) => {
       break;
     case "quit-app":
       quitApp();
-      break;
-    case "toggle-dark-mode":
-      void toggleDarkMode();
       break;
     default:
       break;

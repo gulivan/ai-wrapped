@@ -3,34 +3,45 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
 
+// Landing page (/) and share page (/share/, /s/:id via the share server).
+
 function umamiPlugin(): Plugin {
   const websiteId = process.env.VITE_UMAMI_WEBSITE_ID;
   return {
     name: "umami",
     transformIndexHtml(html) {
-      if (!websiteId) return html;
+      if (!websiteId || !/^[0-9a-f-]{36}$/i.test(websiteId)) return html;
       return html.replace(
         "</head>",
         `  <script defer src="https://cloud.umami.is/script.js" data-website-id="${websiteId}" data-auto-track="false"></script>
-  <script>document.addEventListener('DOMContentLoaded',()=>{if(window.umami)umami.track(props=>({...props,url:location.pathname}))})</script>
+  <script>addEventListener('load',()=>{if(window.umami)umami.track(p=>({...p,url:location.pathname.startsWith('/s/')?'/s/:id':location.pathname}))})</script>
   </head>`,
       );
     },
   };
 }
 
+const r = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), umamiPlugin()],
-  root: "src/share",
-  publicDir: "../../public",
-  base: "/share/",
+  root: r("./src/site"),
+  publicDir: r("./src/site/public"),
+  base: "/",
   build: {
-    outDir: "../../docs/share",
+    outDir: r("./dist-site"),
     emptyOutDir: true,
+    target: "es2022",
+    rollupOptions: {
+      input: {
+        main: r("./src/site/index.html"),
+        share: r("./src/site/share/index.html"),
+      },
+    },
   },
   resolve: {
     alias: {
-      "@shared": fileURLToPath(new URL("./src/shared", import.meta.url)),
+      "@shared": r("./src/shared"),
     },
   },
 });
