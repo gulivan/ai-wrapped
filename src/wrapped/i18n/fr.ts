@@ -43,7 +43,8 @@ const fr: Messages = {
   "story.outro": "Bilan",
 
   // ---- intro (deux lignes ; la seconde est en italique) ----
-  "hero.year.second": "Wrapped",
+  "hero.year.first": "Ton bilan",
+  "hero.year.second": "{year}",
   "hero.last7.first": "Ta semaine",
   "hero.last7.second": "avec l’IA",
   "hero.last30.first": "Ton mois",
@@ -52,8 +53,8 @@ const fr: Messages = {
   "hero.last90.second": "avec l’IA",
   "hero.last365.first": "Ton année",
   "hero.last365.second": "avec l’IA",
-  "hero.other.first": "Ton Wrapped",
-  "hero.other.second": "IA",
+  "hero.other.first": "Ton bilan",
+  "hero.other.second": "avec l’IA",
 
   // ---- temps ----
   "time.before": "Tu as passé",
@@ -151,7 +152,7 @@ const fr: Messages = {
   "player.play": "Lancer les récits",
   "player.mute": "Couper la musique",
   "player.unmute": "Lancer la musique",
-  "start.title": "Ton Wrapped est prêt",
+  "start.title": "Ton bilan est prêt",
   "start.withSound": "Commencer avec le son",
   "start.withoutSound": "Sans le son",
   "start.calmMotion": "Mouvement doux",
@@ -162,7 +163,7 @@ const fr: Messages = {
 
   // ---- page de partage ----
   "share.loading": "Déballage…",
-  "share.missing": "Ce Wrapped est introuvable",
+  "share.missing": "Ce bilan est introuvable",
   "share.missingText": "Le lien est peut-être incomplet ou le partage a été supprimé.",
   "share.makeOwn": "Crée le tien",
   "share.getYours": "Obtiens le tien",
@@ -206,11 +207,11 @@ const fr: Messages = {
 
   // ---- page d’accueil ----
   "landing.nav.demo": "Démo",
-  "landing.nav.get": "Télécharger",
-  "landing.hero.title": "Tes agents, en Wrapped.",
+  "landing.nav.get": "Essayer",
+  "landing.hero.title": "Tes agents, le bilan.",
   "landing.hero.text": "Jetons, dépenses, modèles, séries et nuits blanches, pour tous tes agents de code. À partir des journaux déjà sur ta machine.",
   "landing.run.label": "Lancer",
-  "landing.run.note": "Ouvre ton Wrapped dans le navigateur. Tout tourne sur ton ordinateur.",
+  "landing.run.note": "Ouvre ton bilan dans le navigateur. Tout tourne sur ton ordinateur.",
   "landing.copy": "Copier",
   "landing.copied": "Copié",
   "landing.ask.label": "Ou demande à ton agent",
@@ -235,7 +236,7 @@ const fr: Messages = {
   "landing.feature.local.text": "Lit les journaux de session sur ton disque. Pas de clé API, pas de compte. Les données ne partent que si tu les partages.",
   "landing.share.title": "Un lien. Tous tes récits.",
   "landing.share.text": "Envoie un lien court avec un bel aperçu, ou enregistre une image à partager. Les noms des dépôts restent masqués, sauf si tu choisis de les montrer.",
-  "landing.share.example": "Mon Wrapped 2026",
+  "landing.share.example": "Mon bilan 2026",
   "landing.cta.title": "À toi de jouer.",
   "landing.cta.install": "Installer en une commande",
   "landing.cta.star": "Mettre une étoile sur GitHub",

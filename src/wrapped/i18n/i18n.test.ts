@@ -23,13 +23,18 @@ const plainKeys = Object.keys(en).filter((k) => !PLURAL.test(k));
 
 for (const [locale, messages] of Object.entries(ALL)) {
   test(`${locale}: every string translated with the same placeholders`, () => {
+    // The intro headline's two lines may swap where {year} goes ("2026 / Wrapped", "Итоги / 2026").
+    const pair = ["hero.year.first", "hero.year.second"];
     for (const key of plainKeys) {
       const value = messages[key];
       expect(value, `${locale} ${key}`).toBeString();
       // time.after may be empty when the language puts the whole sentence before the number.
       if (key !== "time.after") expect(value.length, `${locale} ${key}`).toBeGreaterThan(0);
+      if (pair.includes(key)) continue;
       expect(placeholders(value), `${locale} ${key}`).toEqual(placeholders((en as Record<string, string>)[key]));
     }
+    const joined = (m: Record<string, string>) => placeholders(pair.map((k) => m[k]).join(" "));
+    expect(joined(messages), `${locale} hero.year`).toEqual(joined(en as Record<string, string>));
   });
 
   test(`${locale}: plural forms for every category the language uses`, () => {

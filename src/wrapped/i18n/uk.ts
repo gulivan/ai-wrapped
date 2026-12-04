@@ -48,7 +48,8 @@ const uk: Messages = {
   "story.outro": "Підсумок",
 
   // ---- intro (two lines; the second is set in italics) ----
-  "hero.year.second": "Wrapped",
+  "hero.year.first": "Підсумки",
+  "hero.year.second": "{year}",
   "hero.last7.first": "Твій тиждень",
   "hero.last7.second": "з ШІ",
   "hero.last30.first": "Твій місяць",
@@ -57,8 +58,8 @@ const uk: Messages = {
   "hero.last90.second": "з ШІ",
   "hero.last365.first": "Твій рік",
   "hero.last365.second": "з ШІ",
-  "hero.other.first": "Твій AI",
-  "hero.other.second": "Wrapped",
+  "hero.other.first": "Твої підсумки",
+  "hero.other.second": "з ШІ",
 
   // ---- time ----
   "time.before": "Ти провів",
@@ -157,7 +158,7 @@ const uk: Messages = {
   "player.play": "Відтворити історії",
   "player.mute": "Вимкнути музику",
   "player.unmute": "Увімкнути музику",
-  "start.title": "Твій Wrapped готовий",
+  "start.title": "Твої підсумки готові",
   "start.withSound": "Почати зі звуком",
   "start.withoutSound": "Без звуку",
   "start.calmMotion": "Спокійна анімація",
@@ -169,10 +170,10 @@ const uk: Messages = {
 
   // ---- share page ----
   "share.loading": "Розпаковуємо…",
-  "share.missing": "Цього Wrapped тут немає",
-  "share.missingText": "Можливо, посилання неповне або доступ до поширеного Wrapped прибрали.",
-  "share.makeOwn": "Створи свій",
-  "share.getYours": "Отримай свій",
+  "share.missing": "Цих підсумків тут немає",
+  "share.missingText": "Можливо, посилання неповне або ці підсумки прибрали.",
+  "share.makeOwn": "Дізнатися свої підсумки",
+  "share.getYours": "Дізнатися свої",
   "share.outroTitle": "Поглянь на свій рік із ШІ.",
   "share.outroText": "Безплатний і з відкритим кодом. Працює на твоєму комп’ютері з локальних журналів агентів; нічого не надсилається, доки ти не поділишся.",
   "share.getApp": "Отримати AI Wrapped",
@@ -213,11 +214,11 @@ const uk: Messages = {
 
   // ---- landing page ----
   "landing.nav.demo": "Демо",
-  "landing.nav.get": "Завантажити",
-  "landing.hero.title": "Твої агенти у Wrapped.",
+  "landing.nav.get": "Спробувати",
+  "landing.hero.title": "Твої агенти: підсумки року.",
   "landing.hero.text": "Токени, витрати, моделі, серії та нічні марафони з усіх твоїх агентів для коду. Усе з журналів, які вже є на твоєму комп’ютері.",
   "landing.run.label": "Запустити",
-  "landing.run.note": "Відкриє твій Wrapped у браузері. Працює на твоєму комп’ютері.",
+  "landing.run.note": "Відкриє твої підсумки в браузері. Працює на твоєму комп’ютері.",
   "landing.copy": "Копіювати",
   "landing.copied": "Скопійовано",
   "landing.ask.label": "Або попроси агента",
@@ -242,8 +243,8 @@ const uk: Messages = {
   "landing.feature.local.text": "Читає журнали сесій із диска. Без ключів API й облікового запису. Дані йдуть назовні, лише коли ти ділишся.",
   "landing.share.title": "Одне посилання. Усі історії.",
   "landing.share.text": "Надішли коротке посилання з розгорнутим прев’ю або збережи зображення для соцмереж. Назви репозиторіїв приховані, доки ти не вирішиш їх показати.",
-  "landing.share.example": "Мій Wrapped за 2026",
-  "landing.cta.title": "Отримай свій.",
+  "landing.share.example": "Мої підсумки 2026",
+  "landing.cta.title": "Дізнайся свої підсумки.",
   "landing.cta.install": "Встановити однією командою",
   "landing.cta.star": "Поставити зірку на GitHub",
 };

@@ -33,7 +33,8 @@ const ko: Messages = {
   "story.outro": "요약",
 
   // ---- intro (two lines; the second is set in italics) ----
-  "hero.year.second": "Wrapped",
+  "hero.year.first": "{year}",
+  "hero.year.second": "결산",
   "hero.last7.first": "이번 주",
   "hero.last7.second": "AI 기록",
   "hero.last30.first": "이번 달",
@@ -43,7 +44,7 @@ const ko: Messages = {
   "hero.last365.first": "올해",
   "hero.last365.second": "AI 기록",
   "hero.other.first": "나의 AI",
-  "hero.other.second": "Wrapped",
+  "hero.other.second": "결산",
 
   // ---- time ----
   "time.before": "AI와 함께",
@@ -139,7 +140,7 @@ const ko: Messages = {
   "player.play": "스토리 재생",
   "player.mute": "음악 끄기",
   "player.unmute": "음악 재생",
-  "start.title": "나만의 Wrapped가 준비됐어요",
+  "start.title": "결산이 준비됐어요",
   "start.withSound": "소리와 함께 시작",
   "start.withoutSound": "소리 없이 시작",
   "start.calmMotion": "움직임 줄이기",
@@ -147,11 +148,11 @@ const ko: Messages = {
   "gap.note.other": "{agent}는 세션을 {n}일 동안만 보관해서, 데이터는 {date}부터예요.",
 
   // ---- share page ----
-  "share.loading": "Wrapped를 준비하고 있어요…",
-  "share.missing": "이 Wrapped를 찾을 수 없어요",
+  "share.loading": "결산을 준비하고 있어요…",
+  "share.missing": "이 결산을 찾을 수 없어요",
   "share.missingText": "링크가 불완전하거나 공유가 삭제됐을 수 있어요.",
-  "share.makeOwn": "나만의 Wrapped 만들기",
-  "share.getYours": "내 Wrapped 만들기",
+  "share.makeOwn": "나만의 결산 만들기",
+  "share.getYours": "내 결산 만들기",
   "share.outroTitle": "나만의 AI 한 해를 확인해 보세요.",
   "share.outroText": "무료 오픈 소스예요. 내 컴퓨터의 에이전트 기록으로 실행되며, 직접 공유하지 않는 한 데이터는 밖으로 나가지 않아요.",
   "share.getApp": "AI Wrapped 받기",
@@ -193,10 +194,10 @@ const ko: Messages = {
   // ---- landing page ----
   "landing.nav.demo": "데모",
   "landing.nav.get": "다운로드",
-  "landing.hero.title": "에이전트와 함께한 한 해를 Wrapped로.",
+  "landing.hero.title": "에이전트와 함께한 한 해를 결산해요.",
   "landing.hero.text": "사용하는 모든 코딩 에이전트의 토큰, 사용 금액, 모델, 연속 기록과 늦은 밤 작업까지. 컴퓨터에 이미 있는 기록으로 만들어요.",
   "landing.run.label": "실행하기",
-  "landing.run.note": "브라우저에서 Wrapped를 열어요. 내 컴퓨터에서 실행돼요.",
+  "landing.run.note": "브라우저에서 결산을 열어요. 내 컴퓨터에서 실행돼요.",
   "landing.copy": "복사",
   "landing.copied": "복사했어요",
   "landing.ask.label": "에이전트에게 부탁하기",
@@ -221,8 +222,8 @@ const ko: Messages = {
   "landing.feature.local.text": "디스크에 저장된 세션 기록을 읽어요. API 키도 계정도 필요 없어요. 공유할 때만 데이터가 밖으로 나가요.",
   "landing.share.title": "링크 하나로 모든 스토리.",
   "landing.share.text": "멋진 미리보기가 있는 짧은 링크를 보내거나 소셜 미디어용 이미지를 저장하세요. 직접 표시하기 전까지 저장소 이름은 숨겨져요.",
-  "landing.share.example": "나의 2026 Wrapped",
-  "landing.cta.title": "나만의 Wrapped를 만들어 보세요.",
+  "landing.share.example": "나의 2026 결산",
+  "landing.cta.title": "나만의 결산을 만들어 보세요.",
   "landing.cta.install": "명령어 하나로 설치",
   "landing.cta.star": "GitHub에서 별 주기",
 };

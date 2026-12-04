@@ -40,6 +40,7 @@ const en = {
   "story.outro": "Summary",
 
   // ---- intro (two lines; the second is set in italics) ----
+  "hero.year.first": "{year}",
   "hero.year.second": "Wrapped",
   "hero.last7.first": "Your week",
   "hero.last7.second": "in AI",

@@ -53,7 +53,11 @@ const ONE_DAY_MS = 86_400_000;
 const int = (value: number) => formatNumber(Math.max(0, Math.round(value)));
 
 export const heroCopy = (range: string): { lines: [string, string] } => {
-  if (range.startsWith("year:")) return { lines: [range.slice(5), t("hero.year.second")] };
+  if (range.startsWith("year:")) {
+    // Word order differs per language ("2026 / Wrapped", "Итоги / 2026").
+    const year = range.slice(5);
+    return { lines: [t("hero.year.first", { year }), t("hero.year.second", { year })] };
+  }
   const key = ["last7", "last30", "last90", "last365"].includes(range) ? range : "other";
   return { lines: [t(`hero.${key}.first` as MessageKey), t(`hero.${key}.second` as MessageKey)] };
 };

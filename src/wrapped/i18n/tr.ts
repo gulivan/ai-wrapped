@@ -38,7 +38,8 @@ const tr: Messages = {
   "story.outro": "Özet",
 
   // ---- intro (two lines; the second is set in italics) ----
-  "hero.year.second": "Wrapped",
+  "hero.year.first": "{year}",
+  "hero.year.second": "özetin",
   "hero.last7.first": "Yapay zekâ",
   "hero.last7.second": "haftan",
   "hero.last30.first": "Yapay zekâ",
@@ -48,7 +49,7 @@ const tr: Messages = {
   "hero.last365.first": "Yapay zekâ",
   "hero.last365.second": "yılın",
   "hero.other.first": "Yapay zekâ",
-  "hero.other.second": "Wrapped",
+  "hero.other.second": "özetin",
 
   // ---- time ----
   "time.before": "Yapay zekâyla",
@@ -145,7 +146,7 @@ const tr: Messages = {
   "player.play": "Hikâyeleri oynat",
   "player.mute": "Müziği kapat",
   "player.unmute": "Müziği aç",
-  "start.title": "Wrapped'ın hazır",
+  "start.title": "Özetin hazır",
   "start.withSound": "Sesli başla",
   "start.withoutSound": "Sessiz başla",
   "start.calmMotion": "Sakin hareket",
@@ -154,8 +155,8 @@ const tr: Messages = {
   "gap.note.other": "{agent} oturumları {n} gün saklıyor; bu yüzden verileri {date} tarihinden başlıyor.",
 
   // ---- share page ----
-  "share.loading": "Wrapped açılıyor…",
-  "share.missing": "Bu Wrapped burada değil",
+  "share.loading": "Özet açılıyor…",
+  "share.missing": "Bu özet burada değil",
   "share.missingText": "Bağlantı eksik olabilir veya paylaşım kaldırılmış olabilir.",
   "share.makeOwn": "Kendininkini oluştur",
   "share.getYours": "Seninkini al",
@@ -186,7 +187,7 @@ const tr: Messages = {
   "app.namesAsCodes": "Şimdilik kod olarak gösteriliyor",
   "app.updating": "Güncelleniyor",
   "app.lookingForSessions": "Yeni oturumlar aranıyor",
-  "app.loadingTitle": "Yılın Wrapped'ı hazırlanıyor…",
+  "app.loadingTitle": "Yılın özeti hazırlanıyor…",
   "app.loadingText": "Ajan oturumların okunuyor. İlk çalıştırma bir dakika sürebilir.",
   "app.errorTitle": "İstatistiklerin yüklenemedi",
   "app.tryAgain": "Yeniden dene",
@@ -200,10 +201,10 @@ const tr: Messages = {
   // ---- landing page ----
   "landing.nav.demo": "Demo",
   "landing.nav.get": "Edin",
-  "landing.hero.title": "Ajanların, Wrapped.",
+  "landing.hero.title": "Ajanlarının yıl özeti.",
   "landing.hero.text": "Kullandığın tüm kodlama ajanlarından tokenlar, harcamalar, modeller, seriler ve geç saatler. Bilgisayarındaki mevcut günlüklerden hazırlandı.",
   "landing.run.label": "Çalıştır",
-  "landing.run.note": "Wrapped'ını tarayıcıda açar. Bilgisayarında çalışır.",
+  "landing.run.note": "Özetini tarayıcıda açar. Bilgisayarında çalışır.",
   "landing.copy": "Kopyala",
   "landing.copied": "Kopyalandı",
   "landing.ask.label": "Ya da ajanına sor",
@@ -228,7 +229,7 @@ const tr: Messages = {
   "landing.feature.local.text": "Diskteki oturum günlüklerini okur. API anahtarı veya hesap gerekmez. Veriler yalnızca paylaştığında dışarı çıkar.",
   "landing.share.title": "Tek bağlantı. Tüm hikâyen.",
   "landing.share.text": "Zengin önizlemeli kısa bir bağlantı gönder veya sosyal medya için görsel kaydet. Göstermeyi seçmediğin sürece depo adları gizli kalır.",
-  "landing.share.example": "2026 Wrapped'ım",
+  "landing.share.example": "2026 özetim",
   "landing.cta.title": "Seninkini al.",
   "landing.cta.install": "Tek komutla kur",
   "landing.cta.star": "GitHub'da yıldız ver",
