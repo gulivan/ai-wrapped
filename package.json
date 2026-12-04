@@ -44,6 +44,7 @@
     "server": "bun server/index.ts"
   },
   "dependencies": {
+    "@resvg/resvg-wasm": "2.6.2",
     "lz-string": "^1.5.0",
     "ogl": "^1.0.11",
     "open-bot-avatar": "^0.5.2"

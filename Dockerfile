@@ -12,6 +12,7 @@ RUN bun run build:site
 FROM oven/bun:1.3-slim
 WORKDIR /app
 COPY --from=build /app/node_modules/lz-string ./node_modules/lz-string
+COPY --from=build /app/node_modules/@resvg/resvg-wasm ./node_modules/@resvg/resvg-wasm
 COPY --from=build /app/dist-site ./dist-site
 COPY src/shared ./src/shared
 COPY server ./server

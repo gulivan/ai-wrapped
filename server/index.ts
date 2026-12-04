@@ -12,6 +12,7 @@ import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { join, normalize, resolve, sep } from "node:path";
 import { decodeShareData, type SharePayload } from "../src/shared/shareData";
+import { renderCard } from "./ogCard";
 
 const PORT = Number(Bun.env.PORT ?? 3000);
 const STATIC_DIR = resolve(Bun.env.STATIC_DIR ?? join(import.meta.dir, "..", "dist-site"));
@@ -53,6 +54,36 @@ const findShare = db.prepare<
 >("SELECT payload, title, description, image IS NOT NULL AS has_image FROM shares WHERE id = $id");
 const findImage = db.prepare<{ image: Uint8Array | null }, { id: string }>("SELECT image FROM shares WHERE id = $id");
 const countView = db.prepare("UPDATE shares SET views = views + 1 WHERE id = $id");
+// Preview card drawn on the server for shares that came without an image (CLI, agents).
+if (!db.query("PRAGMA table_info(shares)").all().some((column) => (column as { name: string }).name === "card")) {
+  db.run("ALTER TABLE shares ADD COLUMN card BLOB");
+}
+const findCard = db.prepare<{ payload: string; card: Uint8Array | null }, { id: string }>("SELECT payload, card FROM shares WHERE id = $id");
+const setCard = db.prepare("UPDATE shares SET card = $card WHERE id = $id");
+const rendering = new Map<string, Promise<Uint8Array | null>>();
+
+const cardFor = (id: string): Promise<Uint8Array | null> => {
+  const row = findCard.get({ id });
+  if (!row) return Promise.resolve(null);
+  if (row.card) return Promise.resolve(new Uint8Array(row.card));
+  let pending = rendering.get(id);
+  if (!pending) {
+    pending = (async () => {
+      const data = decodeShareData(row.payload);
+      if (!data) return null;
+      const png = await renderCard(data);
+      setCard.run({ id, card: png });
+      return png;
+    })()
+      .catch((error) => {
+        console.error("card render failed", id, error instanceof Error ? error.message : "unknown");
+        return null;
+      })
+      .finally(() => rendering.delete(id));
+    rendering.set(id, pending);
+  }
+  return pending;
+};
 
 const newId = (): string => {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
@@ -244,7 +275,7 @@ const sharePage = async (id: string) => {
     title: row.title,
     description: row.description,
     url: `${PUBLIC_ORIGIN}/s/${id}`,
-    image: row.has_image ? `${PUBLIC_ORIGIN}/og/${id}.jpg` : `${PUBLIC_ORIGIN}/og.jpg`,
+    image: row.has_image ? `${PUBLIC_ORIGIN}/og/${id}.jpg` : `${PUBLIC_ORIGIN}/og/${id}.png`,
   });
   return new Response(html, {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" },
@@ -292,7 +323,15 @@ const server = Bun.serve({
       const id = req.params.id.replace(/\/$/, "");
       return ID_PATTERN.test(id) ? sharePage(id) : sharePage("");
     },
-    "/og/:file": (req) => {
+    "/og/:file": async (req) => {
+      const card = req.params.file.match(/^([A-Za-z0-9]{4,32})\.png$/);
+      if (card) {
+        const png = await cardFor(card[1] as string);
+        if (!png) return new Response("Not found", { status: 404 });
+        return new Response(new Uint8Array(png), {
+          headers: { "content-type": "image/png", "cache-control": "public, max-age=31536000, immutable" },
+        });
+      }
       const match = req.params.file.match(/^([A-Za-z0-9]{4,32})\.jpg$/);
       const row = match ? findImage.get({ id: match[1] }) : null;
       if (!row?.image) return new Response("Not found", { status: 404 });
