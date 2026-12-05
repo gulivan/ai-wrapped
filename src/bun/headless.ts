@@ -10,7 +10,7 @@ import {
   resolveDateRange,
   type WrappedRange,
 } from "../shared/buildPayload";
-import { encodeShareData, NOTE_STORY_IDS, sanitizeCloud, sanitizeNotes, type CloudUsage, type SharePayload, type ShareNotes } from "../shared/shareData";
+import { encodeShareData, NOTE_STORY_IDS, sanitizeCloud, sanitizeNotes, sanitizeRecap, type CloudUsage, type Recap, type SharePayload, type ShareNotes } from "../shared/shareData";
 import { resolveAggregationTimeZone } from "./aggregator";
 import { getDailyTimelineFromStore, getDashboardSummaryFromStore } from "./queries";
 import { runScan } from "./scan";
@@ -76,6 +76,7 @@ export const storiesFor = (payload: SharePayload): string[] =>
     if (id === "topics") return (payload.recap?.topics?.length ?? 0) > 0;
     if (id === "highlights") return (payload.recap?.achievements?.length ?? 0) + (payload.recap?.projects?.length ?? 0) > 0;
     if (id === "archetype") return Boolean(payload.recap?.archetype) || (payload.recap?.insights?.length ?? 0) > 0;
+    if (id === "portrait") return Boolean(payload.recap?.portrait);
     if (id === "cloud") return (payload.cloud?.length ?? 0) > 0;
     if (id === "hours") return payload.hourlyBreakdown.some((row) => row.sessions > 0 || row.tokens > 0);
     return true;
@@ -182,8 +183,18 @@ export const readCloud = async (source: string | undefined): Promise<CloudUsage[
   return cloud;
 };
 
-export const readNotes = async (source: string | undefined, author: string | undefined): Promise<ShareNotes | undefined> => {
-  if (!source) return undefined;
+/** Recap parts an agent can add in its notes file (top level or under "recap"). */
+const RECAP_KEYS = ["portrait", "archetype", "topics", "achievements", "projects", "insights"] as const;
+
+/**
+ * The agent's notes file: per-slide notes, plus optional recap parts such as a
+ * prompting portrait (only written with the user's consent).
+ */
+export const readNotesFile = async (
+  source: string | undefined,
+  author: string | undefined,
+): Promise<{ notes?: ShareNotes; recap?: Recap }> => {
+  if (!source) return {};
   const text = source === "-" ? await Bun.stdin.text() : await Bun.file(source).text();
   let raw: unknown;
   try {
@@ -195,9 +206,14 @@ export const readNotes = async (source: string | undefined, author: string | und
   // Accept both { author, stories: {...} } and a flat { intro: "...", ... }.
   const stories = typeof object.stories === "object" && object.stories !== null ? object.stories : object;
   const notes = sanitizeNotes({ author: author ?? object.author, lang: object.lang, stories });
-  if (!notes) throw new Error("Notes need an author (--author or \"author\") and at least one story note.");
-  return notes;
+  const recapSource = typeof object.recap === "object" && object.recap !== null ? (object.recap as Record<string, unknown>) : object;
+  const recap = sanitizeRecap(Object.fromEntries(RECAP_KEYS.map((key) => [key, recapSource[key]])));
+  if (!notes && !recap) throw new Error("Notes need an author (--author or \"author\") and at least one story note.");
+  return { ...(notes ? { notes } : {}), ...(recap ? { recap } : {}) };
 };
+
+export const readNotes = async (source: string | undefined, author: string | undefined): Promise<ShareNotes | undefined> =>
+  (await readNotesFile(source, author)).notes;
 
 /**
  * A private link: the data rides in the URL fragment (after #), which browsers

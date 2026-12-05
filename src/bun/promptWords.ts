@@ -23,6 +23,14 @@ export const promptWordCount = (text: string | null | undefined): number => {
   return typed.split(/\s+/).filter(Boolean).length;
 };
 
+/** The typed part of a prompt (injected blocks removed), or "" when it isn't one. */
+export const promptText = (text: string | null | undefined): string => {
+  if (!text) return "";
+  const trimmed = text.trim();
+  if (!trimmed || NOT_A_PROMPT.test(trimmed)) return "";
+  return trimmed.replace(INJECTED_BLOCK, " ").replace(/\s+/g, " ").trim();
+};
+
 export interface PromptStats {
   count: number;
   words: number;

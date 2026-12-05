@@ -94,6 +94,7 @@ For each slide id in `stories` you can write a note, and optionally give the sli
 | `cost` | Total and daily spend, most expensive day |
 | `repos` | Top repositories (only if present) |
 | `hours` | Peak hour, coding status (Night Owl, Early Bird…) and a bot avatar |
+| `portrait` | Prompting style and character portrait (only with the user's consent; see below) |
 | `outro` | Sign-off |
 
 Per slide, any of:
@@ -138,6 +139,40 @@ Save the notes as JSON:
 **Language.** Write the notes in the language you and the user speak, and set `lang` to it (`"en"`, `"ru"`, `"de"`, `"ja"`, …). The whole wrapped then shows in that language, so your text and the interface match; without `lang` it follows the viewer's browser. Supported interface languages: en, ru, uk, es, pt, de, fr, it, ja, ko, zh, tr.
 
 `author` is your harness and model, as you want it shown on the slides.
+
+## Optional: a prompting portrait (only with consent)
+
+A slide about *how* the user prompts: a style, a few traits and a short character portrait, in a look that matches its mood. It needs their prompts, so **ask first, in these words or close to them, and wait for a clear yes:**
+
+> "Want a portrait of how you prompt? I'd read a sample of your own prompts here on your machine. Nothing is uploaded; only my short summary goes into the wrapped, no quotes."
+
+No answer or no: skip this section. If yes:
+
+```bash
+bunx ai-wrapped@latest prompts --consent --range 2026 --limit 300   # JSON lines: date, agent, words, text
+```
+
+It prints a sample spread across the period, typed prompts only (no tool output or injected context), each cut to 500 characters, with keys and tokens masked. Read it, then add `portrait` to your notes file:
+
+```json
+{
+  "author": "Claude Code (Opus 5.5)",
+  "portrait": {
+    "name": "The Patient Architect",
+    "style": "Short, precise asks; you iterate in small diffs and rarely repeat yourself.",
+    "summary": "You think in systems and test in steps. Calm under pressure, allergic to hand-waving, quick to say when something feels off.",
+    "traits": [{ "name": "Precision", "score": 86 }, { "name": "Curiosity", "score": 74 }, { "name": "Patience", "score": 68 }, { "name": "Playfulness", "score": 35 }],
+    "mood": "calm",
+    "basis": "prompts"
+  },
+  "stories": { "portrait": { "note": "Three words: precise, curious, unhurried." } }
+}
+```
+
+- Be kind and specific; describe patterns, never quote prompts, and leave out names, clients, health, money or anything else private. Write it in the user's language.
+- `mood` (`calm`, `focused`, `curious`, `playful`, `intense`, `chaotic`, `warm`, `bold`) picks the slide's background and the summary card's colours; traits are 0–100, up to 5.
+- Show the user what you wrote before you share anything. Forget the prompts afterwards.
+- Chat assistants (workflow C) can do the same from the conversations they can see, with `"basis": "conversations"`, again only after asking.
 
 ## 3. Open it privately
 

@@ -1887,3 +1887,126 @@ html.w-calm .w-podium-slot[data-place="1"] .w-podium-logo {
   background: rgba(20, 18, 25, 0.98);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
 }
+
+/* ---------- prompting portrait ---------- */
+
+.w-trait-bar {
+  background: linear-gradient(90deg, var(--w-c0), var(--w-accent));
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 1100ms var(--w-ease);
+  transition-delay: calc(var(--i, 0) * 90ms + 200ms);
+}
+[data-seen="true"] .w-trait-bar,
+.w-calm .w-trait-bar {
+  transform: scaleX(1);
+}
+
+/* ---------- collectible summary card ---------- */
+/* Neon frame in the result's colours (--c1..--c3), a slow holographic sheen. */
+
+.w-holo-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1.6rem 2rem 2rem;
+  border-radius: 28px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(160deg, rgba(18, 16, 24, 0.94), rgba(10, 9, 14, 0.97)) padding-box,
+    conic-gradient(from var(--w-holo-angle, 0deg), var(--c1), var(--c2), var(--c3), var(--c1)) border-box;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--c1) 35%, transparent),
+    0 0 28px color-mix(in srgb, var(--c1) 45%, transparent),
+    0 0 80px color-mix(in srgb, var(--c2) 25%, transparent),
+    0 30px 60px rgba(0, 0, 0, 0.45);
+  animation: w-holo-spin 9s linear infinite;
+}
+@property --w-holo-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes w-holo-spin {
+  to {
+    --w-holo-angle: 360deg;
+  }
+}
+.w-holo-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    color-mix(in srgb, var(--c1) 22%, transparent) 42%,
+    color-mix(in srgb, var(--c3) 26%, transparent) 50%,
+    color-mix(in srgb, var(--c2) 22%, transparent) 58%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  mix-blend-mode: screen;
+  animation: w-holo-sheen 6s ease-in-out infinite;
+}
+@keyframes w-holo-sheen {
+  0%,
+  100% {
+    background-position: 100% 0;
+  }
+  50% {
+    background-position: 0% 0;
+  }
+}
+.w-holo-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.w-holo-type {
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c1) 70%, transparent);
+  background: color-mix(in srgb, var(--c1) 16%, transparent);
+  color: color-mix(in srgb, var(--c1) 60%, white);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--c1) 70%, transparent);
+}
+.w-holo-rarity {
+  color: color-mix(in srgb, var(--c3) 55%, white);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.w-holo-dim {
+  opacity: 0.25;
+}
+.w-holo-text {
+  background: linear-gradient(90deg, var(--c1), var(--c3), var(--c2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.w-holo-name {
+  color: color-mix(in srgb, var(--c3) 40%, white);
+  font-weight: 700;
+  font-stretch: 115%;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--c3) 55%, transparent);
+}
+.w-calm .w-holo-card,
+.w-calm .w-holo-sheen {
+  animation: none;
+}
+@media print {
+  .w-holo-card,
+  .w-holo-sheen {
+    animation: none;
+  }
+}

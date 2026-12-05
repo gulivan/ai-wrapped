@@ -17,7 +17,7 @@ All three render the same wrapped (stories, animations, music). B and C use the 
 - **Everything stays on this machine.** The CLI reads local log files and prints numbers. Never upload, paste or send those numbers, logs, prompts, file contents or paths to any website, API, chat or tool, including ai-wrapped.com, unless the user asks you to publish (step 5).
 - **Never send raw conversations.** Workflows B and C use totals and short summaries (topic names, achievements) the user is happy to share. No quotes, names of other people, secrets or private details.
 - **Chat exports and API usage stay local too** (optional step below): only totals go into the wrapped.
-- **Only aggregate numbers leave the CLI.** Don't open the raw session logs yourself; the CLI already summarises them.
+- **Only aggregate numbers leave the CLI.** Don't open the raw session logs yourself; the CLI already summarises them. The one exception is the optional prompting portrait: `prompts --consent`, run only after the user says yes.
 - **No sharing without a clear yes.** A public link is created only if the user explicitly asks for one after seeing your notes (step 5). The private view in step 4 uploads nothing.
 - **Repository names stay hidden** (shown as codes like `7f3a-c21e`) unless the user says they want them visible.
 - **Publishing is the user's call.** Shared links can expire (`--expires 30`) and be deleted with the token printed when they're made.
@@ -126,11 +126,45 @@ Write `notes.json` with one entry per slide id from `stories`. Every field is op
 | `background` | id | `strands`, `heatwave`, `light-tunnel`, `side-rays`, `sliced-waves`, `line-spiral`, `halo`, `lanes`, `blueprint`, `letter-glitch`, `faulty-terminal`, `threads`, `iridescence`, `aurora`, `plasma`, `prism`, `galaxy`, `dark-veil`. Each slide already has one; change it only with a reason. |
 | `numbers` | id | `count`, `split-flap` or `echo`: how the big numbers animate. |
 
-Slide ids: `intro` (totals), `time` (hours, sessions, streak), `models` (top 5 models), `agents` (podium), `cloud` (chat apps and APIs, only with `--cloud`), `activity` (daily heatmap), `cost` (spend), `repos` (top repos, if any), `hours` (peak hour, coding status, avatar), `outro` (sign-off). From the input format (workflows B and C) also: `prompts`, `topics`, `highlights` (achievements and projects), `archetype` (archetype and insights); `activity` shows months when only monthly numbers are known.
+Slide ids: `intro` (totals), `time` (hours, sessions, streak), `models` (top 5 models), `agents` (podium), `cloud` (chat apps and APIs, only with `--cloud`), `activity` (daily heatmap), `cost` (spend), `repos` (top repos, if any), `hours` (peak hour, coding status, avatar), `outro` (sign-off). From the input format (workflows B and C) also: `prompts`, `topics`, `highlights` (achievements and projects), `archetype` (archetype and insights), `portrait` (prompting style, with consent); `activity` shows months when only monthly numbers are known.
 
 **Language.** Write the notes in the language you and the user speak, and set `lang` to it (`"en"`, `"ru"`, `"de"`, `"ja"`, …). The whole wrapped then shows in that language, so your text and the interface match; without `lang` it follows the viewer's browser. Supported interface languages: en, ru, uk, es, pt, de, fr, it, ja, ko, zh, tr.
 
 Write as yourself, the agent that worked with this person. Cite real numbers from the digest; never invent any. Warm, specific, a little teasing is good. No secrets, prompts, file contents or private details.
+
+## Optional: a prompting portrait (only with consent)
+
+A slide about *how* the user prompts: a style, a few traits and a short character portrait, in a look that matches its mood. It needs their prompts, so **ask first, in these words or close to them, and wait for a clear yes:**
+
+> "Want a portrait of how you prompt? I'd read a sample of your own prompts here on your machine. Nothing is uploaded; only my short summary goes into the wrapped, no quotes."
+
+No answer or no: skip this section. If yes:
+
+```bash
+bunx ai-wrapped@latest prompts --consent --range 2026 --limit 300   # JSON lines: date, agent, words, text
+```
+
+It prints a sample spread across the period, typed prompts only (no tool output or injected context), each cut to 500 characters, with keys and tokens masked. Read it, then add `portrait` to your notes file:
+
+```json
+{
+  "author": "Claude Code (Opus 5.5)",
+  "portrait": {
+    "name": "The Patient Architect",
+    "style": "Short, precise asks; you iterate in small diffs and rarely repeat yourself.",
+    "summary": "You think in systems and test in steps. Calm under pressure, allergic to hand-waving, quick to say when something feels off.",
+    "traits": [{ "name": "Precision", "score": 86 }, { "name": "Curiosity", "score": 74 }, { "name": "Patience", "score": 68 }, { "name": "Playfulness", "score": 35 }],
+    "mood": "calm",
+    "basis": "prompts"
+  },
+  "stories": { "portrait": { "note": "Three words: precise, curious, unhurried." } }
+}
+```
+
+- Be kind and specific; describe patterns, never quote prompts, and leave out names, clients, health, money or anything else private. Write it in the user's language.
+- `mood` (`calm`, `focused`, `curious`, `playful`, `intense`, `chaotic`, `warm`, `bold`) picks the slide's background and the summary card's colours; traits are 0–100, up to 5.
+- Show the user what you wrote before you share anything. Forget the prompts afterwards.
+- Chat assistants (workflow C) can do the same from the conversations they can see, with `"basis": "conversations"`, again only after asking.
 
 ## 4. Open it privately
 

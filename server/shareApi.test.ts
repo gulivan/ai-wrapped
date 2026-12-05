@@ -127,3 +127,20 @@ test("rate limit: too many publishes from one address get 429", async () => {
     limited.stop();
   }
 }, 30_000);
+
+test("only traffic through Cloudflare is served", async () => {
+  const direct = await fetch(`${server.origin}/healthz`.replace("/healthz", "/"), { headers: { "x-forwarded-for": "8.8.8.8" } });
+  expect(direct.status).toBe(403);
+  const forged = await post(server, { wrapped }).then(() =>
+    fetch(`${server.origin}/api/share`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forwarded-for": "8.8.8.8", "cf-connecting-ip": "1.2.3.4" },
+      body: JSON.stringify({ wrapped }),
+    }),
+  );
+  expect(forged.status).toBe(403);
+  const viaEdge = await fetch(`${server.origin}/`, { headers: { "x-forwarded-for": "162.158.1.2", "cf-connecting-ip": "5.6.7.8" } });
+  expect(viaEdge.status).toBe(200);
+  // Health checks from inside the host carry no forwarding header.
+  expect((await fetch(`${server.origin}/healthz`)).status).toBe(200);
+}, 30_000);

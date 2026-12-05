@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { SESSION_SOURCES, type SessionSource } from "@shared/schema";
-import { knows, type NumberStyle, type SceneBackground, type SharePayload, type StoryNoteSpec } from "@shared/shareData";
+import { knows, type NumberStyle, type PortraitMood, type SceneBackground, type SharePayload, type StoryNoteSpec } from "@shared/shareData";
+import { cardStyle } from "@shared/cardStyle";
 import { codingStatus } from "@shared/buildPayload";
 import { Bars, FloatTip, StackedArea, type AreaPoint, type AreaSeries } from "./charts";
 import { CountUp, SplitText, Story, stagger, useStorySeen } from "./primitives";
@@ -108,31 +109,47 @@ const BASE_DEFS: Record<string, BaseDef> = {
   topics: { id: "topics", theme: "violet", label: "Topics", background: "aurora", numbers: "count" },
   highlights: { id: "highlights", theme: "lime", label: "Highlights", background: "threads", numbers: "count" },
   archetype: { id: "archetype", theme: "night", label: "Archetype", background: "galaxy", numbers: "count" },
+  portrait: { id: "portrait", theme: "violet", label: "Portrait", background: "iridescence", numbers: "count" },
   outro: { id: "outro", theme: "spectrum", label: "Summary", background: "halo", numbers: "count" },
 };
 
+/** Each portrait mood gets its own background and colours. */
+const MOOD_LOOKS: Record<PortraitMood, { theme: ThemeId; background: SceneBackground }> = {
+  calm: { theme: "ice", background: "aurora" },
+  focused: { theme: "lagoon", background: "threads" },
+  curious: { theme: "night", background: "galaxy" },
+  playful: { theme: "coral", background: "iridescence" },
+  intense: { theme: "ember", background: "plasma" },
+  chaotic: { theme: "lime", background: "faulty-terminal" },
+  warm: { theme: "coral", background: "heatwave" },
+  bold: { theme: "violet", background: "prism" },
+};
+
 export const storyDefs = (data: SharePayload, only?: string[]): StoryDef[] => {
-  // Payloads from logs show every story; partial ones (an assistant's recap)
-  // only the stories they have data for.
-  const partial = Boolean(data.known);
+  // A story appears only when it has something to show (logs or an
+  // assistant's partial recap alike); the intro and the summary always do.
   const recap = data.recap;
   const ids = ["intro"];
-  if (knows(data, "time") && (!partial || data.totalDurationMs > 0)) ids.push("time");
+  if (knows(data, "time") && data.totalDurationMs > 0) ids.push("time");
   if ((data.prompts?.count ?? 0) > 0) ids.push("prompts");
   if ((recap?.topics?.length ?? 0) > 0) ids.push("topics");
-  if (!partial || data.modelBreakdown.length > 0) ids.push("models");
-  if (!partial || data.agentBreakdown.length > 0) ids.push("agents");
+  if (data.modelBreakdown.some((row) => row.tokens > 0)) ids.push("models");
+  if (data.agentBreakdown.some((row) => row.tokens > 0 || row.sessions > 0)) ids.push("agents");
   if ((data.cloud?.length ?? 0) > 0) ids.push("cloud");
-  if (!partial || data.timeline.length > 0 || (recap?.months?.length ?? 0) > 0) ids.push("activity");
-  if (!partial) ids.push("cost");
+  if (data.timeline.some((row) => row.tokens > 0 || row.sessions > 0) || (recap?.months?.length ?? 0) > 0) ids.push("activity");
+  // Spend needs real per-day costs (logs); a recap's total shows on the intro and the card.
+  if (!data.known && data.totalCostUsd > 0) ids.push("cost");
   if (data.topRepos.length > 0) ids.push("repos");
   if ((recap?.achievements?.length ?? 0) > 0 || (recap?.projects?.length ?? 0) > 0) ids.push("highlights");
   if (knows(data, "hours") && hasHourlyActivity(data.hourlyBreakdown)) ids.push("hours");
   if (recap?.archetype || (recap?.insights?.length ?? 0) > 0) ids.push("archetype");
+  if (recap?.portrait) ids.push("portrait");
   ids.push("outro");
+  const mood = recap?.portrait?.mood;
   const defs = ids.map((id): StoryDef => {
     const spec = data.notes?.stories[id as keyof NonNullable<SharePayload["notes"]>["stories"]] ?? {};
-    const base = BASE_DEFS[id];
+    // The portrait takes its look from its mood (the agent can still pick a background).
+    const base = id === "portrait" && mood ? { ...BASE_DEFS.portrait, ...MOOD_LOOKS[mood] } : BASE_DEFS[id];
     return {
       ...base,
       label: storyLabel(id),
@@ -1411,6 +1428,52 @@ const ArchetypeStory = ({ data, def }: BodyProps) => {
   );
 };
 
+/* ---------------- prompting portrait ---------------- */
+
+const PortraitStory = ({ data, def }: BodyProps) => {
+  const portrait = data.recap?.portrait;
+  if (!portrait) return null;
+  const author = data.notes?.author ?? t("portrait.yourAgent");
+  return (
+    <>
+      <p className="w-label mt-3 w-reveal" style={stagger(1)}>{t("portrait.label")}</p>
+      <h2 className="w-display w-display-xl w-halo mt-3">
+        <SplitText text={def.spec.title ?? portrait.name} fill="accent" />
+      </h2>
+      {def.spec.subtitle || portrait.style ? (
+        <p className="w-muted mt-4 max-w-[56ch] text-lg w-reveal" style={stagger(3)}>
+          {def.spec.subtitle ?? portrait.style}
+        </p>
+      ) : null}
+      <div className={`w-grid mt-8 ${portrait.traits && portrait.summary ? "w-grid-2" : ""}`}>
+        {portrait.traits ? (
+          <ul className="w-panel w-reveal flex flex-col gap-4" style={stagger(4)}>
+            {portrait.traits.map((trait, i) => (
+              <li key={trait.name}>
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="font-semibold" style={{ fontStretch: "115%" }}>{trait.name}</span>
+                  <span className="w-num w-muted">{trait.score}</span>
+                </div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[rgba(255,255,255,0.08)]">
+                  <div className="w-trait-bar h-full rounded-full" style={{ width: `${trait.score}%`, ...stagger(5 + i) }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {portrait.summary ? (
+          <p className="w-panel w-reveal text-base leading-relaxed" style={stagger(5)}>
+            {portrait.summary}
+          </p>
+        ) : null}
+      </div>
+      <p className="w-label mt-6 w-reveal" style={stagger(9)}>
+        {t(portrait.basis === "conversations" ? "portrait.basisChats" : "portrait.basisPrompts", { author })}
+      </p>
+    </>
+  );
+};
+
 /* ---------------- outro ---------------- */
 
 export const SummaryCard = ({ data }: { data: SharePayload }) => {
@@ -1425,12 +1488,35 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
   const totals = data.known
     ? knownTotals(data).slice(0, 4)
     : knownTotals(data).filter((row) => ["sessions", "tokens", "cost", "activeDays"].includes(row.key));
+  // A collectible card: frame colours, type and rarity come from the results.
+  const card = cardStyle(data);
   return (
-    <article className="w-panel w-reveal-scale" style={{ ...stagger(2), padding: "2rem" }}>
-      <div className="flex items-start justify-between gap-4">
-        <p className="w-display w-display-md text-white">
-          {copy.lines[0]} <span className="w-italic w-accent">{copy.lines[1]}</span>
-        </p>
+    <article
+      className="w-holo-card w-reveal-scale"
+      data-card-type={card.type}
+      style={
+        {
+          ...stagger(2),
+          "--c1": card.colors[0],
+          "--c2": card.colors[1],
+          "--c3": card.colors[2],
+        } as CSSProperties
+      }
+    >
+      <div className="w-holo-top">
+        <span className="w-holo-type">{t(`card.type.${card.type}` as MessageKey)}</span>
+        <span className="w-holo-rarity" title={t(`card.rarity.${card.rarity}` as MessageKey)}>
+          <span aria-hidden="true">{"★".repeat(card.rarity)}<span className="w-holo-dim">{"★".repeat(5 - card.rarity)}</span></span>{" "}
+          {t(`card.rarity.${card.rarity}` as MessageKey)}
+        </span>
+      </div>
+      <div className="mt-5 flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="w-display w-display-md text-white">
+            {copy.lines[0]} <span className="w-italic w-holo-text">{copy.lines[1]}</span>
+          </p>
+          {card.name ? <p className="w-holo-name mt-2">{card.name}</p> : null}
+        </div>
         <p className="w-label whitespace-nowrap pt-2">
           {dateRange(data.dateFrom, data.dateTo, shortDate)}
         </p>
@@ -1520,6 +1606,7 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
         </div>
       </div>
       <p className="w-label mt-8 text-right">ai-wrapped.com</p>
+      <span className="w-holo-sheen" aria-hidden="true" />
     </article>
   );
 };
@@ -1555,6 +1642,7 @@ const STORY_BODIES: Record<string, (props: BodyProps) => ReactNode> = {
   topics: TopicsStory,
   highlights: HighlightsStory,
   archetype: ArchetypeStory,
+  portrait: PortraitStory,
   outro: OutroStory,
 };
 

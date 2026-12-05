@@ -6,38 +6,118 @@
   "type": "object",
   "additionalProperties": true,
   "$defs": {
-    "count": { "type": "number", "minimum": 0 },
-    "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "YYYY-MM-DD" },
-    "month": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$", "description": "YYYY-MM" },
+    "count": {
+      "type": "number",
+      "minimum": 0
+    },
+    "day": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "YYYY-MM-DD"
+    },
+    "month": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+      "description": "YYYY-MM"
+    },
     "usageRow": {
       "type": "object",
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "description": "Needs at least one of tokens, share, messages or conversations; rows without any are left out.",
       "properties": {
-        "name": { "type": "string", "maxLength": 48 },
-        "kind": { "enum": ["chat", "api", "agent"], "description": "chat app, API, or coding agent (coding agents with tokens show on the agents podium)" },
-        "provider": { "type": "string", "maxLength": 32 },
-        "conversations": { "$ref": "#/$defs/count" },
-        "messages": { "$ref": "#/$defs/count" },
-        "tokens": { "$ref": "#/$defs/count" },
-        "costUsd": { "$ref": "#/$defs/count" },
-        "share": { "type": "number", "minimum": 0, "maximum": 100, "description": "percent of all use" },
-        "estimated": { "type": "boolean", "description": "tokens were estimated, not reported" }
+        "name": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "kind": {
+          "enum": [
+            "chat",
+            "api",
+            "agent"
+          ],
+          "description": "chat app, API, or coding agent (coding agents with tokens show on the agents podium)"
+        },
+        "provider": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "conversations": {
+          "$ref": "#/$defs/count"
+        },
+        "messages": {
+          "$ref": "#/$defs/count"
+        },
+        "tokens": {
+          "$ref": "#/$defs/count"
+        },
+        "costUsd": {
+          "$ref": "#/$defs/count"
+        },
+        "share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "percent of all use"
+        },
+        "estimated": {
+          "type": "boolean",
+          "description": "tokens were estimated, not reported"
+        }
       }
     },
     "slide": {
       "oneOf": [
-        { "type": "string", "maxLength": 320, "description": "a note" },
+        {
+          "type": "string",
+          "maxLength": 320,
+          "description": "a note"
+        },
         {
           "type": "object",
           "properties": {
-            "title": { "type": "string", "maxLength": 64 },
-            "subtitle": { "type": "string", "maxLength": 180 },
-            "note": { "type": "string", "maxLength": 320 },
-            "background": {
-              "enum": ["strands", "heatwave", "light-tunnel", "side-rays", "sliced-waves", "line-spiral", "halo", "lanes", "blueprint", "letter-glitch", "faulty-terminal", "threads", "iridescence", "aurora", "plasma", "prism", "galaxy", "dark-veil"]
+            "title": {
+              "type": "string",
+              "maxLength": 64
             },
-            "numbers": { "enum": ["count", "split-flap", "echo"] }
+            "subtitle": {
+              "type": "string",
+              "maxLength": 180
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 320
+            },
+            "background": {
+              "enum": [
+                "strands",
+                "heatwave",
+                "light-tunnel",
+                "side-rays",
+                "sliced-waves",
+                "line-spiral",
+                "halo",
+                "lanes",
+                "blueprint",
+                "letter-glitch",
+                "faulty-terminal",
+                "threads",
+                "iridescence",
+                "aurora",
+                "plasma",
+                "prism",
+                "galaxy",
+                "dark-veil"
+              ]
+            },
+            "numbers": {
+              "enum": [
+                "count",
+                "split-flap",
+                "echo"
+              ]
+            }
           },
           "additionalProperties": false
         }
@@ -45,42 +125,113 @@
     }
   },
   "properties": {
-    "aiw": { "const": 1, "description": "Format version." },
-    "lang": { "type": "string", "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?$", "description": "Language of the wrapped and your text (BCP 47: en, ru, pt-BR …)." },
-    "author": { "type": "string", "maxLength": 40, "description": "Who made it, e.g. \"ChatGPT (GPT-5)\"." },
+    "aiw": {
+      "const": 1,
+      "description": "Format version."
+    },
+    "lang": {
+      "type": "string",
+      "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?$",
+      "description": "Language of the wrapped and your text (BCP 47: en, ru, pt-BR …)."
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Who made it, e.g. \"ChatGPT (GPT-5)\"."
+    },
     "period": {
       "type": "object",
       "description": "The time covered. Defaults to the span of `activity`, else this year so far.",
       "properties": {
-        "from": { "$ref": "#/$defs/day" },
-        "to": { "$ref": "#/$defs/day" },
-        "year": { "type": "integer", "minimum": 2000, "maximum": 2100 }
+        "from": {
+          "$ref": "#/$defs/day"
+        },
+        "to": {
+          "$ref": "#/$defs/day"
+        },
+        "year": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 2100
+        }
       }
     },
-    "title": { "type": "string", "maxLength": 64, "description": "Headline of the first slide." },
-    "subtitle": { "type": "string", "maxLength": 180 },
+    "title": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "Headline of the first slide."
+    },
+    "subtitle": {
+      "type": "string",
+      "maxLength": 180
+    },
     "usage": {
       "type": "object",
       "description": "Totals. Leave out what you don't know.",
       "properties": {
-        "conversations": { "$ref": "#/$defs/count" },
-        "sessions": { "$ref": "#/$defs/count", "description": "coding-agent sessions (use conversations for chat apps)" },
-        "messages": { "$ref": "#/$defs/count" },
-        "prompts": { "$ref": "#/$defs/count", "description": "shown together with words" },
-        "words": { "$ref": "#/$defs/count", "description": "words the user typed" },
-        "longestPromptWords": { "$ref": "#/$defs/count" },
-        "tokens": { "$ref": "#/$defs/count" },
-        "costUsd": { "$ref": "#/$defs/count" },
-        "toolCalls": { "$ref": "#/$defs/count" },
-        "hours": { "$ref": "#/$defs/count" },
-        "averageSessionMinutes": { "$ref": "#/$defs/count", "description": "shown together with longestSessionMinutes" },
-        "longestSessionMinutes": { "$ref": "#/$defs/count" },
-        "activeDays": { "$ref": "#/$defs/count" },
-        "streakDays": { "$ref": "#/$defs/count" }
+        "conversations": {
+          "$ref": "#/$defs/count"
+        },
+        "sessions": {
+          "$ref": "#/$defs/count",
+          "description": "coding-agent sessions (use conversations for chat apps)"
+        },
+        "messages": {
+          "$ref": "#/$defs/count"
+        },
+        "prompts": {
+          "$ref": "#/$defs/count",
+          "description": "shown together with words"
+        },
+        "words": {
+          "$ref": "#/$defs/count",
+          "description": "words the user typed"
+        },
+        "longestPromptWords": {
+          "$ref": "#/$defs/count"
+        },
+        "tokens": {
+          "$ref": "#/$defs/count"
+        },
+        "costUsd": {
+          "$ref": "#/$defs/count"
+        },
+        "toolCalls": {
+          "$ref": "#/$defs/count"
+        },
+        "hours": {
+          "$ref": "#/$defs/count"
+        },
+        "averageSessionMinutes": {
+          "$ref": "#/$defs/count",
+          "description": "shown together with longestSessionMinutes"
+        },
+        "longestSessionMinutes": {
+          "$ref": "#/$defs/count"
+        },
+        "activeDays": {
+          "$ref": "#/$defs/count"
+        },
+        "streakDays": {
+          "$ref": "#/$defs/count"
+        }
       }
     },
-    "apps": { "type": "array", "maxItems": 12, "items": { "$ref": "#/$defs/usageRow" }, "description": "Where AI was used: ChatGPT, Claude.ai, APIs, coding agents." },
-    "models": { "type": "array", "maxItems": 12, "items": { "$ref": "#/$defs/usageRow" } },
+    "apps": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "$ref": "#/$defs/usageRow"
+      },
+      "description": "Where AI was used: ChatGPT, Claude.ai, APIs, coding agents."
+    },
+    "models": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "$ref": "#/$defs/usageRow"
+      }
+    },
     "activity": {
       "type": "object",
       "properties": {
@@ -89,12 +240,22 @@
           "maxItems": 400,
           "items": {
             "type": "object",
-            "required": ["date"],
+            "required": [
+              "date"
+            ],
             "properties": {
-              "date": { "$ref": "#/$defs/day" },
-              "conversations": { "$ref": "#/$defs/count" },
-              "messages": { "$ref": "#/$defs/count" },
-              "tokens": { "$ref": "#/$defs/count" }
+              "date": {
+                "$ref": "#/$defs/day"
+              },
+              "conversations": {
+                "$ref": "#/$defs/count"
+              },
+              "messages": {
+                "$ref": "#/$defs/count"
+              },
+              "tokens": {
+                "$ref": "#/$defs/count"
+              }
             }
           }
         },
@@ -103,12 +264,22 @@
           "maxItems": 24,
           "items": {
             "type": "object",
-            "required": ["month"],
+            "required": [
+              "month"
+            ],
             "properties": {
-              "month": { "$ref": "#/$defs/month" },
-              "conversations": { "$ref": "#/$defs/count" },
-              "messages": { "$ref": "#/$defs/count" },
-              "tokens": { "$ref": "#/$defs/count" }
+              "month": {
+                "$ref": "#/$defs/month"
+              },
+              "conversations": {
+                "$ref": "#/$defs/count"
+              },
+              "messages": {
+                "$ref": "#/$defs/count"
+              },
+              "tokens": {
+                "$ref": "#/$defs/count"
+              }
             }
           }
         }
@@ -119,11 +290,23 @@
       "maxItems": 8,
       "items": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "properties": {
-          "name": { "type": "string", "maxLength": 48 },
-          "share": { "type": "number", "minimum": 0, "maximum": 100 },
-          "description": { "type": "string", "maxLength": 140 }
+          "name": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "share": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 140
+          }
         }
       }
     },
@@ -132,8 +315,19 @@
       "maxItems": 6,
       "items": {
         "type": "object",
-        "required": ["title"],
-        "properties": { "title": { "type": "string", "maxLength": 72 }, "description": { "type": "string", "maxLength": 160 } }
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 72
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 160
+          }
+        }
       }
     },
     "projects": {
@@ -141,25 +335,144 @@
       "maxItems": 5,
       "items": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "properties": {
-          "name": { "type": "string", "maxLength": 56 },
-          "description": { "type": "string", "maxLength": 160 },
-          "milestones": { "type": "array", "maxItems": 4, "items": { "type": "string", "maxLength": 90 } }
+          "name": {
+            "type": "string",
+            "maxLength": 56
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "milestones": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "maxLength": 90
+            }
+          }
         }
       }
     },
-    "insights": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 200 } },
+    "insights": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "string",
+        "maxLength": 200
+      }
+    },
     "archetype": {
       "type": "object",
-      "required": ["name"],
-      "properties": { "name": { "type": "string", "maxLength": 48 }, "description": { "type": "string", "maxLength": 220 } }
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 220
+        }
+      }
     },
     "slides": {
       "type": "object",
       "description": "Per-slide text and looks, by slide id.",
-      "propertyNames": { "enum": ["intro", "time", "prompts", "topics", "models", "agents", "cloud", "activity", "cost", "repos", "highlights", "hours", "archetype", "outro"] },
-      "additionalProperties": { "$ref": "#/$defs/slide" }
+      "propertyNames": {
+        "enum": [
+          "intro",
+          "time",
+          "prompts",
+          "topics",
+          "models",
+          "agents",
+          "cloud",
+          "activity",
+          "cost",
+          "repos",
+          "highlights",
+          "hours",
+          "archetype",
+          "portrait",
+          "outro"
+        ]
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/slide"
+      }
+    },
+    "portrait": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "description": "Prompting style and a short character portrait. ONLY with the user's explicit consent to analyse their prompts or conversations. Describe patterns; never quote prompts or include names or private details.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 48,
+          "description": "e.g. \"The Patient Architect\""
+        },
+        "style": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "How they prompt, in a sentence"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 360,
+          "description": "Character portrait, a few sentences"
+        },
+        "traits": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "score"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 28
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
+        },
+        "mood": {
+          "enum": [
+            "calm",
+            "focused",
+            "curious",
+            "playful",
+            "intense",
+            "chaotic",
+            "warm",
+            "bold"
+          ],
+          "description": "Sets the slide's background and the summary card's colours"
+        },
+        "basis": {
+          "enum": [
+            "prompts",
+            "conversations"
+          ],
+          "description": "What it was written from"
+        }
+      }
     }
   }
 }

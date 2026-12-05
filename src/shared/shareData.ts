@@ -45,6 +45,7 @@ export const NOTE_STORY_IDS = [
   "highlights",
   "hours",
   "archetype",
+  "portrait",
   "outro",
 ] as const;
 export type NoteStoryId = (typeof NOTE_STORY_IDS)[number];
@@ -275,7 +276,27 @@ export type KnownMetric = (typeof KNOWN_METRICS)[number];
 export const knows = (data: Pick<SharePayload, "known">, metric: KnownMetric): boolean =>
   !data.known || data.known.includes(metric);
 
-export const RECAP_LIMITS = { topics: 8, achievements: 6, projects: 5, milestones: 4, insights: 6, months: 24 } as const;
+export const RECAP_LIMITS = { topics: 8, achievements: 6, projects: 5, milestones: 4, insights: 6, months: 24, traits: 5 } as const;
+
+/** Overall feel of a prompting portrait; picks the slide's and the card's look. */
+export const PORTRAIT_MOODS = ["calm", "focused", "curious", "playful", "intense", "chaotic", "warm", "bold"] as const;
+export type PortraitMood = (typeof PORTRAIT_MOODS)[number];
+
+/**
+ * How someone prompts, written by their agent from their prompts (or chats),
+ * only with their consent. A summary and scores, never quotes.
+ */
+export interface Portrait {
+  name: string;
+  /** Prompting style in a sentence. */
+  style?: string;
+  /** Character portrait, a few sentences. */
+  summary?: string;
+  traits?: Array<{ name: string; score: number }>;
+  mood?: PortraitMood;
+  /** What it was written from. */
+  basis?: "prompts" | "conversations";
+}
 
 /** Qualitative parts of a wrapped, written by the user's assistant. */
 export interface Recap {
@@ -284,6 +305,7 @@ export interface Recap {
   achievements?: Array<{ title: string; description?: string }>;
   projects?: Array<{ name: string; description?: string; milestones?: string[] }>;
   insights?: string[];
+  portrait?: Portrait;
   /** Activity by month ("2026-03"), in `monthsUnit`. */
   months?: Array<{ month: string; value: number }>;
   monthsUnit?: "conversations" | "messages" | "tokens";
@@ -330,6 +352,28 @@ export const sanitizeRecap = (value: unknown): Recap | undefined => {
     return [{ name, ...(description ? { description } : {}), ...(milestones.length > 0 ? { milestones } : {}) }];
   });
   if (projects.length > 0) recap.projects = projects.slice(0, RECAP_LIMITS.projects);
+  if (isObjectRecord(value.portrait)) {
+    const raw = value.portrait;
+    const name = cleanText(raw.name, 48);
+    if (name) {
+      const portrait: Portrait = { name };
+      const style = cleanText(raw.style, 200);
+      const summary = cleanText(raw.summary, 360);
+      if (style) portrait.style = style;
+      if (summary) portrait.summary = summary;
+      const traits = (Array.isArray(raw.traits) ? raw.traits : []).flatMap((item) => {
+        if (!isObjectRecord(item)) return [];
+        const traitName = cleanText(item.name, 28);
+        const score = finiteAtLeastZero(item.score, 100);
+        return traitName && score !== undefined ? [{ name: traitName, score: Math.round(score) }] : [];
+      });
+      if (traits.length > 0) portrait.traits = traits.slice(0, RECAP_LIMITS.traits);
+      const mood = pick(PORTRAIT_MOODS, raw.mood);
+      if (mood) portrait.mood = mood;
+      if (raw.basis === "prompts" || raw.basis === "conversations") portrait.basis = raw.basis;
+      recap.portrait = portrait;
+    }
+  }
   const insights = textList(value.insights, RECAP_LIMITS.insights, 200);
   if (insights.length > 0) recap.insights = insights;
   const months = (Array.isArray(value.months) ? value.months : []).flatMap((item) => {

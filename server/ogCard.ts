@@ -7,6 +7,7 @@
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import { join } from "node:path";
 import { knows, type SharePayload } from "../src/shared/shareData";
+import { CARD_TYPE_LABELS, cardStyle, RARITY_LABELS } from "../src/shared/cardStyle";
 
 const W = 1200;
 const H = 630;
@@ -58,6 +59,14 @@ const rangeTitle = (range: string): [string, string] => {
   return map[range] ?? ["My AI", "Wrapped"];
 };
 
+/** A five-point star path (the font has no ★). */
+const star = (x: number, y: number, r: number) =>
+  Array.from({ length: 10 }, (_, i) => {
+    const radius = i % 2 === 0 ? r : r * 0.45;
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+    return `${i === 0 ? "M" : "L"}${(x + radius * Math.cos(angle)).toFixed(1)} ${(y + radius * Math.sin(angle)).toFixed(1)}`;
+  }).join(" ") + "Z";
+
 /** Rough advance width of the wide 800 face (used when it can't be measured). */
 const wideWidth = (text: string, size: number) => text.length * size * 0.74;
 
@@ -82,6 +91,12 @@ export const cardSvg = (data: SharePayload, titleWidth?: number | null): string 
   const right = cx + cw - 48;
 
   const [line1, line2] = rangeTitle(data.range);
+  // Collectible look from the results (see src/shared/cardStyle.ts).
+  const card = cardStyle(data);
+  const [c1, c2, c3] = card.colors;
+  const typeLabel = CARD_TYPE_LABELS[card.type].toUpperCase();
+  const typeWidth = 30 + typeLabel.length * 12.8;
+  const rarityWidth = RARITY_LABELS[card.rarity - 1].length * 13.2;
   const line2X = inner + (titleWidth ? titleWidth + 76 * 0.32 : wideWidth(`${line1} `, 76));
 
   // Only numbers that are known (partial recaps leave some out).
@@ -102,7 +117,10 @@ export const cardSvg = (data: SharePayload, titleWidth?: number | null): string 
       ? data.agentBreakdown.map((row) => ({ label: row.label || row.source, value: row.tokens }))
       : (data.cloud ?? []).map((row) => ({ label: row.label, value: measure(row) }));
   const agentTotal = rowsSource.reduce((sum, row) => sum + row.value, 0);
-  const agents = [...rowsSource].sort((a, b) => b.value - a.value).slice(0, 3);
+  const agents = [...rowsSource]
+    .sort((a, b) => b.value - a.value)
+    .filter((row) => agentTotal === 0 || row.value / agentTotal >= 0.005)
+    .slice(0, 3);
   const agentsTitle = data.agentBreakdown.length > 0 ? "TOP AGENTS" : "WHERE YOU USED AI";
   const topModel = [...data.modelBreakdown].sort((a, b) => b.tokens - a.tokens)[0];
   const colX = inner + 540;
@@ -117,21 +135,31 @@ export const cardSvg = (data: SharePayload, titleWidth?: number | null): string 
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
-    <radialGradient id="a" cx="18%" cy="22%" r="55%"><stop offset="0" stop-color="#c4675d"/><stop offset="1" stop-color="#c4675d" stop-opacity="0"/></radialGradient>
-    <radialGradient id="b" cx="85%" cy="18%" r="50%"><stop offset="0" stop-color="#4b86ff"/><stop offset="1" stop-color="#4b86ff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="c" cx="62%" cy="92%" r="55%"><stop offset="0" stop-color="#5ee38f"/><stop offset="1" stop-color="#5ee38f" stop-opacity="0"/></radialGradient>
-    <radialGradient id="d" cx="8%" cy="95%" r="45%"><stop offset="0" stop-color="#9d8bff"/><stop offset="1" stop-color="#9d8bff" stop-opacity="0"/></radialGradient>
-    <linearGradient id="t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9a85"/><stop offset="0.5" stop-color="#7cf0a8"/><stop offset="1" stop-color="#7fa8ff"/></linearGradient>
+    <radialGradient id="a" cx="18%" cy="22%" r="55%"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c1}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b" cx="85%" cy="18%" r="50%"><stop offset="0" stop-color="${c2}"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="c" cx="62%" cy="92%" r="55%"><stop offset="0" stop-color="${c3}"/><stop offset="1" stop-color="${c3}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="d" cx="8%" cy="95%" r="45%"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c1}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${c1}"/><stop offset="0.5" stop-color="${c3}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="0.5" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/></linearGradient>
+    <filter id="glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="9"/></filter>
   </defs>
   <rect width="${W}" height="${H}" fill="#0d0b10"/>
   <rect width="${W}" height="${H}" fill="url(#a)" opacity="0.9"/>
   <rect width="${W}" height="${H}" fill="url(#b)" opacity="0.85"/>
   <rect width="${W}" height="${H}" fill="url(#c)" opacity="0.7"/>
   <rect width="${W}" height="${H}" fill="url(#d)" opacity="0.6"/>
-  <rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="32" fill="rgba(12,11,16,0.86)" stroke="rgba(255,255,255,0.12)"/>
+  <rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="32" fill="none" stroke="url(#frame)" stroke-width="6" filter="url(#glow)" opacity="0.9"/>
+  <rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="32" fill="rgba(12,11,16,0.88)" stroke="url(#frame)" stroke-width="3"/>
+  <rect x="${inner}" y="${cy + 24}" width="${typeWidth}" height="30" rx="15" fill="${c1}" fill-opacity="0.16" stroke="${c1}" stroke-opacity="0.75"/>
+  <text x="${inner + 14}" y="${cy + 44}" font-family="AW Wide 700" font-size="13" letter-spacing="1.6" fill="${c1}">${esc(typeLabel)}</text>
+  <text x="${right}" y="${cy + 44}" text-anchor="end" font-family="AW Wide 700" font-size="13" letter-spacing="1.4" fill="${c3}">${RARITY_LABELS[card.rarity - 1].toUpperCase()}</text>
+  ${[0, 1, 2, 3, 4]
+    .map((i) => `<path d="${star(right - rarityWidth - 22 - (4 - i) * 21, cy + 39, 8)}" fill="${c3}" fill-opacity="${i < card.rarity ? 1 : 0.22}"/>`)
+    .join("")}
   <text x="${inner}" y="${cy + 120}" font-family="AW Wide 800" font-size="76" fill="#ffffff">${esc(line1)}</text>
   <text x="${line2X}" y="${cy + 120}" font-family="AW Wide 800" font-size="76" fill="url(#t)">${esc(clip(line2, 12))}</text>
   <text x="${inner}" y="${cy + 158}" font-family="AW Wide 600" font-size="16" letter-spacing="1.2" fill="rgba(246,244,251,0.55)">${esc(`${shortDate(data.dateFrom)} – ${shortDate(data.dateTo)}`.toUpperCase())}</text>
+  ${card.name ? `<text x="${right}" y="${cy + 158}" text-anchor="end" font-family="AW Wide 800" font-size="20" fill="${c3}">${esc(clip(card.name, 30))}</text>` : ""}
   ${stats
     .map(
       ([name, value], i) =>

@@ -69,6 +69,23 @@ const notes = {
     outro: { title: "That's a wrap. Same time next year?", note: "Thanks for the year. Go get some sleep." },
   },
 };
-const enc = encodeShareData({ ...hideRepoNames(p), notes } as SharePayload);
+// A sample prompting portrait (in a real wrapped, only with the user's consent).
+const recap = {
+  portrait: {
+    name: "The Patient Architect",
+    style: "Short, precise asks; you iterate in small diffs and rarely repeat yourself.",
+    summary: "You think in systems and test in steps. Calm under pressure, allergic to hand-waving, quick to say when something feels off.",
+    traits: [
+      { name: "Precision", score: 86 },
+      { name: "Curiosity", score: 74 },
+      { name: "Patience", score: 68 },
+      { name: "Playfulness", score: 35 },
+    ],
+    mood: "focused",
+    basis: "prompts",
+  },
+};
+notes.stories = { ...notes.stories, portrait: { note: "Three words: precise, curious, unhurried." } } as typeof notes.stories;
+const enc = encodeShareData({ ...hideRepoNames(p), notes, recap } as SharePayload);
 await Bun.write(new URL("../src/site/public/demo.txt", import.meta.url), enc);
 console.log("encoded chars", enc.length);

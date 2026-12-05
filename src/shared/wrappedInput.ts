@@ -70,6 +70,8 @@ export interface WrappedInput {
   projects?: Recap["projects"];
   insights?: string[];
   archetype?: Recap["archetype"];
+  /** Prompting style and character portrait (only with the user's consent). */
+  portrait?: Recap["portrait"];
   /** Per-story text and looks, keyed by story id (see NOTE_STORY_IDS). */
   slides?: Partial<Record<string, StoryNoteSpec | string>>;
 }
@@ -306,6 +308,7 @@ export const convertInput = (raw: unknown, now = new Date()): ConvertResult => {
   const monthsUnit = monthly.every((row) => row.tokens !== undefined) ? "tokens" : monthly.every((row) => row.messages !== undefined) ? "messages" : "conversations";
   const recap = {
     archetype: input.archetype,
+    portrait: input.portrait,
     topics: input.topics,
     achievements: input.achievements,
     projects: input.projects,

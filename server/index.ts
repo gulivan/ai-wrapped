@@ -16,6 +16,7 @@ import { mkdirSync } from "node:fs";
 import { join, normalize, resolve, sep } from "node:path";
 import { decodeShareData, encodeShareData, knows, type SharePayload } from "../src/shared/shareData";
 import { convertInput } from "../src/shared/wrappedInput";
+import { requestOrigin } from "./edge";
 import { renderCard } from "./ogCard";
 
 const PORT = Number(Bun.env.PORT ?? 3000);
@@ -178,11 +179,19 @@ setInterval(() => {
   for (const [ip, times] of hits) if (times.every((t) => now - t >= 3_600_000)) hits.delete(ip);
 }, 600_000).unref();
 
-const clientIp = (req: Request, server: Bun.Server<unknown>) =>
-  req.headers.get("cf-connecting-ip") ??
-  req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-  server.requestIP(req)?.address ??
-  "unknown";
+/** The visitor's address: cf-connecting-ip only when the request really came through Cloudflare. */
+const clientIp = (req: Request, server: Bun.Server<unknown>) => requestOrigin(req, server.requestIP(req)?.address).client;
+
+/** Off with REQUIRE_EDGE=0 (e.g. a deployment without Cloudflare in front). */
+const REQUIRE_EDGE = Bun.env.REQUIRE_EDGE !== "0";
+
+/** Refuses requests that reached the server without going through Cloudflare. */
+const edgeOnly =
+  <R extends Request, A extends unknown[]>(handler: (req: R, server: Bun.Server<unknown>, ...rest: A) => Response | Promise<Response>) =>
+  (req: R, server: Bun.Server<unknown>, ...rest: A): Response | Promise<Response> =>
+    REQUIRE_EDGE && requestOrigin(req, server.requestIP(req)?.address).direct
+      ? new Response("Please use https://ai-wrapped.com", { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } })
+      : handler(req, server, ...rest);
 
 /* ---------------- static files ---------------- */
 
@@ -367,7 +376,7 @@ const demoPage = async () => {
     title: "AI Wrapped demo",
     description: "What your year in AI coding looks like, wrapped. Sample data.",
     url: `${PUBLIC_ORIGIN}/demo`,
-    image: `${PUBLIC_ORIGIN}/og.jpg`,
+    image: `${PUBLIC_ORIGIN}/og.png`,
   });
   return new Response(html, {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=600" },
@@ -383,25 +392,25 @@ const server = Bun.serve({
   routes: {
     "/healthz": () => json({ ok: true }),
     "/api/share": {
-      POST: (req, srv) => createShare(req, srv),
+      POST: edgeOnly((req, srv) => createShare(req, srv)),
     },
     "/api/share/:id": {
-      DELETE: (req, srv) => (ID_PATTERN.test(req.params.id) ? removeShare(req, srv, req.params.id) : json({ error: "Not found" }, 404)),
-      GET: (req) => {
+      DELETE: edgeOnly((req, srv) => (ID_PATTERN.test(req.params.id) ? removeShare(req, srv, req.params.id) : json({ error: "Not found" }, 404))),
+      GET: edgeOnly((req) => {
         const id = req.params.id;
         if (!ID_PATTERN.test(id)) return json({ error: "Not found" }, 404);
         const row = findShare.get({ id });
         return row
           ? json({ payload: row.payload }, 200, { "cache-control": "public, max-age=300" })
           : json({ error: "Not found" }, 404);
-      },
+      }),
     },
-    "/demo": () => demoPage(),
-    "/s/:id": (req) => {
+    "/demo": edgeOnly(() => demoPage()),
+    "/s/:id": edgeOnly((req) => {
       const id = req.params.id.replace(/\/$/, "");
       return ID_PATTERN.test(id) ? sharePage(id) : sharePage("");
-    },
-    "/og/:file": async (req) => {
+    }),
+    "/og/:file": edgeOnly(async (req) => {
       const card = req.params.file.match(/^([A-Za-z0-9]{4,32})\.png$/);
       if (card) {
         const png = await cardFor(card[1] as string);
@@ -416,9 +425,12 @@ const server = Bun.serve({
       return new Response(new Uint8Array(row.image), {
         headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable" },
       });
-    },
+    }),
   },
-  async fetch(req) {
+  async fetch(req, srv) {
+    if (REQUIRE_EDGE && requestOrigin(req, srv.requestIP(req)?.address).direct) {
+      return new Response("Please use https://ai-wrapped.com", { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
+    }
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
     const { pathname } = new URL(req.url);
     const file = await staticFile(pathname);

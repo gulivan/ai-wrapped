@@ -47,8 +47,8 @@ async function runHeadless(command: string): Promise<boolean> {
       return true;
     }
 
-    const notes = await headless.readNotes(flag("notes") || undefined, flag("author") || undefined);
-    const withNotes = notes ? { ...shared, notes } : shared;
+    const { notes, recap } = await headless.readNotesFile(flag("notes") || undefined, flag("author") || undefined);
+    const withNotes = { ...shared, ...(notes ? { notes } : {}), ...(recap ? { recap: { ...shared.recap, ...recap } } : {}) };
     if (command === "view") {
       // Private view: nothing is uploaded; the data stays in the link's #fragment.
       const url = headless.privateLink(withNotes);
@@ -60,7 +60,7 @@ async function runHeadless(command: string): Promise<boolean> {
       return true;
     }
     if (has("dry-run")) {
-      console.log(JSON.stringify({ notes: withNotes.notes ?? null, stories: headless.storiesFor(withNotes) }, null, 2));
+      console.log(JSON.stringify({ notes: withNotes.notes ?? null, recap: withNotes.recap ?? null, stories: headless.storiesFor(withNotes) }, null, 2));
       return true;
     }
     const days = Number(flag("expires") || 0);
@@ -72,6 +72,27 @@ async function runHeadless(command: string): Promise<boolean> {
       const id = result.url.split("/s/")[1] ?? "";
       console.error(`  ${result.expiresAt ? `Expires ${result.expiresAt}. ` : ""}To delete it: curl -X DELETE ${new URL(result.url).origin}/api/share/${id} -H "x-delete-token: ${result.deleteToken}"`);
     }
+    return true;
+  }
+
+  if (command === "prompts") {
+    // The user's typed prompts, for their agent to describe their prompting
+    // style. Never runs without --consent: the agent must ask first.
+    if (!has("consent")) {
+      console.error("  This prints your own prompts so your agent can describe how you prompt (the portrait slide).");
+      console.error("  They stay on this machine. Run it only if the user agreed: ai-wrapped prompts --consent");
+      process.exit(2);
+    }
+    const headless = await import("../src/bun/headless");
+    const { collectPrompts } = await import("../src/bun/promptExport");
+    const range = headless.parseRange(flag("range") || undefined);
+    const { prompts, total } = await collectPrompts(range, {
+      limit: Number(flag("limit") || 300),
+      maxChars: Number(flag("max-chars") || 500),
+    });
+    console.error(`  ${prompts.length} of ${total} prompts (${range}), spread across the period. Secrets and keys are masked.`);
+    console.error("  Read them to describe a style, then forget them: quote nothing, put no names or private details in the wrapped.");
+    for (const prompt of prompts) console.log(JSON.stringify(prompt));
     return true;
   }
 
@@ -122,6 +143,8 @@ async function main() {
     console.log("    view [--range R] [--notes file|-] [--no-open]");
     console.log("                           Open a private link with your agent's notes (nothing is uploaded)");
     console.log("    share [--range R] [--notes file|-] [--author name] [--show-repos|--no-repos] [--expires days] [--dry-run]");
+    console.log("    prompts --consent [--range R] [--limit 300] [--max-chars 500]");
+    console.log("                           Print your typed prompts (JSON lines) for your agent's portrait; only with your OK");
     console.log("                           Publish a share link, optionally with your agent's notes");
     console.log("    skill [install]        Print or install the agent skill (SKILL.md)");
     console.log("  Common: --no-scan (use cached stats), --show-repos (show repository names; hidden by default), --no-repos (leave repositories out),");
