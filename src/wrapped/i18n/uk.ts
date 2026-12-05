@@ -321,7 +321,7 @@ const uk: Messages = {
   "landing.copied": "Скопійовано",
   "landing.ask.label": "Або попроси агента",
   "landing.ask.prompt": "Зайди на ai-wrapped.com і створи мій AI Wrapped.",
-  "landing.ask.note": "Claude Code, Codex, agy чи будь-який агент із доступом до термінала. Він читає журнали локально й нічого не поширює без твого дозволу.",
+  "landing.ask.note": "Claude Code, Codex та інші агенти читають логи локально; ChatGPT, Claude чи Gemini зберуть підсумки з ваших чатів. Нічого не публікується без вашої згоди.",
   "landing.ask.agents": "Агенти: почніть тут — {link}.",
   "landing.demo": "Переглянути демо",
   "landing.scroll": "Гортай",

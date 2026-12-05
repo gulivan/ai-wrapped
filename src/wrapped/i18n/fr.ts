@@ -309,7 +309,7 @@ const fr: Messages = {
   "landing.copied": "Copié",
   "landing.ask.label": "Ou demande à ton agent",
   "landing.ask.prompt": "Va sur ai-wrapped.com et crée mon AI Wrapped.",
-  "landing.ask.note": "Claude Code, Codex, agy ou tout agent avec un terminal. Il lit tes journaux en local et ne partage rien sans ton accord.",
+  "landing.ask.note": "Claude Code, Codex et d'autres agents lisent tes logs en local ; ChatGPT, Claude ou Gemini le créent à partir de tes conversations. Rien n'est partagé sans ton accord.",
   "landing.ask.agents": "Agents : commence ici, {link}.",
   "landing.demo": "Voir la démo",
   "landing.scroll": "Défiler",

@@ -113,6 +113,14 @@ describe("import links", () => {
     expect(await readImportFragment(hash)).toEqual({ input });
   });
 
+  test("#json= written by hand: raw, partly encoded, with + and a stray %", async () => {
+    const raw = '{"aiw":1,"topics":[{"name":"C++ and Rust"}],"insights":["100% focus"]}';
+    const expected = { input: { aiw: 1, topics: [{ name: "C++ and Rust" }], insights: ["100% focus"] } };
+    expect(await readImportFragment(`#json=${raw}`)).toEqual(expected);
+    expect(await readImportFragment(`#json=${raw.replace(/ /g, "%20")}`)).toEqual(expected);
+    expect(await readImportFragment(`#json=${encodeURIComponent(raw)}`)).toEqual(expected);
+  });
+
   test("broken or cut-off links give a readable error; other fragments are ignored", async () => {
     expect(await readImportFragment("#d=eyJhIjo")).toHaveProperty("error");
     expect(await readImportFragment("#z=AAAA")).toHaveProperty("error");

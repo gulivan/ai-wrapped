@@ -297,7 +297,7 @@ const tr: Messages = {
   "landing.copied": "Kopyalandı",
   "landing.ask.label": "Ya da ajanına sor",
   "landing.ask.prompt": "ai-wrapped.com adresine git ve AI Wrapped'ımı hazırla.",
-  "landing.ask.note": "Claude Code, Codex, agy veya kabuk erişimi olan herhangi bir ajan. Günlüklerini yerel olarak okur ve sen söylemedikçe hiçbir şey paylaşmaz.",
+  "landing.ask.note": "Claude Code, Codex ve diğer ajanlar kayıtlarını yerelde okur; ChatGPT, Claude veya Gemini sohbetlerinden oluşturur. İznin olmadan hiçbir şey paylaşılmaz.",
   "landing.ask.agents": "Ajanlar: {link} adresinden başlayın.",
   "landing.demo": "Demoyu gör",
   "landing.scroll": "Kaydır",

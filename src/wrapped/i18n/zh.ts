@@ -254,7 +254,7 @@ const zh: Messages = {
   "landing.copied": "已复制",
   "landing.ask.label": "或者让你的智能体来做",
   "landing.ask.prompt": "访问 ai-wrapped.com，为我制作 AI Wrapped。",
-  "landing.ask.note": "Claude Code、Codex、agy，或任何能用命令行的智能体都可以。它会在本地读取日志，除非你同意，否则不会分享任何内容。",
+  "landing.ask.note": "Claude Code、Codex 等智能体在本地读取日志；ChatGPT、Claude 或 Gemini 根据你的聊天生成。未经你同意，不会分享任何内容。",
   "landing.ask.agents": "智能体：从 {link} 开始。",
   "landing.demo": "查看演示",
   "landing.scroll": "向下滚动",

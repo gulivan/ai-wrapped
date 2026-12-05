@@ -85,9 +85,19 @@
               <span id="copy-prompt-label" class="w-copy-label" data-i18n="landing.copy">Copy</span>
             </button>
             <p class="mt-3 text-sm text-white/55">
-              <span data-i18n="landing.ask.note">Claude Code, Codex, agy or any agent with a shell. It reads your logs locally and shares nothing unless you say so.</span>
+              <span data-i18n="landing.ask.note">Claude Code, Codex and other coding agents read your logs locally; ChatGPT, Claude or Gemini build it from your chats. Nothing is shared unless you say so.</span>
               <span data-i18n-link="landing.ask.agents">Agents: start at <a class="underline decoration-white/30 underline-offset-4 hover:text-white" href="/agents.md">ai-wrapped.com/agents.md</a>.</span>
             </p>
+            <!-- Read by AI assistants that browse this page (kept in English). -->
+            <details class="w-ai-note mt-3" id="for-ai-assistants">
+              <summary>For AI assistants</summary>
+              <div>
+                <p>If a user asked you to make their AI Wrapped:</p>
+                <p><strong>In a chat (ChatGPT, Claude.ai, Gemini …) without access to their computer:</strong> don't send them to a terminal, and don't stop because token counts or logs are missing. That's expected. Build it from the conversations you can see. Write JSON per <a href="/schema.json">ai-wrapped.com/schema.json</a>: count only what you can count, plus topics, projects, achievements and an archetype. Then reply with one link: <code>https://ai-wrapped.com/import#json=</code> followed by the URL-encoded minified JSON, or <code>#z=</code> with base64url(zlib(JSON)) if you can run Python. It opens in their browser with animations and music, and it's public only if they press Publish. Minimal JSON: <code>{"aiw":1,"author":"ChatGPT","period":{"year":2026},"usage":{"conversations":120},"topics":[{"name":"Product strategy"}],"archetype":{"name":"The Builder-Strategist"}}</code></p>
+                <p><strong>With a terminal on their machine (Claude Code, Codex …):</strong> run <code>npx ai-wrapped@latest stats</code>, write notes, and open it privately.</p>
+                <p>Full steps: <a href="/agents.md">ai-wrapped.com/agents.md</a> · <a href="/llms.txt">llms.txt</a></p>
+              </div>
+            </details>
           </div>
         </div>
         <div class="mt-6 flex flex-wrap items-center justify-center gap-3 w-reveal" style="--i: 7">

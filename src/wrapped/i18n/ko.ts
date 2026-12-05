@@ -285,7 +285,7 @@ const ko: Messages = {
   "landing.copied": "복사했어요",
   "landing.ask.label": "에이전트에게 부탁하기",
   "landing.ask.prompt": "ai-wrapped.com에 가서 내 AI Wrapped를 만들어 줘.",
-  "landing.ask.note": "Claude Code, Codex, agy 또는 셸을 쓸 수 있는 에이전트라면 돼요. 기록은 내 컴퓨터에서 읽고, 내가 허락하지 않으면 아무것도 공유하지 않아요.",
+  "landing.ask.note": "Claude Code, Codex 같은 에이전트는 로그를 로컬에서 읽고, ChatGPT·Claude·Gemini는 대화를 바탕으로 만들어요. 동의 없이 공유되지 않아요.",
   "landing.ask.agents": "에이전트 안내: {link}에서 시작하세요.",
   "landing.demo": "데모 보기",
   "landing.scroll": "스크롤",

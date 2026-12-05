@@ -254,7 +254,7 @@ const ja: Messages = {
   "landing.copied": "コピー済み",
   "landing.ask.label": "エージェントに頼むこともできるよ",
   "landing.ask.prompt": "ai-wrapped.comを開いて、AI Wrappedを作って。",
-  "landing.ask.note": "Claude Code、Codex、agyなど、シェルを使えるエージェントならOK。ログはローカルで読み込むよ。許可しない限り共有されないよ。",
+  "landing.ask.note": "Claude Code や Codex などのエージェントはログをローカルで読み、ChatGPT・Claude・Gemini はチャットから作ります。あなたの許可なく共有されることはありません。",
   "landing.ask.agents": "エージェント向けの案内は{link}から。",
   "landing.demo": "デモを見る",
   "landing.scroll": "スクロール",

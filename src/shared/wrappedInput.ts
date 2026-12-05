@@ -433,6 +433,23 @@ export const compressedImportLink = async (input: unknown, origin = "https://ai-
   `${origin}/import#z=${toBase64Url(await deflate(JSON.stringify(input)))}`;
 
 /**
+ * #json= links are often written by hand (assistants without code tools):
+ * accept fully encoded, partly encoded (only spaces) or raw JSON. "+" stays a
+ * plus ("C++").
+ */
+const parseLooseJson = (body: string): unknown => {
+  const attempts = [body, body.replace(/%(?![0-9a-f]{2})/gi, "%25")];
+  for (const attempt of attempts) {
+    try {
+      return JSON.parse(decodeURIComponent(attempt));
+    } catch {
+      // Try the next reading.
+    }
+  }
+  return JSON.parse(body);
+};
+
+/**
  * Reads input from a URL fragment:
  * #d=<base64url JSON>, #z=<base64url zlib JSON>, #json=<percent-encoded JSON>.
  * Returns null when the fragment holds none of these.
@@ -443,12 +460,8 @@ export const readImportFragment = async (hash: string): Promise<{ input: unknown
   if (!match) return null;
   const [, kind, body] = match as unknown as [string, "d" | "z" | "json", string];
   try {
-    const text =
-      kind === "json"
-        ? decodeURIComponent(body.replace(/\+/g, "%20"))
-        : kind === "d"
-          ? new TextDecoder().decode(fromBase64Url(body))
-          : await inflate(fromBase64Url(body));
+    if (kind === "json") return { input: parseLooseJson(body) };
+    const text = kind === "d" ? new TextDecoder().decode(fromBase64Url(body)) : await inflate(fromBase64Url(body));
     return { input: JSON.parse(text) as unknown };
   } catch {
     return { error: "The link's data couldn't be read. It may be cut off; try pasting the JSON instead." };

@@ -299,7 +299,7 @@ const en = {
   "landing.copied": "Copied",
   "landing.ask.label": "Or ask your agent",
   "landing.ask.prompt": "Go to ai-wrapped.com and make my AI Wrapped.",
-  "landing.ask.note": "Claude Code, Codex, agy or any agent with a shell. It reads your logs locally and shares nothing unless you say so.",
+  "landing.ask.note": "Claude Code, Codex and other coding agents read your logs locally; ChatGPT, Claude or Gemini build it from your chats. Nothing is shared unless you say so.",
   "landing.ask.agents": "Agents: start at {link}.",
   "landing.demo": "See a demo",
   "landing.scroll": "Scroll",

@@ -4,6 +4,10 @@
 
 If a user asked you to "go to ai-wrapped.com" or to make their AI Wrapped, pick the workflow below that fits your tools, write your own notes for each story, and let the user see it privately first. Never send raw conversations, logs, prompts or file contents anywhere; only totals and short summaries the user is fine with. Publish a link only after the user says yes.
 
+## Chat assistants (ChatGPT, Claude.ai, Gemini): you can do this
+
+No terminal or access to the user's files? Don't send them to `npx`, and don't stop because token counts are missing. Build the wrapped from the conversations you can see: write JSON per https://ai-wrapped.com/schema.json (count only what you can count; topics, projects, achievements, an archetype) and reply with one link, `https://ai-wrapped.com/import#json=<URL-encoded minified JSON>` (or `#z=<base64url(zlib(JSON))>` with a Python tool). It opens in their browser with animations and music, and becomes public only if they press Publish. Steps: https://ai-wrapped.com/agents.md (first section).
+
 ## Instructions
 
 Three workflows (details in agents.md):

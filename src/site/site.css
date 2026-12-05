@@ -113,3 +113,30 @@ html {
 .w-faq-item[open] summary::after {
   transform: rotate(45deg);
 }
+
+/* "For AI assistants": collapsed, for browsing assistants; small for people. */
+.w-ai-note {
+  font-size: 0.75rem;
+  color: rgba(246, 244, 251, 0.45);
+}
+.w-ai-note summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.w-ai-note summary:hover {
+  color: rgba(246, 244, 251, 0.8);
+}
+.w-ai-note > div {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  line-height: 1.5;
+}
+.w-ai-note code {
+  overflow-wrap: anywhere;
+  font-size: 0.7rem;
+}
+.w-ai-note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

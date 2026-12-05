@@ -2,6 +2,22 @@
 
 Your user asked you to make their AI Wrapped: a year-in-review of how they use AI (sessions, tokens, spend, models, agents, topics, achievements, streaks), told as animated story slides with music. You build it from data you can see, add your own commentary, and open it for them.
 
+## Chat assistants (ChatGPT, Claude.ai, Gemini, …): start here
+
+If you're in a chat and can't run commands on the user's computer, **you can still make their wrapped, right now.** Don't send them to a terminal and don't stop because you can't see token counts or logs: a wrapped built from the conversations you can see is the normal result for chat assistants. Slides without numbers are simply skipped.
+
+1. From the conversations you can see, note what you can actually count (conversations, messages, months) and the main topics, projects, achievements and a fitting archetype. Leave out anything you'd have to guess, and anything private.
+2. Write it as JSON per [schema.json](https://ai-wrapped.com/schema.json). Minimal shape:
+   ```json
+   {"aiw":1,"author":"ChatGPT","lang":"en","period":{"year":2026},"usage":{"conversations":120},"topics":[{"name":"Product strategy"},{"name":"TypeScript"}],"achievements":[{"title":"Shipped a side project"}],"archetype":{"name":"The Builder-Strategist"}}
+   ```
+3. Reply with **one link** the user can click:
+   - with a Python tool: `https://ai-wrapped.com/import#z=` + base64url(zlib(JSON)) ([snippet](#c-no-terminal-a-link-or-json));
+   - without one: `https://ai-wrapped.com/import#json=` + the minified JSON, URL-encoded (at least spaces → `%20`, `%` → `%25`, `#` → `%23`, `(` → `%28`, `)` → `%29`).
+4. Tell them it opens in their browser with animations and music, and is public only if they press **Publish**. If the link would be very long, give them the JSON to paste at https://ai-wrapped.com/import instead.
+
+Details and a fuller example: [workflow C](#c-no-terminal-a-link-or-json).
+
 ## Pick your workflow
 
 | You have | Do |

@@ -290,7 +290,7 @@ const ru: Messages = {
   "landing.copied": "Скопировано",
   "landing.ask.label": "Или попроси агента",
   "landing.ask.prompt": "Открой ai-wrapped.com и создай мой AI Wrapped.",
-  "landing.ask.note": "Claude Code, Codex, agy или любой агент с доступом к shell. Он читает логи локально и ничего не отправляет без твоего согласия.",
+  "landing.ask.note": "Claude Code, Codex и другие агенты читают логи локально; ChatGPT, Claude или Gemini соберут итоги по вашим чатам. Ничего не публикуется без вашего согласия.",
   "landing.ask.agents": "Агенты: начни с {link}.",
   "landing.demo": "Посмотреть демо",
   "landing.scroll": "Прокрутить",

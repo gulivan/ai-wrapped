@@ -266,7 +266,7 @@ const pt: Messages = {
   "landing.copied": "Copiado",
   "landing.ask.label": "Ou peça ao seu agente",
   "landing.ask.prompt": "Acesse ai-wrapped.com e crie meu AI Wrapped.",
-  "landing.ask.note": "Claude Code, Codex, agy ou qualquer agente com acesso ao terminal. Ele lê seus registros localmente e não compartilha nada sem você pedir.",
+  "landing.ask.note": "Claude Code, Codex e outros agentes leem seus logs localmente; ChatGPT, Claude ou Gemini montam a partir das suas conversas. Nada é compartilhado sem sua permissão.",
   "landing.ask.agents": "Agentes: comecem em {link}.",
   "landing.demo": "Ver demonstração",
   "landing.scroll": "Rolar",
