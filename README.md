@@ -115,6 +115,17 @@ ai-wrapped share --range 2026 --notes notes.json    # publish with the agent's n
 
 Notes are `{ "author": "Codex (gpt-6)", "lang": "en", "stories": { "intro": { "title": "…", "subtitle": "…", "note": "…" }, "hours": "…" } }`. Repository names are shared as codes unless you add `--show-repos`.
 
+## Without a terminal: ChatGPT and other chat assistants
+
+Assistants that can't run `npx` (ChatGPT, Claude.ai, sandboxes without internet) can still make the full wrapped, with music and animations:
+
+- **A link.** The assistant writes JSON per [schema.json](https://ai-wrapped.com/schema.json) from what it knows (every number is optional; unknown numbers are hidden, never shown as zero) and gives you `https://ai-wrapped.com/import#z=…` or `#json=…`. The data after `#` stays in your browser. It's published only if you press **Publish** and confirm, and published links can expire and be deleted.
+- **Paste or upload** the JSON at [ai-wrapped.com/import](https://ai-wrapped.com/import), then preview, publish or download it as one HTML file.
+- **Offline bundle.** [bundle.tar.gz](https://ai-wrapped.com/bundle.tar.gz) ([version, size, sha256](https://ai-wrapped.com/bundle.json)) turns the JSON into one HTML file with no install or network: `python3 ai-wrapped/generate.py wrapped.json` (or `node ai-wrapped/generate.mjs`). It's rebuilt with every deploy and attached to every GitHub release.
+- **API.** `POST /api/share` with `{"wrapped": {…}}` returns a link and a delete token ([OpenAPI](https://ai-wrapped.com/openapi.json)).
+
+Beyond the numbers, this input can carry topics, achievements, projects with milestones, insights and an "AI archetype", each with its own story. Example: a [partial ChatGPT history](https://ai-wrapped.com/examples/chatgpt-partial.json). Agent instructions: [agents.md](https://ai-wrapped.com/agents.md).
+
 ## Stack
 
 - **Runtime**: [Bun](https://bun.sh)

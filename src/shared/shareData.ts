@@ -31,7 +31,22 @@ export interface ShareSummaryPayload {
   topAgents: ShareSummaryAgentRow[];
 }
 
-export const NOTE_STORY_IDS = ["intro", "time", "prompts", "models", "agents", "cloud", "activity", "cost", "repos", "hours", "outro"] as const;
+export const NOTE_STORY_IDS = [
+  "intro",
+  "time",
+  "prompts",
+  "topics",
+  "models",
+  "agents",
+  "cloud",
+  "activity",
+  "cost",
+  "repos",
+  "highlights",
+  "hours",
+  "archetype",
+  "outro",
+] as const;
 export type NoteStoryId = (typeof NOTE_STORY_IDS)[number];
 export const NOTE_MAX_CHARS = 320;
 export const NOTE_AUTHOR_MAX_CHARS = 40;
@@ -104,8 +119,9 @@ export const sanitizeNotes = (value: unknown): ShareNotes | undefined => {
     const spec = sanitizeStorySpec((raw.stories as Record<string, unknown>)[id]);
     if (spec) stories[id] = spec;
   }
-  if (Object.keys(stories).length === 0) return undefined;
   const lang = typeof raw.lang === "string" && /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/i.test(raw.lang.trim()) ? raw.lang.trim() : undefined;
+  // Notes without any story text still carry the language.
+  if (Object.keys(stories).length === 0 && !lang) return undefined;
   return lang ? { author, lang, stories } : { author, stories };
 };
 
@@ -143,8 +159,12 @@ export interface CloudUsage {
   /** e.g. "claude.ai", "ChatGPT", "Anthropic API". */
   label: string;
   kind: "chat" | "api";
+  /** 0 when unknown (then conversations, messages or share say how much). */
   tokens: number;
   conversations?: number;
+  messages?: number;
+  /** Share of all use in percent, when only proportions are known. */
+  share?: number;
   costUsd?: number;
   /** Tokens were estimated (e.g. from characters in an export), not reported. */
   estimated?: boolean;
@@ -162,12 +182,17 @@ export const sanitizeCloud = (value: unknown): CloudUsage[] | undefined => {
   for (const item of list) {
     if (!isObjectRecord(item)) continue;
     const label = cleanText(item.label, 32);
-    const tokens = finiteAtLeastZero(item.tokens, 1e13);
-    if (!label || tokens === undefined || tokens === 0) continue;
-    const row: CloudUsage = { label, kind: item.kind === "api" ? "api" : "chat", tokens: Math.round(tokens) };
+    const tokens = finiteAtLeastZero(item.tokens, 1e13) ?? 0;
     const conversations = finiteAtLeastZero(item.conversations, 1e8);
+    const messages = finiteAtLeastZero(item.messages, 1e9);
+    const share = finiteAtLeastZero(item.share, 100);
+    // A row needs some measure of use; unknown numbers stay absent, never 0.
+    if (!label || (tokens === 0 && !conversations && !messages && !share)) continue;
+    const row: CloudUsage = { label, kind: item.kind === "api" ? "api" : "chat", tokens: Math.round(tokens) };
     const costUsd = finiteAtLeastZero(item.costUsd, 1e8);
     if (conversations !== undefined) row.conversations = Math.round(conversations);
+    if (messages !== undefined) row.messages = Math.round(messages);
+    if (share !== undefined) row.share = Math.round(share * 10) / 10;
     if (costUsd !== undefined) row.costUsd = Math.round(costUsd * 100) / 100;
     if (item.estimated === true) row.estimated = true;
     rows.push(row);
@@ -221,9 +246,117 @@ export const hideRepoNames = <T extends SharePayload>(payload: T): T =>
     ? payload
     : { ...payload, reposMasked: true, topRepos: payload.topRepos.map((row) => ({ ...row, repo: maskRepoName(row.repo) })) };
 
+/* ---------------- partial data and recaps ---------------- */
+
+/**
+ * Numbers a wrapped can carry. Payloads built from logs know all of them;
+ * ones an assistant put together (e.g. from chat history) list what's real, and
+ * the stories hide the rest instead of showing zeros.
+ */
+export const KNOWN_METRICS = [
+  "sessions",
+  "messages",
+  "tokens",
+  "cost",
+  "toolCalls",
+  "time",
+  "sessionLengths",
+  "activeDays",
+  "streak",
+  "timeline",
+  "weekdays",
+  "hours",
+  "modelTokens",
+  "agentTokens",
+] as const;
+export type KnownMetric = (typeof KNOWN_METRICS)[number];
+
+/** Whether a number on this wrapped is real (always, for payloads from logs). */
+export const knows = (data: Pick<SharePayload, "known">, metric: KnownMetric): boolean =>
+  !data.known || data.known.includes(metric);
+
+export const RECAP_LIMITS = { topics: 8, achievements: 6, projects: 5, milestones: 4, insights: 6, months: 24 } as const;
+
+/** Qualitative parts of a wrapped, written by the user's assistant. */
+export interface Recap {
+  archetype?: { name: string; description?: string };
+  topics?: Array<{ name: string; share?: number; description?: string }>;
+  achievements?: Array<{ title: string; description?: string }>;
+  projects?: Array<{ name: string; description?: string; milestones?: string[] }>;
+  insights?: string[];
+  /** Activity by month ("2026-03"), in `monthsUnit`. */
+  months?: Array<{ month: string; value: number }>;
+  monthsUnit?: "conversations" | "messages" | "tokens";
+}
+
+const sanitizeKnown = (value: unknown): KnownMetric[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  return KNOWN_METRICS.filter((metric) => value.includes(metric));
+};
+
+const textList = (value: unknown, max: number, chars: number): string[] =>
+  Array.isArray(value) ? value.map((item) => cleanText(item, chars)).filter((item): item is string => Boolean(item)).slice(0, max) : [];
+
+export const sanitizeRecap = (value: unknown): Recap | undefined => {
+  if (!isObjectRecord(value)) return undefined;
+  const recap: Recap = {};
+  if (isObjectRecord(value.archetype)) {
+    const name = cleanText(value.archetype.name, 48);
+    const description = cleanText(value.archetype.description, 220);
+    if (name) recap.archetype = description ? { name, description } : { name };
+  }
+  const topics = (Array.isArray(value.topics) ? value.topics : []).flatMap((item) => {
+    if (!isObjectRecord(item)) return [];
+    const name = cleanText(item.name, 48);
+    if (!name) return [];
+    const share = finiteAtLeastZero(item.share, 100);
+    const description = cleanText(item.description, 140);
+    return [{ name, ...(share !== undefined ? { share: Math.round(share * 10) / 10 } : {}), ...(description ? { description } : {}) }];
+  });
+  if (topics.length > 0) recap.topics = topics.slice(0, RECAP_LIMITS.topics);
+  const achievements = (Array.isArray(value.achievements) ? value.achievements : []).flatMap((item) => {
+    if (!isObjectRecord(item)) return [];
+    const title = cleanText(item.title, 72);
+    const description = cleanText(item.description, 160);
+    return title ? [description ? { title, description } : { title }] : [];
+  });
+  if (achievements.length > 0) recap.achievements = achievements.slice(0, RECAP_LIMITS.achievements);
+  const projects = (Array.isArray(value.projects) ? value.projects : []).flatMap((item) => {
+    if (!isObjectRecord(item)) return [];
+    const name = cleanText(item.name, 56);
+    if (!name) return [];
+    const description = cleanText(item.description, 160);
+    const milestones = textList(item.milestones, RECAP_LIMITS.milestones, 90);
+    return [{ name, ...(description ? { description } : {}), ...(milestones.length > 0 ? { milestones } : {}) }];
+  });
+  if (projects.length > 0) recap.projects = projects.slice(0, RECAP_LIMITS.projects);
+  const insights = textList(value.insights, RECAP_LIMITS.insights, 200);
+  if (insights.length > 0) recap.insights = insights;
+  const months = (Array.isArray(value.months) ? value.months : []).flatMap((item) => {
+    if (!isObjectRecord(item) || typeof item.month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(item.month)) return [];
+    const amount = finiteAtLeastZero(item.value, 1e13);
+    return amount !== undefined ? [{ month: item.month, value: amount }] : [];
+  });
+  if (months.length > 0) {
+    recap.months = months.sort((a, b) => a.month.localeCompare(b.month)).slice(-RECAP_LIMITS.months);
+    recap.monthsUnit = value.monthsUnit === "messages" || value.monthsUnit === "tokens" ? value.monthsUnit : "conversations";
+  }
+  return Object.keys(recap).length > 0 ? recap : undefined;
+};
+
 export interface SharePayload {
   v: 1;
   notes?: ShareNotes;
+  /** Which numbers are real; absent means all (see KNOWN_METRICS). */
+  known?: KnownMetric[];
+  /** Messages exchanged, when known (chat histories). */
+  totalMessages?: number;
+  /** The session count means conversations (chat apps), not agent sessions. */
+  sessionUnit?: "conversations";
+  /** What the daily timeline's `tokens` hold when tokens aren't known. */
+  activityUnit?: "conversations" | "messages";
+  /** Topics, achievements, projects and insights from the user's assistant. */
+  recap?: Recap;
   /** Usage outside the coding agents (chat apps, APIs), as totals. */
   cloud?: CloudUsage[];
   /** Agents whose older logs were deleted, so their numbers start later. */
@@ -626,7 +759,22 @@ const normalizeSharePayload = (value: SharePayload): SharePayload => {
     })),
   }));
 
-  const { notes: rawNotes, reposMasked, cloud: rawCloud, gaps: rawGaps, activeTimeMs, prompts: rawPrompts, ...rest } = value;
+  const {
+    notes: rawNotes,
+    reposMasked,
+    cloud: rawCloud,
+    gaps: rawGaps,
+    activeTimeMs,
+    prompts: rawPrompts,
+    known: rawKnown,
+    totalMessages,
+    sessionUnit,
+    activityUnit,
+    recap: rawRecap,
+    ...rest
+  } = value;
+  const known = sanitizeKnown(rawKnown);
+  const recap = sanitizeRecap(rawRecap);
   const prompts =
     isObjectRecord(rawPrompts) && isFiniteNumber(rawPrompts.count) && rawPrompts.count > 0
       ? {
@@ -646,6 +794,11 @@ const normalizeSharePayload = (value: SharePayload): SharePayload => {
     ...(isFiniteNumber(activeTimeMs) && activeTimeMs > 0 ? { activeTimeMs } : {}),
     ...(prompts ? { prompts } : {}),
     ...(reposMasked === true ? { reposMasked: true } : {}),
+    ...(known ? { known } : {}),
+    ...(isFiniteNumber(totalMessages) && totalMessages > 0 ? { totalMessages: Math.round(totalMessages) } : {}),
+    ...(sessionUnit === "conversations" ? { sessionUnit } : {}),
+    ...(activityUnit === "conversations" || activityUnit === "messages" ? { activityUnit } : {}),
+    ...(recap ? { recap } : {}),
     agentBreakdown: normalizedAgentBreakdown,
     timeline: value.timeline.map((entry) => normalizeTimelineRow(entry)),
     dailyAgentTokensByDate: normalizeDailySessionSourceMap(value.dailyAgentTokensByDate),
@@ -852,6 +1005,12 @@ export const encodeShareSummaryData = (payload: ShareSummaryPayload): string =>
   compressToEncodedURIComponent(
     JSON.stringify(isShareSummaryPayload(payload) ? compactShareSummaryPayload(payload) : payload),
   );
+
+/** Checks and cleans a payload object (as built by an agent or the converter). */
+export const sanitizeSharePayload = (value: unknown): SharePayload | null =>
+  isSharePayload(value) ? normalizeSharePayload(value) : null;
+
+export const sourceLabels = (): Record<SessionSource, string> => ({ ...DEFAULT_SOURCE_LABELS });
 
 export const decodeShareData = (hash: string): SharePayload | null => {
   if (typeof hash !== "string" || hash.length === 0) return null;

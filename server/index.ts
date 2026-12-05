@@ -1,7 +1,9 @@
 // AI Wrapped web server: landing page, share page and short share links.
 //
-//   POST /api/share        { payload, image? } -> { id, url }
-//   GET  /api/share/:id    -> { payload }
+//   POST   /api/share        { payload | wrapped, image?, expiresInDays? } -> { id, url, deleteToken, expiresAt }
+//   GET    /api/share/:id    -> { payload }
+//   DELETE /api/share/:id    (x-delete-token header) -> 204
+//   (OpenAPI: /openapi.json; input format: /schema.json)
 //   GET  /s/:id            share page with the payload inlined and link-preview tags
 //   GET  /og/:id.jpg       preview image uploaded with the share
 //   GET  /demo             share page with the sample wrapped (STATIC_DIR/demo.txt)
@@ -9,9 +11,11 @@
 //   everything else        static files from STATIC_DIR (the Vite site build)
 
 import { Database } from "bun:sqlite";
+import { timingSafeEqual } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join, normalize, resolve, sep } from "node:path";
-import { decodeShareData, type SharePayload } from "../src/shared/shareData";
+import { decodeShareData, encodeShareData, knows, type SharePayload } from "../src/shared/shareData";
+import { convertInput } from "../src/shared/wrappedInput";
 import { renderCard } from "./ogCard";
 
 const PORT = Number(Bun.env.PORT ?? 3000);
@@ -23,6 +27,7 @@ const MAX_BODY_BYTES = 4_000_000;
 const MAX_PAYLOAD_CHARS = 400_000;
 const MAX_IMAGE_BYTES = 1_000_000;
 const RATE_LIMIT_PER_HOUR = Number(Bun.env.RATE_LIMIT_PER_HOUR ?? 30);
+const MAX_EXPIRY_DAYS = 365;
 const ID_ALPHABET = "23456789abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ";
 
 /* ---------------- storage ---------------- */
@@ -41,24 +46,33 @@ db.run(`CREATE TABLE IF NOT EXISTS shares (
   views INTEGER NOT NULL DEFAULT 0
 )`);
 
-const insertShare = db.prepare(
-  "INSERT INTO shares (id, digest, payload, image, title, description, created_at) VALUES ($id, $digest, $payload, $image, $title, $description, $created)",
+const columns = () => new Set(db.query("PRAGMA table_info(shares)").all().map((column) => (column as { name: string }).name));
+// Added later: preview card, delete-token hash, expiry (ms; NULL = keep).
+for (const [name, type] of [["card", "BLOB"], ["delete_hash", "TEXT"], ["expires_at", "INTEGER"]] as const) {
+  if (!columns().has(name)) db.run(`ALTER TABLE shares ADD COLUMN ${name} ${type}`);
+}
+const LIVE = "(expires_at IS NULL OR expires_at > unixepoch('subsec') * 1000)";
+const insertShareFull = db.prepare(
+  "INSERT INTO shares (id, digest, payload, image, title, description, created_at, delete_hash, expires_at) VALUES ($id, $digest, $payload, $image, $title, $description, $created, $deleteHash, $expires)",
 );
 const findByDigest = db.prepare<{ id: string; has_image: number }, { digest: string }>(
-  "SELECT id, image IS NOT NULL AS has_image FROM shares WHERE digest = $digest",
+  `SELECT id, image IS NOT NULL AS has_image FROM shares WHERE digest = $digest AND ${LIVE}`,
 );
+const findDeleteHash = db.prepare<{ delete_hash: string | null }, { id: string }>(`SELECT delete_hash FROM shares WHERE id = $id AND ${LIVE}`);
+const deleteShare = db.prepare("DELETE FROM shares WHERE id = $id");
+const purgeExpired = db.prepare("DELETE FROM shares WHERE expires_at IS NOT NULL AND expires_at <= $now");
+const purge = () => purgeExpired.run({ now: Date.now() });
+purge();
+setInterval(purge, 3_600_000).unref();
 const setImage = db.prepare("UPDATE shares SET image = $image WHERE id = $id");
 const findShare = db.prepare<
   { payload: string; title: string; description: string; has_image: number },
   { id: string }
->("SELECT payload, title, description, image IS NOT NULL AS has_image FROM shares WHERE id = $id");
-const findImage = db.prepare<{ image: Uint8Array | null }, { id: string }>("SELECT image FROM shares WHERE id = $id");
+>(`SELECT payload, title, description, image IS NOT NULL AS has_image FROM shares WHERE id = $id AND ${LIVE}`);
+const findImage = db.prepare<{ image: Uint8Array | null }, { id: string }>(`SELECT image FROM shares WHERE id = $id AND ${LIVE}`);
 const countView = db.prepare("UPDATE shares SET views = views + 1 WHERE id = $id");
 // Preview card drawn on the server for shares that came without an image (CLI, agents).
-if (!db.query("PRAGMA table_info(shares)").all().some((column) => (column as { name: string }).name === "card")) {
-  db.run("ALTER TABLE shares ADD COLUMN card BLOB");
-}
-const findCard = db.prepare<{ payload: string; card: Uint8Array | null }, { id: string }>("SELECT payload, card FROM shares WHERE id = $id");
+const findCard = db.prepare<{ payload: string; card: Uint8Array | null }, { id: string }>(`SELECT payload, card FROM shares WHERE id = $id AND ${LIVE}`);
 const setCard = db.prepare("UPDATE shares SET card = $card WHERE id = $id");
 const rendering = new Map<string, Promise<Uint8Array | null>>();
 
@@ -121,15 +135,26 @@ const describe = (payload: SharePayload): { title: string; description: string }
         string,
         string
       >)[payload.range] ?? "My AI Wrapped";
+  // Partial recaps only state what's known.
   const topAgent = [...payload.agentBreakdown].sort((a, b) => b.tokens - a.tokens)[0];
-  const title = `${period} · ${compact(payload.totalTokens)} tokens`;
-  const parts = [
-    `${compact(payload.totalSessions)} sessions`,
-    `${compact(payload.totalCostUsd, true)} spent`,
-    `${payload.activeDays} active days`,
-  ];
+  const topApp = [...(payload.cloud ?? [])].sort(
+    (a, b) => (b.tokens || b.share || b.messages || b.conversations || 0) - (a.tokens || a.share || a.messages || a.conversations || 0),
+  )[0];
+  const headline = knows(payload, "tokens")
+    ? `${compact(payload.totalTokens)} tokens`
+    : payload.recap?.archetype?.name ?? payload.notes?.stories.intro?.title ?? null;
+  const title = headline ? `${period} · ${headline}` : period;
+  const parts: string[] = [];
+  if (knows(payload, "sessions"))
+    parts.push(`${compact(payload.totalSessions)} ${payload.sessionUnit === "conversations" ? "conversations" : "sessions"}`);
+  if (payload.known && payload.totalMessages) parts.push(`${compact(payload.totalMessages)} messages`);
+  if (knows(payload, "cost")) parts.push(`${compact(payload.totalCostUsd, true)} spent`);
+  if (knows(payload, "activeDays")) parts.push(`${payload.activeDays} active days`);
   if (topAgent) parts.push(`mostly ${topAgent.label}`);
-  return { title, description: parts.join(" · ") };
+  else if (topApp) parts.push(`mostly ${topApp.label}`);
+  const topic = payload.recap?.topics?.[0]?.name;
+  if (topic) parts.push(`top topic: ${topic}`);
+  return { title: title.slice(0, 120), description: (parts.length > 0 ? parts.join(" · ") : "A year with AI, wrapped.").slice(0, 300) };
 };
 
 const isJpeg = (bytes: Uint8Array) => bytes.length > 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -189,11 +214,13 @@ const staticFile = async (pathname: string): Promise<Response | null> => {
 
 /* ---------------- handlers ---------------- */
 
+const sha256 = (value: string) => new Bun.CryptoHasher("sha256").update(value).digest("hex");
+
 const createShare = async (req: Request, server: Bun.Server<unknown>) => {
   if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return json({ error: "Too large" }, 413);
   if (limited(clientIp(req, server))) return json({ error: "Too many shares, try again later" }, 429);
 
-  let body: { payload?: unknown; image?: unknown };
+  let body: { payload?: unknown; wrapped?: unknown; image?: unknown; expiresInDays?: unknown };
   try {
     const text = await req.text();
     if (text.length > MAX_BODY_BYTES) return json({ error: "Too large" }, 413);
@@ -201,13 +228,35 @@ const createShare = async (req: Request, server: Bun.Server<unknown>) => {
   } catch {
     return json({ error: "Invalid JSON" }, 400);
   }
+  if (typeof body !== "object" || body === null) return json({ error: "Invalid JSON" }, 400);
 
-  const payload = body.payload;
-  if (typeof payload !== "string" || payload.length === 0 || payload.length > MAX_PAYLOAD_CHARS) {
-    return json({ error: "Invalid payload" }, 400);
+  // Either the input format (schema.json) or an encoded payload (CLI, app).
+  let decoded: SharePayload | null;
+  let warnings: string[] = [];
+  if (body.wrapped !== undefined) {
+    const result = convertInput(body.wrapped);
+    if (!result.payload) return json({ error: "Invalid wrapped", details: result.errors, warnings: result.warnings }, 400);
+    decoded = result.payload;
+    warnings = result.warnings;
+  } else {
+    if (typeof body.payload !== "string" || body.payload.length === 0 || body.payload.length > MAX_PAYLOAD_CHARS) {
+      return json({ error: "Invalid payload" }, 400);
+    }
+    decoded = decodeShareData(body.payload);
+    if (!decoded) return json({ error: "Invalid payload" }, 400);
   }
-  const decoded = decodeShareData(payload);
-  if (!decoded) return json({ error: "Invalid payload" }, 400);
+  // Store the checked, cleaned version only.
+  const payload = encodeShareData(decoded);
+  if (payload.length > MAX_PAYLOAD_CHARS) return json({ error: "Too large" }, 413);
+
+  let expiresAt: number | null = null;
+  if (body.expiresInDays !== undefined && body.expiresInDays !== null) {
+    const days = body.expiresInDays;
+    if (typeof days !== "number" || !Number.isInteger(days) || days < 1 || days > MAX_EXPIRY_DAYS) {
+      return json({ error: `expiresInDays must be a whole number from 1 to ${MAX_EXPIRY_DAYS}` }, 400);
+    }
+    expiresAt = Date.now() + days * 86_400_000;
+  }
 
   let image: Uint8Array | null = null;
   if (typeof body.image === "string" && body.image.length > 0) {
@@ -215,24 +264,52 @@ const createShare = async (req: Request, server: Bun.Server<unknown>) => {
     if (bytes.length <= MAX_IMAGE_BYTES && isJpeg(bytes)) image = bytes;
   }
 
-  const digest = new Bun.CryptoHasher("sha256").update(payload).digest("hex");
-  const existing = findByDigest.get({ digest });
-  if (existing) {
-    if (!existing.has_image && image) setImage.run({ id: existing.id, image });
-    return json({ id: existing.id, url: `${PUBLIC_ORIGIN}/s/${existing.id}` });
+  // The same wrapped shared twice (to keep forever) gets the same link; only
+  // the first upload got its delete token.
+  const digest = expiresAt === null ? sha256(payload) : sha256(`${payload}:${crypto.randomUUID()}`);
+  if (expiresAt === null) {
+    const existing = findByDigest.get({ digest });
+    if (existing) {
+      if (!existing.has_image && image) setImage.run({ id: existing.id, image });
+      return json({ id: existing.id, url: `${PUBLIC_ORIGIN}/s/${existing.id}`, existing: true, expiresAt: null, ...(warnings.length ? { warnings } : {}) });
+    }
   }
 
+  const deleteToken = Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64url");
   const { title, description } = describe(decoded);
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const id = newId();
     try {
-      insertShare.run({ id, digest, payload, image, title, description, created: Date.now() });
-      return json({ id, url: `${PUBLIC_ORIGIN}/s/${id}` }, 201);
+      insertShareFull.run({ id, digest, payload, image, title, description, created: Date.now(), deleteHash: sha256(deleteToken), expires: expiresAt });
+      return json(
+        {
+          id,
+          url: `${PUBLIC_ORIGIN}/s/${id}`,
+          deleteToken,
+          expiresAt: expiresAt === null ? null : new Date(expiresAt).toISOString(),
+          ...(warnings.length ? { warnings } : {}),
+        },
+        201,
+      );
     } catch (error) {
       if (!String(error).includes("UNIQUE")) throw error;
     }
   }
   return json({ error: "Could not create link" }, 500);
+};
+
+const removeShare = (req: Request, server: Bun.Server<unknown>, id: string) => {
+  if (limited(clientIp(req, server))) return json({ error: "Too many requests, try again later" }, 429);
+  const token = req.headers.get("x-delete-token") ?? new URL(req.url).searchParams.get("token") ?? "";
+  const row = findDeleteHash.get({ id });
+  if (!row) return json({ error: "Not found" }, 404);
+  const expected = Buffer.from(row.delete_hash ?? "", "hex");
+  const given = Buffer.from(sha256(token), "hex");
+  if (!token || !row.delete_hash || expected.length !== given.length || !timingSafeEqual(expected, given)) {
+    return json({ error: "Wrong or missing delete token" }, 403);
+  }
+  deleteShare.run({ id });
+  return new Response(null, { status: 204 });
 };
 
 /** The share page with a payload inlined and link-preview tags filled in. */
@@ -309,6 +386,7 @@ const server = Bun.serve({
       POST: (req, srv) => createShare(req, srv),
     },
     "/api/share/:id": {
+      DELETE: (req, srv) => (ID_PATTERN.test(req.params.id) ? removeShare(req, srv, req.params.id) : json({ error: "Not found" }, 404)),
       GET: (req) => {
         const id = req.params.id;
         if (!ID_PATTERN.test(id)) return json({ error: "Not found" }, 404);

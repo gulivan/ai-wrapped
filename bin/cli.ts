@@ -63,9 +63,15 @@ async function runHeadless(command: string): Promise<boolean> {
       console.log(JSON.stringify({ notes: withNotes.notes ?? null, stories: headless.storiesFor(withNotes) }, null, 2));
       return true;
     }
-    const result = await headless.publish(withNotes);
+    const days = Number(flag("expires") || 0);
+    const result = await headless.publish(withNotes, Number.isInteger(days) && days > 0 ? { expiresInDays: days } : {});
     if (result.note) console.error(`  ${result.note}`);
     console.log(result.url);
+    // On stderr so `share` output stays just the link.
+    if (result.deleteToken) {
+      const id = result.url.split("/s/")[1] ?? "";
+      console.error(`  ${result.expiresAt ? `Expires ${result.expiresAt}. ` : ""}To delete it: curl -X DELETE ${new URL(result.url).origin}/api/share/${id} -H "x-delete-token: ${result.deleteToken}"`);
+    }
     return true;
   }
 
@@ -115,7 +121,7 @@ async function main() {
     console.log("          [--out file]     Also write the full wrapped data to a file");
     console.log("    view [--range R] [--notes file|-] [--no-open]");
     console.log("                           Open a private link with your agent's notes (nothing is uploaded)");
-    console.log("    share [--range R] [--notes file|-] [--author name] [--show-repos|--no-repos] [--dry-run]");
+    console.log("    share [--range R] [--notes file|-] [--author name] [--show-repos|--no-repos] [--expires days] [--dry-run]");
     console.log("                           Publish a share link, optionally with your agent's notes");
     console.log("    skill [install]        Print or install the agent skill (SKILL.md)");
     console.log("  Common: --no-scan (use cached stats), --show-repos (show repository names; hidden by default), --no-repos (leave repositories out),");

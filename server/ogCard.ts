@@ -6,7 +6,7 @@
 
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import { join } from "node:path";
-import type { SharePayload } from "../src/shared/shareData";
+import { knows, type SharePayload } from "../src/shared/shareData";
 
 const W = 1200;
 const H = 630;
@@ -84,18 +84,34 @@ export const cardSvg = (data: SharePayload, titleWidth?: number | null): string 
   const [line1, line2] = rangeTitle(data.range);
   const line2X = inner + (titleWidth ? titleWidth + 76 * 0.32 : wideWidth(`${line1} `, 76));
 
-  const stats: Array<[string, string]> = [
-    ["SESSIONS", int(data.totalSessions)],
-    ["TOKENS", tokens(data.totalTokens)],
-    ["SPEND", usd(data.totalCostUsd)],
-    ["ACTIVE DAYS", int(data.activeDays)],
+  // Only numbers that are known (partial recaps leave some out).
+  const all: Array<[string, string] | null> = [
+    knows(data, "sessions") ? [data.sessionUnit === "conversations" ? "CONVERSATIONS" : "SESSIONS", int(data.totalSessions)] : null,
+    data.known && data.totalMessages !== undefined ? ["MESSAGES", int(data.totalMessages)] : null,
+    knows(data, "tokens") ? ["TOKENS", tokens(data.totalTokens)] : null,
+    knows(data, "cost") ? ["SPEND", usd(data.totalCostUsd)] : null,
+    knows(data, "activeDays") ? ["ACTIVE DAYS", int(data.activeDays)] : null,
   ];
-  const colW = (right - inner) / stats.length;
+  const stats = all.filter((row): row is [string, string] => row !== null).slice(0, 4);
+  const colW = (right - inner) / Math.max(stats.length, 4);
 
-  const agentTotal = data.agentBreakdown.reduce((sum, row) => sum + row.tokens, 0);
-  const agents = [...data.agentBreakdown].sort((a, b) => b.tokens - a.tokens).slice(0, 3);
+  // Coding agents, or chat apps for a recap without them.
+  const measure = (row: NonNullable<SharePayload["cloud"]>[number]) => row.tokens || row.share || row.messages || row.conversations || 0;
+  const rowsSource =
+    data.agentBreakdown.length > 0
+      ? data.agentBreakdown.map((row) => ({ label: row.label || row.source, value: row.tokens }))
+      : (data.cloud ?? []).map((row) => ({ label: row.label, value: measure(row) }));
+  const agentTotal = rowsSource.reduce((sum, row) => sum + row.value, 0);
+  const agents = [...rowsSource].sort((a, b) => b.value - a.value).slice(0, 3);
+  const agentsTitle = data.agentBreakdown.length > 0 ? "TOP AGENTS" : "WHERE YOU USED AI";
   const topModel = [...data.modelBreakdown].sort((a, b) => b.tokens - a.tokens)[0];
   const colX = inner + 540;
+  const side: Array<[string, string]> = [];
+  if (data.recap?.archetype) side.push(["ARCHETYPE", data.recap.archetype.name]);
+  if (topModel) side.push(["TOP MODEL", topModel.model]);
+  if (knows(data, "streak")) side.push(["CURRENT STREAK", `${int(data.currentStreakDays)} ${data.currentStreakDays === 1 ? "day" : "days"}`]);
+  if (side.length < 2 && data.recap?.topics?.[0]) side.push(["TOP TOPIC", data.recap.topics[0].name]);
+  side.splice(2);
   const label = (x: number, y: number, text: string) =>
     `<text x="${x}" y="${y}" font-family="AW Wide 600" font-size="13" letter-spacing="1.2" fill="rgba(246,244,251,0.5)">${esc(text)}</text>`;
 
@@ -123,20 +139,22 @@ export const cardSvg = (data: SharePayload, titleWidth?: number | null): string 
     )
     .join("\n  ")}
   <rect x="${inner}" y="${cy + 324}" width="${right - inner}" height="1" fill="rgba(255,255,255,0.14)"/>
-  ${label(inner, cy + 368, "TOP AGENTS")}
+  ${agents.length > 0 ? label(inner, cy + 368, agentsTitle) : ""}
   ${agents
     .map((row, i) => {
       const y = cy + 408 + i * 38;
-      const pct = agentTotal > 0 ? `${((row.tokens / agentTotal) * 100).toFixed(0)}%` : "";
+      const pct = agentTotal > 0 && agents.length > 1 ? `${((row.value / agentTotal) * 100).toFixed(0)}%` : "";
       return `<text x="${inner}" y="${y}" font-family="AW Text 500" font-size="18" fill="#b6a8ff">${i + 1}</text>
-  <text x="${inner + 30}" y="${y}" font-family="AW Wide 800" font-size="24" fill="#ffffff">${esc(clip(row.label || row.source, 18))}</text>
+  <text x="${inner + 30}" y="${y}" font-family="AW Wide 800" font-size="24" fill="#ffffff">${esc(clip(row.label, 18))}</text>
   <text x="${inner + 440}" y="${y}" text-anchor="end" font-family="AW Text 600" font-size="18" fill="rgba(246,244,251,0.7)">${pct}</text>`;
     })
     .join("\n  ")}
-  ${label(colX, cy + 368, "TOP MODEL")}
-  <text x="${colX}" y="${cy + 408}" font-family="AW Wide 800" font-size="24" fill="#ffffff">${esc(clip(topModel?.model ?? "—", 26))}</text>
-  ${label(colX, cy + 452, "CURRENT STREAK")}
-  <text x="${colX}" y="${cy + 488}" font-family="AW Wide 800" font-size="24" fill="#ffffff">${int(data.currentStreakDays)} ${data.currentStreakDays === 1 ? "day" : "days"}</text>
+  ${side
+    .map(
+      ([name, value], i) =>
+        `${label(colX, cy + 368 + i * 84, name)}<text x="${colX}" y="${cy + 408 + i * 84}" font-family="AW Wide 800" font-size="24" fill="#ffffff">${esc(clip(value, 26))}</text>`,
+    )
+    .join("\n  ")}
   <text x="${right}" y="${cy + ch - 30}" text-anchor="end" font-family="AW Wide 700" font-size="14" letter-spacing="1.4" fill="rgba(246,244,251,0.6)">AI-WRAPPED.COM</text>
 </svg>`;
 };

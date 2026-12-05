@@ -3,7 +3,8 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
 
-// Landing page (/) and share page (/share/, /s/:id via the share server).
+// Landing page (/), share page (/share/, /s/:id via the share server) and /import.
+// The offline single-file wrapped is built by vite.standalone.config.ts.
 
 function umamiPlugin(): Plugin {
   const websiteId = process.env.VITE_UMAMI_WEBSITE_ID;
@@ -36,6 +37,7 @@ export default defineConfig({
       input: {
         main: r("./src/site/index.html"),
         share: r("./src/site/share/index.html"),
+        import: r("./src/site/import/index.html"),
       },
     },
   },

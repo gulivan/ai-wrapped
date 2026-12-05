@@ -1,0 +1,113 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AI Wrapped share API",
+    "version": "1.0.0",
+    "description": "Publish an AI Wrapped and get a public link. Send aggregated numbers and short summaries the user approved (see https://ai-wrapped.com/schema.json), never raw conversations. Publishing makes the wrapped public: only call this after the user explicitly agrees. No account needed.",
+    "license": { "name": "MIT", "url": "https://github.com/gulivan/ai-wrapped/blob/main/LICENSE" }
+  },
+  "servers": [{ "url": "https://ai-wrapped.com" }],
+  "paths": {
+    "/api/share": {
+      "post": {
+        "summary": "Publish a wrapped",
+        "description": "Send either `wrapped` (the input format, checked and cleaned on the server) or `payload` (an encoded share payload, as the CLI makes). Limits: 4 MB request, 400,000 encoded characters, 1 MB preview JPEG; 30 publishes per IP per hour. Text is cleaned (control characters removed, lengths capped) and shown as plain text, never as HTML. Publishing the same wrapped again without expiry returns the existing link (`existing: true`, no new delete token).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "wrapped": { "$ref": "https://ai-wrapped.com/schema.json" },
+                  "payload": { "type": "string", "description": "lz-string compressToEncodedURIComponent of a share payload (CLI format)." },
+                  "image": { "type": "string", "description": "Optional link-preview JPEG, base64. Without it the server draws one." },
+                  "expiresInDays": { "type": "integer", "minimum": 1, "maximum": 365, "description": "Delete the link automatically after this many days. Omit to keep it until deleted." }
+                },
+                "oneOf": [{ "required": ["wrapped"] }, { "required": ["payload"] }]
+              },
+              "examples": {
+                "chatgpt": {
+                  "summary": "Partial ChatGPT history",
+                  "value": {
+                    "wrapped": {
+                      "aiw": 1,
+                      "author": "ChatGPT",
+                      "period": { "year": 2026 },
+                      "usage": { "conversations": 214 },
+                      "topics": [{ "name": "Product strategy", "share": 28 }, { "name": "TypeScript", "share": 24 }],
+                      "archetype": { "name": "The Builder-Strategist" }
+                    },
+                    "expiresInDays": 30
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Published",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Published" },
+                "example": {
+                  "id": "GEpKWm37",
+                  "url": "https://ai-wrapped.com/s/GEpKWm37",
+                  "deleteToken": "q3X…",
+                  "expiresAt": "2027-01-04T12:00:00.000Z",
+                  "warnings": ["models[0] (GPT-5): no tokens, share, messages or conversations, left out"]
+                }
+              }
+            }
+          },
+          "200": { "description": "Already published (same content, no expiry): the existing link", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Published" } } } },
+          "400": { "description": "Invalid JSON, payload or wrapped (`details` lists why)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "413": { "description": "Too large" },
+          "429": { "description": "Rate limited" }
+        }
+      }
+    },
+    "/api/share/{id}": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[A-Za-z0-9]{4,32}$" } }],
+      "get": {
+        "summary": "Read a published wrapped",
+        "responses": {
+          "200": { "description": "The encoded payload", "content": { "application/json": { "schema": { "type": "object", "properties": { "payload": { "type": "string" } } } } } },
+          "404": { "description": "Not found, deleted or expired" }
+        }
+      },
+      "delete": {
+        "summary": "Delete a published wrapped",
+        "description": "Needs the deleteToken returned when it was published. The link stops working at once (cached copies may linger up to 5 minutes).",
+        "parameters": [{ "name": "x-delete-token", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "204": { "description": "Deleted" },
+          "403": { "description": "Wrong or missing token" },
+          "404": { "description": "Not found" },
+          "429": { "description": "Rate limited" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Published": {
+        "type": "object",
+        "required": ["id", "url"],
+        "properties": {
+          "id": { "type": "string" },
+          "url": { "type": "string", "format": "uri" },
+          "deleteToken": { "type": "string", "description": "Keep it: the only way to delete the link. Not returned for an existing link." },
+          "expiresAt": { "type": ["string", "null"], "format": "date-time" },
+          "existing": { "type": "boolean" },
+          "warnings": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": { "error": { "type": "string" }, "details": { "type": "array", "items": { "type": "string" } }, "warnings": { "type": "array", "items": { "type": "string" } } }
+      }
+    }
+  }
+}

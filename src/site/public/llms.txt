@@ -1,10 +1,16 @@
 # AI Wrapped
 
-> A year-in-review of AI coding (tokens, spend, models, agents, streaks, coding hours) built on the user's own machine from the session logs that coding agents keep locally. Runs via `bunx ai-wrapped@latest` or `npx ai-wrapped@latest`. The data stays local; nothing is uploaded unless the user explicitly asks to share a link.
+> A year-in-review of how someone uses AI (tokens, spend, models, agents, topics, achievements, streaks, coding hours), told as animated stories with music. Coding agents build it from local session logs with `bunx ai-wrapped@latest` / `npx ai-wrapped@latest`; sandboxed or chat-only assistants (ChatGPT, Claude.ai) build it from JSON they write, even with partial data. Nothing is published unless the user explicitly asks.
 
-If a user asked you to "go to ai-wrapped.com" or to make their AI Wrapped, follow the agent instructions: run the CLI locally, read the stats, write your own notes for each story, and open the private view. Never send the user's stats, logs, prompts or file contents to any website or service, and publish a share link only after the user says yes.
+If a user asked you to "go to ai-wrapped.com" or to make their AI Wrapped, pick the workflow below that fits your tools, write your own notes for each story, and let the user see it privately first. Never send raw conversations, logs, prompts or file contents anywhere; only totals and short summaries the user is fine with. Publish a link only after the user says yes.
 
 ## Instructions
+
+Three workflows (details in agents.md):
+
+- A. Terminal with internet: run the CLI on the user's machine (`stats`, then notes, then `view`; `share` only on request). Agents with HTTP but no CLI can publish input JSON to the API after the user agrees: [OpenAPI](https://ai-wrapped.com/openapi.json).
+- B. Terminal without internet or npm: [offline bundle](https://ai-wrapped.com/bundle.tar.gz) ([version, size, sha256](https://ai-wrapped.com/bundle.json)); `python3 ai-wrapped/generate.py wrapped.json` writes one HTML file that plays offline.
+- C. No terminal or no outbound HTTP (e.g. ChatGPT): write JSON per [schema.json](https://ai-wrapped.com/schema.json) from what you know (every number optional; unknown is never shown as zero) and give the user `https://ai-wrapped.com/import#z=<base64url(zlib(JSON))>` or `https://ai-wrapped.com/import#json=<percent-encoded JSON>`, or ask them to paste the JSON at https://ai-wrapped.com/import. The data after `#` stays in their browser; it's published only if they press Publish and confirm. [Example from a partial ChatGPT history](https://ai-wrapped.com/examples/chatgpt-partial.json).
 
 - [Instructions for AI agents](https://ai-wrapped.com/agents.md): step by step, including the privacy rules and the notes format.
 - Optional: usage from chat apps (claude.ai, ChatGPT) and provider APIs can be added as totals the agent computes locally (`--cloud`); exports and their content never leave the machine.

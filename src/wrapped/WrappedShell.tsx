@@ -315,7 +315,7 @@ const WrappedShell = ({ data, actions, outro, only, instant, logoHref, repos }: 
     // press and hold = pause (while held). Touch also swipes: up/left = next.
     const isInteractive = (target: EventTarget | null) => {
       const el = target instanceof Element ? target : null;
-      return Boolean(el?.closest(INTERACTIVE) || el?.closest(".w-topbar, .w-gate, .w-menu, .w-toast, .w-dialog"));
+      return Boolean(el?.closest(INTERACTIVE) || el?.closest(".w-topbar, .w-gate, .w-menu, .w-toast, .w-dialog, .w-dialog-backdrop"));
     };
     const bySide = (x: number) => (x < window.innerWidth / 2 ? -1 : 1);
     // Phones follow a tap with emulated mouse events; ignore those.

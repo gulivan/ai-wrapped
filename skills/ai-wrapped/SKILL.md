@@ -159,10 +159,13 @@ bunx ai-wrapped@latest share --range 2026 --no-scan --notes notes.json   # same 
 - `--author "Name"` overrides the author in the file.
 - Repository names are hidden by default; `--show-repos` shows them, `--no-repos` leaves repositories out.
 - `--dry-run` validates the notes and shows what each slide will get (unknown backgrounds or styles are dropped), without publishing.
+- `--expires 30` makes the link expire after 30 days. The command also prints (on stderr) how to delete the link; pass that on to the user.
 
 The command prints the link (`https://ai-wrapped.com/s/…`). If the share server is unreachable it prints a longer self-contained `https://ai-wrapped.com/share#…` link; both work.
 
 Give the user the link. `bunx ai-wrapped@latest` with no command opens the same stories in the browser, served from the user's own machine.
+
+No npm or internet in your terminal, or no terminal at all (e.g. a chat assistant)? https://ai-wrapped.com/agents.md has two more ways: an offline bundle that writes one HTML file, and an import link built from JSON (https://ai-wrapped.com/schema.json) that the user opens and publishes themselves.
 
 ## Install this skill
 

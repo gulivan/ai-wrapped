@@ -27,8 +27,24 @@ jobs:
           node-version: 22
           registry-url: https://registry.npmjs.org
 
+      # The site, the offline wrapped (one HTML file) and the bundle; the tests use them.
+      - run: bun run build:web
+
+      - run: bun test
+
       - run: npx semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # When this push made a release, attach the offline bundle built for it.
+      - name: Attach the offline bundle to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch --tags --force
+          TAG=$(git tag --points-at HEAD | grep '^v' | head -1)
+          if [ -z "$TAG" ]; then echo "No release on this commit"; exit 0; fi
+          AIW_VERSION="${TAG#v}" SOURCE_COMMIT="$GITHUB_SHA" bun run build:bundle
+          gh release upload "$TAG" dist-site/bundle.tar.gz dist-site/bundle.json --clobber

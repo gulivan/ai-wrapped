@@ -418,6 +418,9 @@ const STORY_STYLE: Record<string, string> = {
   cost: "trap",
   repos: "house",
   hours: "dark",
+  topics: "synthwave",
+  highlights: "anthem",
+  archetype: "ambient",
   outro: "anthem",
 };
 

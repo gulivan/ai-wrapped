@@ -73,6 +73,9 @@ export const storiesFor = (payload: SharePayload): string[] =>
   NOTE_STORY_IDS.filter((id) => {
     if (id === "repos") return payload.topRepos.length > 0;
     if (id === "prompts") return (payload.prompts?.count ?? 0) > 0;
+    if (id === "topics") return (payload.recap?.topics?.length ?? 0) > 0;
+    if (id === "highlights") return (payload.recap?.achievements?.length ?? 0) + (payload.recap?.projects?.length ?? 0) > 0;
+    if (id === "archetype") return Boolean(payload.recap?.archetype) || (payload.recap?.insights?.length ?? 0) > 0;
     if (id === "cloud") return (payload.cloud?.length ?? 0) > 0;
     if (id === "hours") return payload.hourlyBreakdown.some((row) => row.sessions > 0 || row.tokens > 0);
     return true;
@@ -204,10 +207,11 @@ export const privateLink = (payload: SharePayload): string => `${SHARE_ORIGIN}/s
 
 export const publish = async (
   payload: SharePayload,
-): Promise<{ url: string; shortLink: boolean; note?: string }> => {
+  options: { expiresInDays?: number } = {},
+): Promise<{ url: string; shortLink: boolean; note?: string; deleteToken?: string; expiresAt?: string | null }> => {
   const encoded = encodeShareData(payload);
-  const created = await createShareLink(encoded);
-  if ("url" in created) return { url: created.url, shortLink: true };
+  const created = await createShareLink(encoded, undefined, options);
+  if ("url" in created) return { ...created, shortLink: true };
   return {
     url: `${SHARE_ORIGIN}/share#${encoded}`,
     shortLink: false,

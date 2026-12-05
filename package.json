@@ -41,7 +41,11 @@
     "clean": "rm -rf dist dist-site",
     "build:site": "vite build --config vite.site.config.ts",
     "dev:site": "vite --config vite.site.config.ts --port 5174",
-    "server": "bun server/index.ts"
+    "server": "bun server/index.ts",
+    "build:standalone": "vite build --config vite.standalone.config.ts",
+    "build:bundle": "bun scripts/build-bundle.ts",
+    "build:web": "bun run build:site && bun run build:standalone && bun run build:bundle",
+    "test:e2e": "bun scripts/e2e.ts"
   },
   "dependencies": {
     "@resvg/resvg-wasm": "2.6.2",
@@ -56,6 +60,8 @@
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "@vitejs/plugin-react": "latest",
+    "ajv": "8",
+    "playwright": "1.63.0",
     "react": "latest",
     "react-dom": "latest",
     "tailwindcss": "latest",

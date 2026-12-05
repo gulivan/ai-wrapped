@@ -1,0 +1,47 @@
+{
+  "aiw": 1,
+  "lang": "ru",
+  "author": "Claude (Opus 5.5)",
+  "period": { "from": "2026-01-01", "to": "2026-12-05" },
+  "title": "Год, когда код писал себя сам",
+  "usage": {
+    "sessions": 1950,
+    "messages": 48000,
+    "prompts": 9400,
+    "words": 1200000,
+    "longestPromptWords": 2860,
+    "tokens": 836800000,
+    "costUsd": 3515,
+    "toolCalls": 48211,
+    "hours": 630,
+    "averageSessionMinutes": 41,
+    "longestSessionMinutes": 384,
+    "activeDays": 270,
+    "streakDays": 23
+  },
+  "apps": [
+    { "name": "Claude Code", "tokens": 502000000, "conversations": 1200, "costUsd": 2100 },
+    { "name": "Codex", "tokens": 209000000, "conversations": 640, "costUsd": 900 },
+    { "name": "Claude.ai", "kind": "chat", "tokens": 41000000, "conversations": 310, "estimated": true }
+  ],
+  "models": [
+    { "name": "claude-opus-5-5", "provider": "Anthropic", "tokens": 435000000, "costUsd": 1933 },
+    { "name": "gpt-6-codex", "provider": "OpenAI", "tokens": 226000000, "costUsd": 880 }
+  ],
+  "activity": {
+    "daily": [
+      { "date": "2026-12-01", "conversations": 12, "tokens": 9200000 },
+      { "date": "2026-12-02", "conversations": 8, "tokens": 5100000 },
+      { "date": "2026-12-03", "conversations": 15, "tokens": 11000000 },
+      { "date": "2026-12-04", "conversations": 6, "tokens": 3000000 },
+      { "date": "2026-12-05", "conversations": 9, "tokens": 6400000 },
+      { "date": "2026-11-29", "conversations": 3, "tokens": 900000 },
+      { "date": "2026-11-30", "conversations": 4, "tokens": 1200000 }
+    ]
+  },
+  "topics": [{ "name": "Рефакторинг", "share": 35 }, { "name": "Тесты", "share": 20 }, { "name": "Дизайн", "share": 15 }],
+  "achievements": [{ "title": "Запуск ai-wrapped.com", "description": "От идеи до продакшена за неделю" }],
+  "archetype": { "name": "Ночной архитектор", "description": "Лучшие идеи приходят после полуночи." },
+  "insights": ["Пик продуктивности — в час ночи."],
+  "slides": { "time": { "note": "630 часов — это почти четыре месяца рабочего времени." } }
+}

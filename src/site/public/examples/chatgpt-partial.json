@@ -1,0 +1,54 @@
+{
+  "aiw": 1,
+  "lang": "en",
+  "author": "ChatGPT",
+  "period": { "year": 2026 },
+  "title": "A year of thinking out loud",
+  "subtitle": "Built from the conversations I can still see. Exact usage isn't available here.",
+  "usage": { "conversations": 214, "messages": 3100 },
+  "apps": [{ "name": "ChatGPT", "kind": "chat", "conversations": 214, "messages": 3100 }],
+  "models": [
+    { "name": "GPT-5", "provider": "OpenAI", "share": 70 },
+    { "name": "GPT-5 Thinking", "provider": "OpenAI", "share": 30 }
+  ],
+  "activity": {
+    "monthly": [
+      { "month": "2026-01", "conversations": 9 },
+      { "month": "2026-02", "conversations": 14 },
+      { "month": "2026-03", "conversations": 22 },
+      { "month": "2026-04", "conversations": 18 },
+      { "month": "2026-05", "conversations": 25 },
+      { "month": "2026-06", "conversations": 12 },
+      { "month": "2026-07", "conversations": 16 },
+      { "month": "2026-08", "conversations": 20 },
+      { "month": "2026-09", "conversations": 27 },
+      { "month": "2026-10", "conversations": 24 },
+      { "month": "2026-11", "conversations": 19 },
+      { "month": "2026-12", "conversations": 8 }
+    ]
+  },
+  "topics": [
+    { "name": "Product strategy", "share": 28, "description": "Pricing, positioning and launch plans" },
+    { "name": "TypeScript & React", "share": 24 },
+    { "name": "Writing and editing", "share": 18 },
+    { "name": "Travel planning", "share": 9 },
+    { "name": "Learning Chinese", "share": 8 }
+  ],
+  "achievements": [
+    { "title": "Shipped a side project", "description": "From a one-line idea to a public launch" },
+    { "title": "Kept a 40-day learning streak" }
+  ],
+  "projects": [
+    {
+      "name": "AI Wrapped",
+      "description": "Spotify Wrapped for coding agents",
+      "milestones": ["First prototype in March", "Public launch in December"]
+    }
+  ],
+  "insights": [
+    "You ask the best questions late in the evening.",
+    "Most chats start as code and end as product decisions."
+  ],
+  "archetype": { "name": "The Builder-Strategist", "description": "Half engineer, half product lead: you prototype to think." },
+  "slides": { "outro": { "note": "Thanks for a year of good questions." } }
+}

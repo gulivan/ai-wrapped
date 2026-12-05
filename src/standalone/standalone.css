@@ -1,0 +1,4 @@
+@import "tailwindcss";
+@source "../wrapped/**/*.{ts,tsx}";
+@source "./**/*.{ts,tsx,html}";
+@import "../wrapped/wrapped.css";
