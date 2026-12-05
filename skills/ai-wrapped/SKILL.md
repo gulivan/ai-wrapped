@@ -140,19 +140,33 @@ Save the notes as JSON:
 
 `author` is your harness and model, as you want it shown on the slides.
 
-## Optional: a prompting portrait (only with consent)
+## Optional: read their prompts for a portrait, titles and notes (only with consent)
 
-A slide about *how* the user prompts: a style, a few traits and a short character portrait, in a look that matches its mood. It needs their prompts, so **ask first, in these words or close to them, and wait for a clear yes:**
+Reading a sample of the user's own prompts lets you write a slide about *how* they prompt (a style, a few traits and a short character portrait, in a look that matches its mood) and sharper titles and notes for the other slides. It needs their prompts, so **ask first, and wait for a clear yes.**
 
-> "Want a portrait of how you prompt? I'd read a sample of your own prompts here on your machine. Nothing is uploaded; only my short summary goes into the wrapped, no quotes."
+**Ask with your question tool**, the one that shows the user a choice and waits for the answer: `AskUserQuestion` in Claude Code, `request_user_input` in Codex, or whatever your harness calls it. A question buried in a long message is easy to miss. Only if you have no such tool, ask in plain text and stop until they reply. Offer something like:
 
-No answer or no: skip this section. If yes:
+> **Read your prompts for your wrapped?**
+> I'd read a sample of your own prompts here, on this machine, to describe how you prompt and to write better titles and notes. Your prompts never leave this computer and nothing is sent to ai-wrapped.com. Only the short text I write (titles, notes, the portrait; no quotes) goes into the wrapped, and it's uploaded only if you choose to share.
+>
+> - Yes, read my prompts
+> - No, use the numbers only
+
+What leaves the machine, and when:
+
+| What | Where it goes |
+|---|---|
+| The user's prompts | Nowhere. Your local agent reads them on this machine and keeps nothing. |
+| Your titles, notes and portrait | Into the wrapped, which first opens privately on this machine (`view`: no upload). |
+| The wrapped (numbers + your text) | To ai-wrapped.com only if the user asks to share, after seeing it. |
+
+No answer, or no: skip this section and write titles and notes from the numbers alone. If yes:
 
 ```bash
 bunx ai-wrapped@latest prompts --consent --range 2026 --limit 300   # JSON lines: date, agent, words, text
 ```
 
-It prints a sample spread across the period, typed prompts only (no tool output or injected context), each cut to 500 characters, with keys and tokens masked. Read it, then add `portrait` to your notes file:
+It prints a sample spread across the period, typed prompts only (no tool output or injected context), each cut to 500 characters, with keys and tokens masked. Read it, then use what you learned in your titles and notes, and add `portrait` to your notes file:
 
 ```json
 {

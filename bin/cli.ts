@@ -79,8 +79,9 @@ async function runHeadless(command: string): Promise<boolean> {
     // The user's typed prompts, for their agent to describe their prompting
     // style. Never runs without --consent: the agent must ask first.
     if (!has("consent")) {
-      console.error("  This prints your own prompts so your agent can describe how you prompt (the portrait slide).");
-      console.error("  They stay on this machine. Run it only if the user agreed: ai-wrapped prompts --consent");
+      console.error("  This prints your own prompts so your local agent can describe how you prompt and write better titles and notes.");
+      console.error("  They stay on this machine; nothing goes to ai-wrapped.com. Agents: ask the user first (with your question tool),");
+      console.error("  then run: ai-wrapped prompts --consent");
       process.exit(2);
     }
     const headless = await import("../src/bun/headless");
@@ -91,7 +92,8 @@ async function runHeadless(command: string): Promise<boolean> {
       maxChars: Number(flag("max-chars") || 500),
     });
     console.error(`  ${prompts.length} of ${total} prompts (${range}), spread across the period. Secrets and keys are masked.`);
-    console.error("  Read them to describe a style, then forget them: quote nothing, put no names or private details in the wrapped.");
+    console.error("  Read them to describe a style and write titles and notes, then forget them: quote nothing, no names or private details.");
+    console.error("  They never leave this machine; only the text you write goes into the wrapped, and only if the user shares it.");
     for (const prompt of prompts) console.log(JSON.stringify(prompt));
     return true;
   }
