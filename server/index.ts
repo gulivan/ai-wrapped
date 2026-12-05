@@ -14,7 +14,7 @@ import { Database } from "bun:sqlite";
 import { timingSafeEqual } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join, normalize, resolve, sep } from "node:path";
-import { decodeShareData, encodeShareData, knows, type SharePayload } from "../src/shared/shareData";
+import { cloudUnit, decodeShareData, encodeShareData, knows, rankCloud, type SharePayload } from "../src/shared/shareData";
 import { convertInput } from "../src/shared/wrappedInput";
 import { requestOrigin } from "./edge";
 import { renderCard } from "./ogCard";
@@ -138,9 +138,8 @@ const describe = (payload: SharePayload): { title: string; description: string }
       >)[payload.range] ?? "My AI Wrapped";
   // Partial recaps only state what's known.
   const topAgent = [...payload.agentBreakdown].sort((a, b) => b.tokens - a.tokens)[0];
-  const topApp = [...(payload.cloud ?? [])].sort(
-    (a, b) => (b.tokens || b.share || b.messages || b.conversations || 0) - (a.tokens || a.share || a.messages || a.conversations || 0),
-  )[0];
+  // "Mostly X" only when the apps share a measure to compare by.
+  const topApp = cloudUnit(payload.cloud ?? []) ? rankCloud(payload.cloud ?? [])[0]?.row : undefined;
   const headline = knows(payload, "tokens")
     ? `${compact(payload.totalTokens)} tokens`
     : payload.recap?.archetype?.name ?? payload.notes?.stories.intro?.title ?? null;

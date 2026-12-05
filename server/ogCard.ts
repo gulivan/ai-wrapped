@@ -6,7 +6,8 @@
 
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import { join } from "node:path";
-import { knows, type SharePayload } from "../src/shared/shareData";
+import { cloudUnit, knows, rankCloud, type SharePayload } from "../src/shared/shareData";
+import { BRAND_COLORS, brandForAgent, brandForModel, brandPath, type BrandId } from "../src/shared/brands";
 import { CARD_TYPE_LABELS, cardStyle, RARITY_LABELS } from "../src/shared/cardStyle";
 
 const W = 1200;
@@ -57,6 +58,16 @@ const rangeTitle = (range: string): [string, string] => {
     last365: ["My year", "in AI"],
   };
   return map[range] ?? ["My AI", "Wrapped"];
+};
+
+/** An agent's or model's logo at (x, y), `size` px; a letter badge when the brand is unknown. */
+const logo = (brand: BrandId | null, name: string, x: number, y: number, size: number) => {
+  if (brand) {
+    return `<g transform="translate(${x} ${y}) scale(${(size / 24).toFixed(4)})"><path d="${brandPath(brand)}" fill="${BRAND_COLORS[brand]}"/></g>`;
+  }
+  const letter = esc(name.replace(/[^a-z0-9]/gi, "").charAt(0).toUpperCase() || "?");
+  const r = size / 2;
+  return `<g transform="translate(${x} ${y})"><circle cx="${r}" cy="${r}" r="${r - 1}" fill="none" stroke="rgba(246,244,251,0.7)" stroke-width="1.5"/><text x="${r}" y="${(size * 0.7).toFixed(1)}" text-anchor="middle" font-family="AW Wide 800" font-size="${(size * 0.5).toFixed(1)}" fill="rgba(246,244,251,0.85)">${letter}</text></g>`;
 };
 
 /** A five-point star path (the font has no ★). */
@@ -111,24 +122,27 @@ export const cardSvg = (data: SharePayload, titleWidth?: number | null): string 
   const colW = (right - inner) / Math.max(stats.length, 4);
 
   // Coding agents, or chat apps for a recap without them.
-  const measure = (row: NonNullable<SharePayload["cloud"]>[number]) => row.tokens || row.share || row.messages || row.conversations || 0;
   const rowsSource =
     data.agentBreakdown.length > 0
-      ? data.agentBreakdown.map((row) => ({ label: row.label || row.source, value: row.tokens }))
-      : (data.cloud ?? []).map((row) => ({ label: row.label, value: measure(row) }));
-  const agentTotal = rowsSource.reduce((sum, row) => sum + row.value, 0);
+      ? data.agentBreakdown.map((row) => ({ label: row.label || row.source, value: row.tokens, brand: brandForAgent(row.source) }))
+      : // Chat apps: ranked by a measure they all have, no percentages without one.
+        rankCloud(data.cloud ?? []).map(({ row, part }) => ({ label: row.label, value: part ?? 0, brand: brandForModel(row.label) }));
+  const comparable = data.agentBreakdown.length > 0 || cloudUnit(data.cloud ?? []) !== null;
+  const agentTotal = comparable ? rowsSource.reduce((sum, row) => sum + row.value, 0) : 0;
   const agents = [...rowsSource]
-    .sort((a, b) => b.value - a.value)
+    .sort((a, b) => (comparable ? b.value - a.value : 0))
     .filter((row) => agentTotal === 0 || row.value / agentTotal >= 0.005)
     .slice(0, 3);
   const agentsTitle = data.agentBreakdown.length > 0 ? "TOP AGENTS" : "WHERE YOU USED AI";
   const topModel = [...data.modelBreakdown].sort((a, b) => b.tokens - a.tokens)[0];
   const colX = inner + 540;
-  const side: Array<[string, string]> = [];
-  if (data.recap?.archetype) side.push(["ARCHETYPE", data.recap.archetype.name]);
-  if (topModel) side.push(["TOP MODEL", topModel.model]);
-  if (knows(data, "streak")) side.push(["CURRENT STREAK", `${int(data.currentStreakDays)} ${data.currentStreakDays === 1 ? "day" : "days"}`]);
-  if (side.length < 2 && data.recap?.topics?.[0]) side.push(["TOP TOPIC", data.recap.topics[0].name]);
+  // Label, value, and a logo for the model.
+  const side: Array<[string, string, BrandId | null | undefined]> = [];
+  // The archetype is already the card's name unless a portrait named it.
+  if (data.recap?.archetype && card.name !== data.recap.archetype.name) side.push(["ARCHETYPE", data.recap.archetype.name, undefined]);
+  if (topModel) side.push(["TOP MODEL", topModel.model, brandForModel(topModel.model)]);
+  if (knows(data, "streak")) side.push(["CURRENT STREAK", `${int(data.currentStreakDays)} ${data.currentStreakDays === 1 ? "day" : "days"}`, undefined]);
+  if (side.length < 2 && data.recap?.topics?.[0]) side.push(["TOP TOPIC", data.recap.topics[0].name, undefined]);
   side.splice(2);
   const label = (x: number, y: number, text: string) =>
     `<text x="${x}" y="${y}" font-family="AW Wide 600" font-size="13" letter-spacing="1.2" fill="rgba(246,244,251,0.5)">${esc(text)}</text>`;
@@ -173,14 +187,15 @@ export const cardSvg = (data: SharePayload, titleWidth?: number | null): string 
       const y = cy + 408 + i * 38;
       const pct = agentTotal > 0 && agents.length > 1 ? `${((row.value / agentTotal) * 100).toFixed(0)}%` : "";
       return `<text x="${inner}" y="${y}" font-family="AW Text 500" font-size="18" fill="#b6a8ff">${i + 1}</text>
-  <text x="${inner + 30}" y="${y}" font-family="AW Wide 800" font-size="24" fill="#ffffff">${esc(clip(row.label, 18))}</text>
+  ${logo(row.brand, row.label, inner + 28, y - 21, 24)}
+  <text x="${inner + 64}" y="${y}" font-family="AW Wide 800" font-size="24" fill="#ffffff">${esc(clip(row.label, 16))}</text>
   <text x="${inner + 440}" y="${y}" text-anchor="end" font-family="AW Text 600" font-size="18" fill="rgba(246,244,251,0.7)">${pct}</text>`;
     })
     .join("\n  ")}
   ${side
     .map(
-      ([name, value], i) =>
-        `${label(colX, cy + 368 + i * 84, name)}<text x="${colX}" y="${cy + 408 + i * 84}" font-family="AW Wide 800" font-size="24" fill="#ffffff">${esc(clip(value, 26))}</text>`,
+      ([name, value, brand], i) =>
+        `${label(colX, cy + 368 + i * 84, name)}${brand !== undefined ? logo(brand, value, colX, cy + 387 + i * 84, 24) : ""}<text x="${brand !== undefined ? colX + 36 : colX}" y="${cy + 408 + i * 84}" font-family="AW Wide 800" font-size="24" fill="#ffffff">${esc(clip(value, brand !== undefined ? 24 : 26))}</text>`,
     )
     .join("\n  ")}
   <text x="${right}" y="${cy + ch - 30}" text-anchor="end" font-family="AW Wide 700" font-size="14" letter-spacing="1.4" fill="rgba(246,244,251,0.6)">AI-WRAPPED.COM</text>

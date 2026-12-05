@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { SESSION_SOURCES, type SessionSource } from "@shared/schema";
-import { knows, type NumberStyle, type PortraitMood, type SceneBackground, type SharePayload, type StoryNoteSpec } from "@shared/shareData";
+import { knows, rankCloud, type NumberStyle, type PortraitMood, type SceneBackground, type SharePayload, type StoryNoteSpec } from "@shared/shareData";
 import { cardStyle } from "@shared/cardStyle";
 import { codingStatus } from "@shared/buildPayload";
 import { Bars, FloatTip, StackedArea, type AreaPoint, type AreaSeries } from "./charts";
@@ -707,9 +707,8 @@ const AgentsStory = ({ data, def }: BodyProps) => {
 /* ---------------- usage outside the terminal ---------------- */
 
 const CloudStory = ({ data, def }: BodyProps) => {
-  // Rows carry tokens, or (chat history) conversations, messages or a share.
-  const measure = (row: NonNullable<SharePayload["cloud"]>[number]) => row.tokens || row.share || row.messages || row.conversations || 0;
-  const rows = [...(data.cloud ?? [])].sort((a, b) => measure(b) - measure(a));
+  // Rows carry tokens, or (chat history) conversations, messages or a share; rank by one they all have.
+  const rows = rankCloud(data.cloud ?? []).map(({ row }) => row);
   const total = rows.reduce((sum, row) => sum + row.tokens, 0);
   const estimated = rows.some((row) => row.estimated);
   const alone = data.agentBreakdown.length === 0;
@@ -1480,10 +1479,8 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
   const copy = heroCopy(data.range);
   const agents = agentRowsFrom(data).slice(0, 3);
   // Chat apps stand in for agents when there are none (an assistant's recap).
-  const cloudRows = [...(data.cloud ?? [])]
-    .map((row) => ({ label: row.label, measure: row.tokens || row.share || row.messages || row.conversations || 0 }))
-    .sort((a, b) => b.measure - a.measure);
-  const cloudTotal = cloudRows.reduce((sum, row) => sum + row.measure, 0);
+  // Ranked by a measure every app has; no percentages without one.
+  const cloudRows = rankCloud(data.cloud ?? []).map(({ row, part }) => ({ label: row.label, part }));
   const topModel = [...data.modelBreakdown].sort((a, b) => b.tokens - a.tokens)[0];
   const totals = data.known
     ? knownTotals(data).slice(0, 4)
@@ -1537,11 +1534,19 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
               {cloudRows.slice(0, 3).map((row, i) => (
                 <li key={row.label} className="flex items-center gap-3">
                   <span className="w-num w-accent w-4 text-sm">{i + 1}</span>
+                  {(() => {
+                    const brand = brandForModel(row.label);
+                    return (
+                      <span className="w-summary-logo" style={{ color: brand ? BRAND_COLORS[brand] : undefined }}>
+                        <BrandLogo brand={brand} name={row.label} size="100%" />
+                      </span>
+                    );
+                  })()}
                   <span className="flex-1 truncate text-base font-semibold" style={{ fontStretch: "115%" }}>
                     {row.label}
                   </span>
-                  {cloudTotal > 0 && cloudRows.length > 1 ? (
-                    <span className="w-num text-sm text-[var(--w-text-2)]">{((row.measure / cloudTotal) * 100).toFixed(0)}%</span>
+                  {row.part !== null && cloudRows.length > 1 ? (
+                    <span className="w-num text-sm text-[var(--w-text-2)]">{(row.part * 100).toFixed(0)}%</span>
                   ) : null}
                 </li>
               ))}
@@ -1568,7 +1573,7 @@ export const SummaryCard = ({ data }: { data: SharePayload }) => {
         </div>
         ) : null}
         <div>
-          {data.recap?.archetype ? (
+          {data.recap?.archetype && card.name !== data.recap.archetype.name ? (
             <>
               <p className="w-label">{t("archetype.label")}</p>
               <p className="mt-2 mb-5 text-base font-semibold" style={{ fontStretch: "115%" }}>

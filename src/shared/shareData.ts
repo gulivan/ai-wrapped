@@ -173,6 +173,29 @@ export interface CloudUsage {
 
 export const CLOUD_MAX_ROWS = 6;
 
+/**
+ * How to compare chat-app rows: the first measure every row has (tokens, share,
+ * messages, conversations), or null when they share none; then there are no
+ * percentages and rows keep the order they came in.
+ */
+export const cloudUnit = (rows: CloudUsage[]): "tokens" | "share" | "messages" | "conversations" | null => {
+  if (rows.length === 0) return null;
+  if (rows.every((row) => row.tokens > 0)) return "tokens";
+  for (const key of ["share", "messages", "conversations"] as const) {
+    if (rows.every((row) => row[key] !== undefined && (row[key] ?? 0) > 0)) return key;
+  }
+  return null;
+};
+
+/** Rows sorted by their common measure, with each row's part of the whole (null without one). */
+export const rankCloud = (rows: CloudUsage[]): Array<{ row: CloudUsage; part: number | null }> => {
+  const unit = cloudUnit(rows);
+  if (!unit) return rows.map((row) => ({ row, part: null }));
+  const value = (row: CloudUsage) => (unit === "tokens" ? row.tokens : row[unit] ?? 0);
+  const total = rows.reduce((sum, row) => sum + value(row), 0);
+  return [...rows].sort((a, b) => value(b) - value(a)).map((row) => ({ row, part: total > 0 ? value(row) / total : null }));
+};
+
 const finiteAtLeastZero = (value: unknown, max: number): number | undefined =>
   typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.min(value, max) : undefined;
 

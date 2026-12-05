@@ -45,3 +45,22 @@ test("logs: the coding rhythm picks the card when there's no portrait", () => {
   const payload = { ...convertInput({ topics: [{ name: "x" }] }, NOW).payload!, known: undefined, hourlyBreakdown: hourly, totalTokens: 50 };
   expect(cardStyle(payload).type).toBe("nightOwl");
 });
+
+test("chat apps are compared only by a measure they all have", async () => {
+  const { cloudUnit, rankCloud } = await import("./shareData");
+  const mixed = [
+    { label: "ChatGPT", kind: "chat" as const, tokens: 0, messages: 3100, conversations: 214 },
+    { label: "Claude.ai", kind: "chat" as const, tokens: 0, conversations: 400 },
+  ];
+  expect(cloudUnit(mixed)).toBe("conversations");
+  expect(rankCloud(mixed).map(({ row, part }) => [row.label, Math.round((part ?? 0) * 100)])).toEqual([
+    ["Claude.ai", 65],
+    ["ChatGPT", 35],
+  ]);
+  const none = [
+    { label: "A", kind: "chat" as const, tokens: 0, messages: 5 },
+    { label: "B", kind: "chat" as const, tokens: 0, conversations: 9 },
+  ];
+  expect(cloudUnit(none)).toBeNull();
+  expect(rankCloud(none).map(({ row, part }) => [row.label, part])).toEqual([["A", null], ["B", null]]);
+});
